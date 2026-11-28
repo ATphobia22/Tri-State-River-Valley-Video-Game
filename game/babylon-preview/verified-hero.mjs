@@ -8,6 +8,7 @@ import {verifyHeroBytes,REQUIRED_HERO_ACTIONS,isSceneDisposed,HERO_SCALE,HERO_TA
 function cleanImport(imported){
  for(const group of imported?.animationGroups||[])group.dispose();
  for(const mesh of imported?.meshes||[])if(!mesh.isDisposed())mesh.dispose(false,true);
+ for(const node of imported?.transformNodes||[])if(!node.isDisposed())node.dispose(false,false);
  for(const skeleton of imported?.skeletons||[])skeleton.dispose();
 }
 export async function loadVerifiedHero({scene,qa,signal,fetchImpl=globalThis.fetch}={}){
@@ -35,9 +36,11 @@ export async function loadVerifiedHero({scene,qa,signal,fetchImpl=globalThis.fet
  }
  const root=new TransformNode('RiverExplorerWorldRoot',scene);
  root.scaling.setAll(HERO_SCALE);
+ const importedNodes=new Set([...(imported.transformNodes||[]),...(imported.meshes||[])]);
+ const rootNodes=[...importedNodes].filter(node=>!node.parent);
+ for(const node of rootNodes)node.parent=root;
  const groundOffset=Array.isArray(manifest.footGroundY)&&Number.isFinite(manifest.footGroundY[0])
   ?manifest.footGroundY[0]*HERO_SCALE:0;
- for(const mesh of imported.meshes)if(!mesh.parent)mesh.parent=root;
  for(const mesh of actualMeshes)mesh.isPickable=false;
  let active=null,disposed=false;
  function setPose({position,action='Idle',heading=0}={}){
@@ -63,6 +66,8 @@ export async function loadVerifiedHero({scene,qa,signal,fetchImpl=globalThis.fet
  qa.heroState='rigged';
  qa.heroScale=HERO_SCALE;
  qa.heroHeightUnits=HERO_TARGET_HEIGHT_UNITS;
+ qa.heroRootNodeCount=rootNodes.length;
+ qa.heroTransformNodeCount=(imported.transformNodes||[]).length;
  qa.heroBoneCount=skeleton.bones.length;
  qa.heroClipCount=clips.size;
  qa.heroPbrMaterials=pbrMaterials.size;
