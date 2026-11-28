@@ -30,6 +30,7 @@ const sun=new DirectionalLight('sun',new Vector3(-.5,-1,-.35),scene);
 sun.position=new Vector3(50,90,35);sun.intensity=2;
 let shadows=new ShadowGenerator(1024,sun);
 shadows.usePercentageCloserFiltering=true;
+const staticShadowCasters=new Set();
 let geographicState='loading';
 function applyQuality(name){
  const p=resolve(name);
@@ -38,6 +39,11 @@ function applyQuality(name){
   shadows.dispose();
   shadows=new ShadowGenerator(p.shadowMap,sun);
   shadows.usePercentageCloserFiltering=true;
+ }
+ const shadowMap=shadows.getShadowMap();
+ for(const caster of staticShadowCasters){
+  const renderList=shadowMap?.renderList;
+  if(!Array.isArray(renderList)||!renderList.includes(caster))shadows.addShadowCaster(caster,false);
  }
  status.textContent='Babylon.js WebGL'+engine.webGLVersion+' · '+p.name+
   ' · aerial reference '+geographicState+' · elevations unverified · registered tiles: 0';
@@ -59,6 +65,7 @@ const geography=mountGeographicStage(scene);
 void geography.ready.then(info=>{
  geographicState=info.state==='source-plotted'?'source-plotted':'unavailable';
  qa.geography=info;
+ for(const mesh of geography.courthouse?.meshes||[])staticShadowCasters.add(mesh);
  qa.meshCount=scene.meshes.length;
  applyQuality(quality.value);
 }).catch(error=>{

@@ -53,3 +53,13 @@ test('malformed, concave and out-of-window footprints remain excluded',async()=>
  assert.equal(buildingMasses({features:[{geometry:{type:'MultiPolygon',coordinates:[null,{},[[]]]}}]},origin).length,0);
  assert.equal(buildingMasses(square(),origin,{radius:1}).length,0);
 });
+
+test('only the exact source courthouse footprint is replaced by its dedicated GLB',async()=>{
+ const {buildingMasses}=await load;
+ const source=square({objectid:741267}).features[0];
+ const neighbor=square({objectid:741268}).features[0];
+ const collection={type:'FeatureCollection',features:[source,neighbor]};
+ assert.equal(buildingMasses(collection,origin).length,2);
+ assert.equal(buildingMasses(collection,origin,{excludeObjectIds:[741267]}).length,1);
+ assert.equal(buildingMasses(collection,origin,{excludeObjectIds:['741267']}).length,1);
+});

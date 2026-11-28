@@ -1,4 +1,4 @@
-/** Source-derived downtown context with fully 3D artistic building extrusions.
+/** Source-derived downtown context with a verified project-original landmark and artistic building extrusions.
  * Aerial raster remains a flat visual reference; generated heights are estimates.
  */
 import {Mesh,VertexData,PBRMaterial,Texture,Color3,MeshBuilder,Vector3} from '@babylonjs/core';
@@ -9,6 +9,7 @@ import registration from '../reference/mount-vernon/registration.json';
 import anchors from '../reference/mount-vernon/landmark-anchors-receipt.json';
 import {buildingMasses} from './building-masses.mjs';
 import {aerialPlane,geographicLines} from './geo-scene.mjs';
+import {loadVerifiedCourthouse} from './landmark-asset.mjs';
 
 export function mountGeographicStage(scene) {
  const origin=anchors.courthouse.centerWGS84,geometry=aerialPlane(registration.bboxReturnedWGS84,origin);
@@ -35,6 +36,10 @@ export function mountGeographicStage(scene) {
  glass.albedoColor=new Color3(.12,.24,.32);glass.emissiveColor=new Color3(.018,.04,.055);
  glass.roughness=.24;glass.metallic=.08;glass.backFaceCulling=false;
  const controller=new AbortController();
+ let courthouse=null,courthouseError=null;
+ const courthouseReady=loadVerifiedCourthouse({scene,signal:controller.signal})
+  .then(asset=>{courthouse=asset;return asset;})
+  .catch(error=>{courthouseError=String(error?.message||error);return null;});
  function addLines(name,source,color,y){
   if(!source.length)return;
   const mesh=MeshBuilder.CreateLineSystem(name,{lines:source.map(points=>points.map(([x,_,z])=>new Vector3(x,y,z)))},scene);
@@ -43,37 +48,69 @@ export function mountGeographicStage(scene) {
  addLines('courthouse-source-footprint-art-overlay',
   geographicLines({features:[{geometry:{type:'LineString',coordinates:anchors.courthouse.sourceFootprintRingWGS84}}]},
    origin,{radiusMeters:500,maxLines:2}),'#ffe28b',.5);
- const ready=Promise.all([fetch(roadsUrl,{signal:controller.signal}),fetch(buildingsUrl,{signal:controller.signal})])
-  .then(async responses=>{
-   if(responses.some(response=>!response.ok))throw Error('source GeoJSON request failed');
-   const [roads,buildings]=await Promise.all(responses.map(response=>response.json()));
-   if(controller.signal.aborted)return {state:'cancelled'};
-   const roadLines=geographicLines(roads,origin,{radiusMeters:500,maxLines:250,maxVertices:9500});
-   const buildingLines=geographicLines(buildings,origin,{radiusMeters:500,maxLines:500,maxVertices:14000});
-   addLines('Mount-Vernon-street-centerline-context',roadLines,'#8ac4e4',.25);
-   addLines('downtown-footprint-and-block-outline-context',buildingLines,'#bca28a',.32);
-   const masses=buildingMasses(buildings,origin);let windowCount=0;
-   for(const [i,mass] of masses.entries()){
-    const mesh=new Mesh('downtown-artistic-building-'+i,scene),data=new VertexData();
-    data.positions=mass.positions;data.indices=mass.indices;data.normals=[];
-    VertexData.ComputeNormals(data.positions,data.indices,data.normals);data.applyToMesh(mesh);
-    mesh.material=facadeMaterials[mass.facadeStyle]||facadeMaterials['warm-brick'];
-    mesh.metadata={provenance:mass.provenance,estimatedHeightMeters:mass.height,
-      footprintAreaSquareMeters:mass.footprintArea,facadeStyle:mass.facadeStyle,
-      facadeStyleSource:mass.facadeStyleSource};meshes.push(mesh);
-    if(mass.windows.indices.length){
-     const panes=new Mesh('downtown-window-detail-'+i,scene),paneData=new VertexData();
-     paneData.positions=mass.windows.positions;paneData.indices=mass.windows.indices;paneData.normals=[];
-     VertexData.ComputeNormals(paneData.positions,paneData.indices,paneData.normals);paneData.applyToMesh(panes);
-     panes.material=glass;panes.metadata={generatedDetail:true,provenance:'artistic-facade-window-placement'};
-     meshes.push(panes);windowCount+=mass.windows.indices.length/6;
-    }
-   }
-   return Object.freeze({state:'source-plotted',roadSegments:roadLines.length,buildingOutlines:buildingLines.length,
-    artisticBuildings:masses.length,estimatedFacadeWindows:windowCount,sourceImageryYear:2023,
-    horizontalCRS:'EPSG:4326',verticalDatumVerified:false,registered3DTiles:0,
-    note:'Approximate game-art extrusions; no survey authority'});
+ const ready=Promise.all([
+  fetch(roadsUrl,{signal:controller.signal}),
+  fetch(buildingsUrl,{signal:controller.signal}),
+  courthouseReady
+ ]).then(async ([roadsResponse,buildingsResponse])=>{
+  if(roadsResponse.status<200||roadsResponse.status>=300||
+     buildingsResponse.status<200||buildingsResponse.status>=300)
+   throw Error('source GeoJSON request failed');
+  const [roads,buildings]=await Promise.all([roadsResponse.json(),buildingsResponse.json()]);
+  if(controller.signal.aborted){
+   courthouse?.dispose();courthouse=null;
+   return {state:'cancelled'};
+  }
+  const roadLines=geographicLines(roads,origin,{radiusMeters:500,maxLines:250,maxVertices:9500});
+  const buildingLines=geographicLines(buildings,origin,{radiusMeters:500,maxLines:500,maxVertices:14000});
+  addLines('Mount-Vernon-street-centerline-context',roadLines,'#8ac4e4',.25);
+  addLines('downtown-footprint-and-block-outline-context',buildingLines,'#bca28a',.32);
+  const masses=buildingMasses(buildings,origin,{
+   excludeObjectIds:courthouse?[anchors.courthouse.footprintObjectID]:[]
   });
- return Object.freeze({ready,dispose(){controller.abort();for(const mesh of meshes)mesh.dispose();
-  material.dispose();for(const facade of Object.values(facadeMaterials))facade.dispose();glass.dispose();}});
+  let windowCount=0;
+  for(const [i,mass] of masses.entries()){
+   const mesh=new Mesh('downtown-artistic-building-'+i,scene),data=new VertexData();
+   data.positions=mass.positions;data.indices=mass.indices;data.normals=[];
+   VertexData.ComputeNormals(data.positions,data.indices,data.normals);data.applyToMesh(mesh);
+   mesh.material=facadeMaterials[mass.facadeStyle]||facadeMaterials['warm-brick'];
+   mesh.metadata={provenance:mass.provenance,estimatedHeightMeters:mass.height,
+    footprintAreaSquareMeters:mass.footprintArea,facadeStyle:mass.facadeStyle,
+    facadeStyleSource:mass.facadeStyleSource};meshes.push(mesh);
+   if(mass.windows.indices.length){
+    const panes=new Mesh('downtown-window-detail-'+i,scene),paneData=new VertexData();
+    paneData.positions=mass.windows.positions;paneData.indices=mass.windows.indices;paneData.normals=[];
+    VertexData.ComputeNormals(paneData.positions,paneData.indices,paneData.normals);paneData.applyToMesh(panes);
+    panes.material=glass;panes.metadata={generatedDetail:true,provenance:'artistic-facade-window-placement'};
+    meshes.push(panes);windowCount+=mass.windows.indices.length/6;
+   }
+  }
+  const landmarkState=courthouse?Object.freeze({
+   state:'loaded',
+   asset:'courthouse.glb',
+   sha256:courthouse.asset.sha256,
+   meshCount:courthouse.meshes.length,
+   footprintObjectID:courthouse.asset.footprintObjectID,
+   heightEvidence:courthouse.asset.heightEvidence,
+   nominalMaxHeightMeters:courthouse.asset.nominalMaxHeightMeters,
+   surveyAuthority:false
+  }):Object.freeze({state:'fallback-extrusion',error:courthouseError||'asset-unavailable'});
+  return Object.freeze({state:'source-plotted',roadSegments:roadLines.length,buildingOutlines:buildingLines.length,
+   artisticBuildings:masses.length,estimatedFacadeWindows:windowCount,sourceImageryYear:2023,
+   courthouse:landmarkState,
+   horizontalCRS:'EPSG:4326',verticalDatumVerified:false,registered3DTiles:0,
+   note:'Approximate game-art extrusions and a project-original landmark; no survey authority'});
+ });
+ return Object.freeze({
+  ready,
+  get courthouse(){return courthouse;},
+  dispose(){
+   controller.abort();
+   for(const mesh of meshes)mesh.dispose();
+   courthouse?.dispose();
+   material.dispose();
+   for(const facade of Object.values(facadeMaterials))facade.dispose();
+   glass.dispose();
+  }
+ });
 }

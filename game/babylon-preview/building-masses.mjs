@@ -26,10 +26,13 @@ function estimatedFacadeStyle(points,area){
  * Heights are artistic estimates, never survey or building-record claims.
  * Facade palette hints are presentation-only and always map to fixed local materials.
  */
-export function buildingMasses(collection,origin,{radius=500,limit=300}={}){
+export function buildingMasses(collection,origin,{radius=500,limit=300,excludeObjectIds=[]}={}){
+ const excluded=new Set(excludeObjectIds.map(String));
  const result=[];
  for(const feature of collection?.features||[]){
   const g=feature?.geometry,properties=feature?.properties||{};
+  const sourceId=properties.objectid??properties.OBJECTID??properties.id;
+  if(sourceId!==undefined&&sourceId!==null&&excluded.has(String(sourceId)))continue;
   const polygons=g?.type==='Polygon'?[g.coordinates]:g?.type==='MultiPolygon'&&Array.isArray(g.coordinates)?g.coordinates:[];
   for(const polygon of polygons){
    if(result.length>=limit)return result;

@@ -12,6 +12,15 @@ test('movement is normalized bounded and collision-safe',async()=>{
  for(const b of BUILDINGS)assert.ok(!(Math.abs(q.x-b.x)<6.5&&Math.abs(q.z-b.z)<7));
  g.move(10000,0,1000,true);assert.ok(g.snapshot().position.x<=57);
 });
+test('slow renderer frames advance bounded simulation time without giant movement steps',async()=>{
+ const {frameDeltaSeconds}=await load;
+ assert.equal(frameDeltaSeconds(16),.016);
+ assert.equal(frameDeltaSeconds(150),.15);
+ assert.equal(frameDeltaSeconds(800),.15);
+ assert.equal(frameDeltaSeconds(0),0);
+ assert.equal(frameDeltaSeconds(-1),0);
+ assert.equal(frameDeltaSeconds(NaN),0);
+});
 test('landmark discovery requires player proximity and persists once',async()=>{
  const {createAdventure,STOPS}=await load;const saved=new Map();
  const storage={getItem:k=>saved.get(k)||null,setItem:(k,v)=>saved.set(k,v)};
