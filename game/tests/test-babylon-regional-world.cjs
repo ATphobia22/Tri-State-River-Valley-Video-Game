@@ -1,0 +1,94 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {createHash}=require('node:crypto');
+
+const root=path.resolve(__dirname,'..');
+const assets=path.join(root,'valley-scene','assets');
+const expected={
+ 'posey_terrain.glb':{sha1:'40cecc5268e6a7260d897c3be4f046db8d2c1893',size:652144},
+ 'mount_vernon_lod0.glb':{sha1:'34ecba3583bf63bd19f7877b573c38cdbb1e8852',size:857716},
+ 'mount_vernon_lod1.glb':{sha1:'3b25973535a093cf5399e1ecec08ea133074010d',size:55472},
+ 'rivers.glb':{sha1:'a81e0258167aca808e7adadf8c6ec05a287b5cfd',size:18044},
+ 'scene.json':{sha1:'016bebf0549bbb489430310b04b2aeb8c688042d',size:176161}
+};
+function gitBlobSha1(bytes){
+ return createHash('sha1').update(Buffer.from('blob '+bytes.length+'\0')).update(bytes).digest('hex');
+}
+function readGlb(name){
+ const bytes=fs.readFileSync(path.join(assets,name));
+ assert.equal(bytes.toString('ascii',0,4),'glTF',name+' has a GLB 2.0 header');
+ assert.equal(bytes.readUInt32LE(4),2,name+' is GLB version 2');
+ assert.equal(bytes.readUInt32LE(8),bytes.length,name+' total length is exact');
+ const jsonLength=bytes.readUInt32LE(12);
+ assert.equal(bytes.readUInt32LE(16),0x4e4f534a,name+' begins with a JSON chunk');
+ return {bytes,document:JSON.parse(bytes.toString('utf8',20,20+jsonLength))};
+}
+
+test('Posey regional GLB assets are exact pinned repository objects and self-contained',()=>{
+ for(const [name,identity] of Object.entries(expected)){
+  const bytes=fs.readFileSync(path.join(assets,name));
+  assert.equal(bytes.length,identity.size,name+' size changed; review source and refresh the manifest deliberately');
+  assert.equal(gitBlobSha1(bytes),identity.sha1,name+' Git blob identity changed');
+ }
+ for(const name of ['posey_terrain.glb','mount_vernon_lod0.glb','mount_vernon_lod1.glb','rivers.glb']){
+  const {document:gltf}=readGlb(name);
+  assert.ok(!(gltf.extensionsRequired||[]).some(ext=>/draco|meshopt/i.test(ext)),
+   name+' must remain loadable offline without an unpinned remote decoder');
+  assert.ok((gltf.buffers||[]).every(buffer=>!buffer.uri||buffer.uri.startsWith('data:')),
+   name+' has no external buffer dependency');
+  assert.ok((gltf.images||[]).every(image=>!image.uri||image.uri.startsWith('data:')||Number.isInteger(image.bufferView)),
+   name+' has no external image dependency');
+ }
+});
+
+test('regional proxy manifest matches Mount Vernon anchor and has bounded 3D building data',()=>{
+ const manifest=JSON.parse(fs.readFileSync(path.join(assets,'scene.json'),'utf8'));
+ const anchors=JSON.parse(fs.readFileSync(path.join(root,'reference','mount-vernon','landmark-anchors-receipt.json'),'utf8'));
+ const origin=anchors.courthouse.centerWGS84;
+ assert.ok(Math.abs(manifest.origin[0]-origin[0])<1e-8);
+ assert.ok(Math.abs(manifest.origin[1]-origin[1])<1e-8);
+ assert.equal(manifest.tiles.length,27);
+ const proxies=manifest.tiles.flatMap(tile=>(tile.proxies||[]).map(p=>({tile,p})));
+ assert.equal(proxies.length,4045);
+ for(const {tile,p} of proxies){
+  assert.equal(p.length,7);
+  assert.ok(p.every(Number.isFinite));
+  assert.ok(p[3]>.8&&p[3]<100);
+  assert.ok(p[4]>1.8&&p[4]<100);
+  assert.ok(p[5]>.8&&p[5]<100);
+  assert.ok(Math.hypot(tile.center[0]+p[0],tile.center[1]+p[2])<3000);
+ }
+});
+
+test('Babylon regional stage verifies local GLBs, streams LOD terrain, rivers and instanced buildings',()=>{
+ const stage=fs.readFileSync(path.join(root,'babylon-preview','regional-world.mjs'),'utf8');
+ assert.match(stage,/verifyGitBlob/);
+ assert.match(stage,/SceneLoader\.ImportMeshAsync/);
+ assert.match(stage,/thinInstanceSetBuffer\('matrix'/);
+ assert.match(stage,/thinInstanceSetBuffer\('color'/);
+ assert.match(stage,/Posey-regional-building-proxy-facades/);
+ assert.match(stage,/posey-county-river-water/);
+ assert.match(stage,/scrolling procedural normal map/);
+ assert.match(stage,/activeDowntownLod/);
+ assert.match(stage,/surveyAuthority:false/);
+});
+
+test('Babylon local terrain composites the verified partial 2025 RGBA overlay over 2023 imagery',()=>{
+ const stage=fs.readFileSync(path.join(root,'babylon-preview','terrain-stage.mjs'),'utf8');
+ const geo=fs.readFileSync(path.join(root,'babylon-preview','geo-stage.mjs'),'utf8');
+ const receipt=JSON.parse(fs.readFileSync(path.join(root,'reference','mount-vernon','leafon-2025-receipt.json'),'utf8'));
+ const overlay=fs.readFileSync(path.join(root,'reference','mount-vernon','leafon-2025-overlay.png'));
+ assert.equal(createHash('sha256').update(overlay).digest('hex'),receipt.sourceOverlaySHA256);
+ assert.equal(receipt.sourceYear,2025);
+ assert.equal(receipt.verticalDatumValidated,false);
+ assert.ok(receipt.coveredFraction>.98&&receipt.coveredFraction<1);
+ assert.match(stage,/loadLeafOnOverlay/);
+ assert.match(stage,/PBRMATERIAL_ALPHABLEND/);
+ assert.match(stage,/useAlphaFromAlbedoTexture/);
+ assert.match(stage,/2025 opaque pixels over 2023 aerial fallback/);
+ assert.match(geo,/leafon-2025-overlay\.png\?url/);
+ assert.match(geo,/mountRegionalWorld/);
+});
