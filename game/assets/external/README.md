@@ -40,3 +40,23 @@ These are internal game-art quality tiers, not official CityGML labels.
 - Runtime distance LODs, instancing, Meshopt and KTX2/Basis remain required for performance.
 
 See [catalog.json](./catalog.json) for source records and ingestion rules.
+
+## Newly researched, pack-specific candidates
+
+These are exact source pages, not generic publisher homepages:
+
+- [Kenney City Kit (Suburban) 2.0](https://kenney.nl/assets/city-kit-suburban) — 40-piece residential kit; the publisher page identifies CC0 and provides GLTF/FBX/OBJ options.
+- [Quaternius Ultimate Animated Animal Pack](https://quaternius.com/packs/ultimateanimatedanimals.html) — 12 animated animals with 12+ clips each; publisher page identifies CC0 and glTF/FBX/OBJ/Blend formats.
+- [Quaternius Medieval Village MegaKit](https://quaternius.com/packs/medievalvillagemegakit.html) — modular walls, roofs, doors, windows and interior pieces; CC0. Treat as a construction kit only, then restyle assets for the modern local setting.
+- [Poly Haven Tree Stump 02](https://polyhaven.com/a/tree_stump_02) — detailed forest prop, CC0, with multiple model and texture download formats.
+- [ambientCG license and API](https://docs.ambientcg.com/license/) — all assets are CC0 1.0; use its [asset API](https://docs.ambientcg.com/api/v3/assets/) to select individual materials and map sets.
+
+The catalog records these sources as candidates only. No model archive or texture set is considered integrated until the original download bytes, license file, SHA-256, and runtime validation are committed.
+
+## Legacy asset retirement
+
+Do not delete or relocate the current courthouse, barn, cottage, pier, boat, River Explorer, Scout, or procedural wildlife while live code still references them. Replacement is staged side-by-side. After replacement models and behaviors load in the game, pass character/creature animation and interaction regression tests, and receive a visual parity review, move the superseded originals to `game/assets/archive/` with their provenance and hashes. This keeps a rollback path and prevents missing models or broken gameplay.
+
+## Player-facing presentation
+
+Player menus should use familiar options such as **Performance**, **Balanced**, and **Cinematic**. Do not expose internal mesh counts, triangle budgets, coordinate math, scientific terminology, frame timings, or build-pipeline details in normal gameplay screens. Keep detailed diagnostics in developer-only QA output.
