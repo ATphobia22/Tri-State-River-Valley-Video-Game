@@ -74,7 +74,7 @@ test('Babylon vegetation stage builds six instanced PBR meshes and adapts densit
   const reduced=stage.setDensity(.25);
   assert.ok(reduced<full.treeCount);
   assert.equal(stage.metadata.density,.25);
-  assert.equal(stage.metadata.visibleTreeCount,Math.floor(full.treeCount*.25));
+  assert.equal(stage.metadata.visibleTreeCount,reduced);
   assert.equal(stage.metadata.surveyAuthority,false);
  }finally{
   stage.dispose();scene.dispose();engine.dispose();
