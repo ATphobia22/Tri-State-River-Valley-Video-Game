@@ -37,15 +37,19 @@ export function buildingMasses(collection,origin,{radius=500,limit=300}={}){
       ?Math.max(3.5,levels*3.15)
       :Math.min(30,Math.max(4.2,Math.sqrt(footprintArea)*.42));
    const positions=[],indices=[],windowPositions=[],windowIndices=[];
+   // Hard per-building facade budget prevents dense downtown blocks from
+   // multiplying into millions of pane vertices on mid-range mobile GPUs.
+   let windowBudget=160;
    for(let i=0;i<pts.length;i++){
     const [x,z]=pts[i],[u,v]=pts[(i+1)%pts.length],n=positions.length/3;
     positions.push(x,0,z,u,0,v,u,height,v,x,height,z);
     indices.push(n,n+1,n+2,n,n+2,n+3);
     const length=Math.hypot(u-x,v-z),count=Math.min(8,Math.max(0,Math.floor(length/4.4)));
     const floors=Math.min(10,Math.max(1,Math.floor((height-1.2)/3.1)));
-    for(let floor=0;floor<floors;floor++){
+    for(let floor=0;floor<floors&&windowBudget>0;floor++){
      const y=1.25+floor*3.05;if(y+1.35>=height-.25)continue;
-     for(let w=0;w<count;w++){
+     for(let w=0;w<count&&windowBudget>0;w++){
+      windowBudget--;
       const t=(w+1)/(count+1),cx=x+(u-x)*t,cz=z+(v-z)*t;
       const half=Math.min(.48,length/(count+1)*.24),dy=1.25;
       const dx=(u-x)/length*half,dz=(v-z)/length*half;
