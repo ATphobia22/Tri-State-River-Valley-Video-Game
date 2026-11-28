@@ -26,7 +26,7 @@ export function createAdventure({storage=null}={}){
  try{persisted=JSON.parse(storage?.getItem(KEY)||'{}')||{};}catch{/* unavailable or damaged storage */}
  const ids=new Set(STOPS.map(s=>s.id));
  const discovered=new Set(Array.isArray(persisted.discovered)?persisted.discovered.filter(id=>ids.has(id)):[]);
- let x=0,z=0,hour=finite(persisted.hour)&&persisted.hour>=0&&persisted.hour<24?persisted.hour:16;
+ let x=30,z=0,hour=finite(persisted.hour)&&persisted.hour>=0&&persisted.hour<24?persisted.hour:16;
  if(validPosition(persisted.position?.x,persisted.position?.z)){x=persisted.position.x;z=persisted.position.z;}
  const save=()=>{try{storage?.setItem(KEY,JSON.stringify({version:1,discovered:[...discovered],hour,position:{x,z}}));}catch{/* no persistence permission */}};
  function move(dx,dz,dt,sprint=false){
