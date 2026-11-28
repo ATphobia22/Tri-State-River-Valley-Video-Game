@@ -4,6 +4,7 @@ const {pathToFileURL}=require('node:url');
 const path=require('node:path');
 const load=import(pathToFileURL(path.resolve(__dirname,'../babylon-preview/building-masses.mjs')));
 const origin=[-87.895,-37.932];
+const palette=['red-brick','warm-brick','limestone','cream-stucco','painted-siding'];
 function square(properties={}){
  const d=.00012;
  return {type:'FeatureCollection',features:[{type:'Feature',properties,geometry:{type:'Polygon',
@@ -28,6 +29,22 @@ test('estimated facade window mesh is bounded and has valid triangle indices',as
  assert.ok(mass.windows.positions.length/12<=160,'facade panes stay within per-building GPU geometry budget');
  assert.ok(mass.positions.every(Number.isFinite));
  assert.ok(mass.indices.every(i=>Number.isInteger(i)&&i>=0&&i<mass.positions.length/3));
+});
+test('source material and colour hints select only the fixed facade palette',async()=>{
+ const {buildingMasses}=await load;
+ assert.equal(buildingMasses(square({'building:material':'brick'}),origin)[0].facadeStyle,'red-brick');
+ assert.equal(buildingMasses(square({'building:colour':'limestone'}),origin)[0].facadeStyle,'limestone');
+ assert.equal(buildingMasses(square({material:'wood siding'}),origin)[0].facadeStyle,'painted-siding');
+ assert.equal(buildingMasses(square({material:'stucco'}),origin)[0].facadeStyle,'cream-stucco');
+ for(const mass of buildingMasses(square({material:'<script>alert(1)</script>'}),origin))
+  assert.ok(palette.includes(mass.facadeStyle));
+});
+test('untagged facade palette variation is deterministic and marked artistic',async()=>{
+ const {buildingMasses}=await load;
+ const first=buildingMasses(square(),origin)[0],second=buildingMasses(square(),origin)[0];
+ assert.equal(first.facadeStyle,second.facadeStyle);
+ assert.ok(palette.includes(first.facadeStyle));
+ assert.equal(first.facadeStyleSource,'artistic-palette-variation');
 });
 test('malformed, concave and out-of-window footprints remain excluded',async()=>{
  const {buildingMasses}=await load;
