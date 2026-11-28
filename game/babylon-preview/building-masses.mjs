@@ -30,11 +30,11 @@ export function buildingMasses(collection,origin,{radius=500,limit=300}={}){
  const result=[];
  for(const feature of collection?.features||[]){
   const g=feature?.geometry,properties=feature?.properties||{};
-  const polygons=g?.type==='Polygon'?[g.coordinates]:g?.type==='MultiPolygon'?g.coordinates:[];
+  const polygons=g?.type==='Polygon'?[g.coordinates]:g?.type==='MultiPolygon'&&Array.isArray(g.coordinates)?g.coordinates:[];
   for(const polygon of polygons){
    if(result.length>=limit)return result;
    const ring=polygon?.[0];
-   if(polygon.length!==1||!Array.isArray(ring)||ring.length<4||ring.length>65||!ring.every(validPoint))continue;
+   if(!Array.isArray(polygon)||polygon.length!==1||!Array.isArray(ring)||ring.length<4||ring.length>65||!ring.every(validPoint))continue;
    const pts=ring.map(p=>localMeters(p,origin));
    if(Math.hypot(pts[0][0]-pts.at(-1)[0],pts[0][1]-pts.at(-1)[1])>.01)continue;
    pts.pop();
