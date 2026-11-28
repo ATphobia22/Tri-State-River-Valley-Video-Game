@@ -13,8 +13,8 @@ This gate applies **only** to game rendering assets. It does not classify source
 
 ## Independent contracts
 
-- **Game art:** `game/babylon-preview/game-art-admission.mjs`, checked by `game/tests/test-game-art-admission.cjs`. Missing survey GCP, precise elevations and unverified vertical datums **never** cause rejection.
-- **Scientific control archive:** Existing geographic-release/GCP validation may flag source data as unsuitable for scientific claims. Such results do not override game-art acceptance.
+- **Game art:** `game/babylon-preview/game-art-admission.mjs`, checked by `game/tests/test-game-art-admission.cjs`. Missing survey GCP, precise elevations, control points, vertical datums or human approval **never** cause rejection. `assessTilesetGameArt` applies the same separation to licensed, integrity-verified 3D Tiles packs used by the official NASA AMMOS Babylon adapter.
+- **Scientific control archive:** Existing geographic-release/GCP validation may flag source data as unsuitable for scientific claims. Such results do not override game-art acceptance and remain available for truthful provenance.
 - **Build:** `npm --prefix game ci --ignore-scripts`, `npm --prefix game test`, `npm --prefix game run build:babylon-preview`, plus existing hosted/offline packaging and Chromium checks.
 - **Materials:** PBR assets should track normal/roughness/albedo and mip/LOD budgets; KTX2 and Meshopt are optional optimizations subject to decoded asset parity.
 - **Standards:** Use glTF 2.0, WebGL2 and applicable 3D Tiles/PMTiles formats where technically valid. No survey certification, regulatory approval or formal engineering attestation is claimed.

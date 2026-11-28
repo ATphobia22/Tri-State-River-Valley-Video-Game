@@ -51,3 +51,22 @@ test('Babylon stage imports recorded source image, roads and buildings; not rand
  assert.match(main,/mountGeographicStage/);
  assert.doesNotMatch(main,/illustrative-block-/);
 });
+
+test('Babylon mounts the existing 3DEP heightmap as adaptive relative-height game terrain',()=>{
+ const fs=require('node:fs'),root=path.resolve(__dirname,'..');
+ const stage=fs.readFileSync(path.join(root,'babylon-preview/geo-stage.mjs'),'utf8');
+ const terrain=fs.readFileSync(path.join(root,'babylon-preview/terrain-stage.mjs'),'utf8');
+ const main=fs.readFileSync(path.join(root,'babylon-preview/main.js'),'utf8');
+ assert.match(terrain,/heightmap_257\.r16\?url/);
+ assert.match(terrain,/unityHeightmapSha256/);
+ assert.match(terrain,/surveyAuthority:false/);
+ assert.match(terrain,/await scene\.whenReadyAsync\(\)/);
+ assert.match(terrain,/aerialTexture\.isReady\(\)/);
+ assert.match(terrain,/imageryReady:true/);
+ assert.match(terrain,/material\.unlit=true/);
+ assert.match(terrain,/terrainMaterial:'unlit-aerial'/);
+ assert.match(stage,/mountTerrainStage/);
+ assert.match(stage,/terrain\?\.heightAtLocal/);
+ assert.match(main,/setTerrainResolution/);
+ assert.match(main,/terrainResolution/);
+});

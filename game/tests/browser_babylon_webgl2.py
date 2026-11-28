@@ -57,12 +57,16 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 }""")
                 assert version["webgl2"] and version["width"] > 0 and version["height"] > 0 and version["render"]["frames"] >= 3 and version["render"]["meshCount"] >= 3 and version["render"]["activeMeshes"] > 0, version
                 # Source-admitted geography is more meaningful than the old fabricated-box mesh count.
-                page.wait_for_function("window.__RIVER_BABYLON_QA__?.geography?.state === 'source-plotted'", timeout=30000)
+                page.wait_for_function("() => { const g=window.__RIVER_BABYLON_QA__?.geography; return g?.state==='source-plotted' && g.terrain?.state==='loaded' && g.terrain.heightRangeMeters>0; }", timeout=30000)
                 geo = page.evaluate("window.__RIVER_BABYLON_QA__.geography")
                 assert geo["sourceImageryYear"] == 2023, geo
                 assert geo["roadSegments"] > 0 and geo["buildingOutlines"] > 0, geo
                 assert geo["horizontalCRS"] == "EPSG:4326", geo
                 assert geo["verticalDatumVerified"] is False and geo["registered3DTiles"] == 0, geo
+                terrain = geo["terrain"]
+                assert terrain["state"] == "loaded" and terrain["heightRangeMeters"] > 0, terrain
+                assert terrain["imageryReady"] is True, terrain
+                assert terrain["sourceGridResolution"] == 257 and terrain["surveyAuthority"] is False, terrain
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.heroState !== 'loading'", timeout=45000)
                 hero = page.evaluate("window.__RIVER_BABYLON_QA__")
                 assert hero["heroState"] == "rigged", hero
@@ -77,9 +81,10 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 for control in ["fishing-cast", "fishing-reel", "farm-action", "cook-action", "hunting-track"]:
                     assert page.locator("#" + control).count() == 1, control
                 assert not errors, errors
-                for setting in ("low", "high", "cinematic"):
+                for setting, expected_resolution in (("low", 65), ("high", 193), ("cinematic", 257)):
                     page.locator("#quality").select_option(setting)
                     assert setting in page.locator("#status").inner_text()
+                    page.wait_for_function(f"window.__RIVER_BABYLON_QA__?.terrainResolution === {expected_resolution}", timeout=10000)
                 # Exercise the actual Babylon game loop, movement and day/night control.
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.playable === true && window.__RIVER_BABYLON_QA__?.playerPosition", timeout=30000)
                 start_x = page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x")

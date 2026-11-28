@@ -6,7 +6,7 @@
 
 **Published game version:** `1.13.0` (from `game/package.json`). **Production gameplay:** existing Three.js / WebGL runtime. **Next renderer:** a separately testable Babylon.js 9.37.2 / WebGL2 migration preview. **Important:** the Babylon preview has **not** replaced the full gameplay runtime; do not confuse a passing preview test with production gameplay parity.
 
-> **Geographic accuracy:** This is a game, not a survey-grade or regulatory-grade digital twin. Official-derived references are mixed with illustrative terrain, buildings, river levels, town vignettes, animals and assets. Geographic staging and admission gates do **not** establish true surveyed alignment or authorize publishing candidate data.
+> **Geographic accuracy:** This is a fictional game, not a survey-certified digital twin. Official-derived references are mixed with approximate terrain, buildings, river levels, town vignettes, animals and generated art. Game-art admission permits approximate placement and reconstruction but never establishes survey, cadastral, navigation or engineering authority.
 
 ## Play
 
@@ -56,19 +56,21 @@ Standalone Babylon.js 9.37.2 / WebGL2 preview
              |
   Vite --> game/dist-babylon/ --> _site/babylon/
 
-Geographic candidates (quarantined, not live map truth)
-  reference/ + data/control/ + geographic source registry
+Preserved source datasets + licensed game-art assets
+  reference/ + data/control/ + existing preview/terrain packs
              |
-  origin/datum + source rights + immutable hashes + format checks
+  source provenance + redistribution rights + file integrity + loader checks
              |
-  manual independent registration/approval before publication
+  game-art admission (no GCP, datum, survey or human-approval gate)
+             |
+  approximate artistic placement and generated geometry
 ```
 
 | Area | Key paths | Responsibility |
 | --- | --- | --- |
 | Gameplay | [`game/src/`](game/src/), [`game/README.md`](game/README.md) | Existing world, character, wildlife, physics approximations, saving and activities |
 | Babylon migration | [`game/babylon-preview/`](game/babylon-preview/) | WebGL2 production candidate, cameras, visual quality and isolated preview tests |
-| Geographic control | [`game/reference/mount-vernon/`](game/reference/mount-vernon/), [`game/data/control/posey/`](game/data/control/posey/) | Source provenance, registration metadata, explicit admission blocking |
+| Geographic source data | [`game/reference/mount-vernon/`](game/reference/mount-vernon/), [`game/data/control/posey/`](game/data/control/posey/) | Preserved source provenance and separate scientific validation; never a game-art admission gate |
 | Processing | [`game/tools/`](game/tools/), [`auto-3d-city-builder/pipeline/`](auto-3d-city-builder/pipeline/) | Terrain, mesh, texture and packaging tools; many are opt-in or candidate-only |
 | Tests | [`game/tests/`](game/tests/) | Node/Python contracts, WebGL Chromium checks and Pages QA |
 | Deployment | [`.github/workflows/`](.github/workflows/) | CI, candidate gates, branch reconciliation and Pages publishing |
@@ -85,7 +87,7 @@ The game incorporates a source-derived USGS 3DEP 256 × 256 elevation snapshot a
 
 The project researches COLMAP, OpenMVS, Nerfstudio/gsplat, 3DCityDB v5, CityGML/CityJSON, PostGIS, Cesium, PDAL/EPT, H3, PMTiles and 3D Tiles. Some supporting scripts, metadata contracts, tests and candidate loaders exist; **that does not mean** a complete survey-aligned model, fully trained NeRF, CUDA deployment, 3DCityDB production import or public 3D Tiles stream has been verified.
 
-[PR #80](https://github.com/ATphobia22/Tri-State-River-Valley-Video-Game/pull/80) is the active integration of pinned `3d-tiles-renderer`, `pmtiles` and `h3-js` with an official Babylon candidate adapter. Treat it as **unmerged candidate work until GitHub records a successful merge**. Do not enable real geographic streaming from its metadata gates alone.
+[PR #80](https://github.com/ATphobia22/Tri-State-River-Valley-Video-Game/pull/80) merged as `58429389766461d0daa12294e61c7bf7f039b8b0`, adding pinned `3d-tiles-renderer`, `pmtiles` and `h3-js` plus the official NASA AMMOS Babylon adapter. The adapter now admits a local tileset as fictional game art only after source, license, technical-usability and complete-pack integrity checks; it does not require survey/GCP/vertical-datum/human approval and never confers survey authority. No production 3D Tiles pack is currently mounted.
 
 The separate [Tri-State Systems Manager](https://github.com/ATphobia22/Tri-State-Systems-Manager) is the engineering-digital-twin product. Its sovereign simulation, 120 Hz multi-physics, Vulkan, regulatory and cryptographic-audit plans are **not** shipped features of this game.
 
@@ -119,7 +121,7 @@ python -m playwright install chromium
 python game/tests/browser_hero_smoke.py
 ```
 
-The production deployment performs further WebGL/Chromium tests and rejects failed admission, runtime, accessibility, package or QA gates. Use `npm --prefix game test` rather than assuming a root-level `npm test` script exists. Files under `_site/` and `game/dist-babylon/` are build outputs.
+The production deployment performs software CI, source/license/integrity checks, runtime, accessibility, package and Chromium QA. Scientific source-data validators remain separate from game-art admission. Use `npm --prefix game test` rather than assuming a root-level `npm test` script exists. Files under `_site/` and `game/dist-babylon/` are build outputs.
 
 ## Branches, pull requests and release checks
 
@@ -132,7 +134,7 @@ The automated pipeline produces build/test evidence and, on `main`, a Pages depl
 ## Roadmap
 
 1. Establish **full Babylon.js gameplay parity**: character, camera, activities, local saves, input, fallback and quality controls before retiring Three.js.
-2. Validate geographic streaming with independent surveyed control, vertical datum transformation, 3D Tiles/PMTiles integrity and verified source-license coverage; preserve government source records.
+2. Expand the artistic Mount Vernon/Posey County world using existing terrain, imagery, licensed preview assets, adaptive LOD and optional 3D Tiles/PMTiles/H3 streaming; keep scientific source-data checks independent from game-art admission.
 3. Improve lighting, PBR geometry, character rigs, wildlife and environment materials using licensed source assets and reproducible visual QA.
 4. Complete full browser/device acceptance: desktop, mobile, Safari/iOS, offline download, accessibility, motion, memory and performance budgets.
 5. Continue safe branch reconciliation and protect public Pages from unreviewed candidate assets.

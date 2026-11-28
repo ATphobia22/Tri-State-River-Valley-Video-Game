@@ -32,3 +32,24 @@ test('never admits opaque or malformed payloads',async()=>{
  assert.equal(assessGameArt({...fixture(),geometry:undefined}).admitted,false);
  assert.equal(assessGameArt({...fixture(),id:'../oops'}).admitted,false);
 });
+
+test('admits licensed integrity-verified unregistered 3D Tiles packs as game art',async()=>{
+ const {assessTilesetGameArt}=await import(source);
+ const asset={id:'posey-preview-pack',kind:'tileset',license:'CC0-1.0',source:'Local Posey preview pack',
+  technicallyUsable:true,integrityVerified:true,assetSha256:'a'.repeat(64),verifiedFileCount:4,totalBytes:16384,
+  tileCount:3,surveyApproved:false,verticalDatum:'PENDING_EVIDENCE',coordinateSystem:'LOCAL_GAME'};
+ const result=assessTilesetGameArt(asset);
+ assert.equal(result.admitted,true);assert.equal(result.classification,'fictional-game-art');
+ assert.equal(result.surveyAuthority,false);assert.equal(result.requiresSurveyControl,false);
+ assert.equal(result.geodeticRegistrationRequired,false);
+});
+test('tileset intake still requires pack integrity, technical usability and redistribution rights',async()=>{
+ const {assessTilesetGameArt}=await import(source);
+ const base={id:'posey-preview-pack',kind:'tileset',license:'CC0-1.0',source:'Local Posey preview pack',
+  technicallyUsable:true,integrityVerified:true,assetSha256:'b'.repeat(64),verifiedFileCount:4,totalBytes:16384,tileCount:3};
+ const bad=assessTilesetGameArt({...base,integrityVerified:false,assetSha256:'bad',verifiedFileCount:0,totalBytes:0,tileCount:0,technicallyUsable:false});
+ for(const reason of ['integrity-not-verified','invalid-asset-sha256','missing-integrity-manifest',
+  'invalid-asset-byte-budget','invalid-tile-count','not-technically-usable'])assert.ok(bad.reasons.includes(reason));
+ assert.ok(assessTilesetGameArt({...base,license:'licensed-proprietary'}).reasons.includes('distribution-not-authorized'));
+ assert.ok(assessTilesetGameArt({...base,license:'CC-BY-4.0'}).reasons.includes('missing-attribution'));
+});

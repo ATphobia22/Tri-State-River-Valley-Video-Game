@@ -20,6 +20,7 @@ test('quality presets have explicit bounded graphics costs', () => {
     assert.ok(p.scale >= .5 && p.scale <= 1.5);
     assert.ok(p.shadowMap >= 512 && p.shadowMap <= 4096);
     assert.ok(p.maxTiles >= 30 && p.maxTiles <= 250);
+    assert.ok(p.terrainResolution >= 65 && p.terrainResolution <= 257);
   }
   assert.equal(presets.resolve('unrecognized').name, 'medium');
 });
@@ -34,4 +35,13 @@ test('unregistered tiles never advertise surveyed terrain', () => {
 test('hosted and offline legacy output remains isolated during migration', () => {
   assert.doesNotMatch(read('index.html'),/babylon-preview\/main\.js/);
   assert.match(read('build_common.py'),/compile_source/);
+});
+
+test('scientific registration stays separate from licensed game-art tileset admission',()=>{
+  const admission=read('babylon-preview/game-art-admission.mjs');
+  const adapter=read('babylon-preview/official-geostream.mjs');
+  assert.match(admission,/assessTilesetGameArt/);
+  assert.match(adapter,/assessTilesetGameArt/);
+  assert.doesNotMatch(adapter,/assertReview|humanApprovalId|surveyApproved/);
+  assert.match(read('babylon-preview/georegistration.cjs'),/approved/);
 });
