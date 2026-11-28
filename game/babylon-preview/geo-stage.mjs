@@ -1,5 +1,5 @@
-/** Source-derived downtown context with a verified project-original landmark and artistic building extrusions.
- * Aerial raster remains a flat visual reference; generated heights are estimates.
+/** Source-derived downtown context with relative-height terrain, a project-original landmark and artistic building extrusions.
+ * The Indiana GIO aerial raster is draped over the local terrain; building heights remain artistic estimates.
  */
 import {Mesh,VertexData,PBRMaterial,Texture,Color3,MeshBuilder,Vector3} from '@babylonjs/core';
 import aerialUrl from '../reference/mount-vernon/overhead.jpg?url';
