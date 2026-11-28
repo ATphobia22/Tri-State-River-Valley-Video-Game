@@ -1,11 +1,13 @@
 import {MeshBuilder,Vector3,Color3,PBRMaterial,PointLight} from '@babylonjs/core';
 import {createAdventure,STOPS,getBrowserStorage} from './gameplay.mjs';
 import {chooseHeroAction} from './hero-contract.mjs';
+import {createScoutCompanion} from './scout-companion.mjs';
 /** Illustrative world gameplay; never reports unsurveyed locations as authoritative geography. */
 export function installPlayable({scene,engine,camera,qa,onDiscover=null}){
  const game=createAdventure({storage:getBrowserStorage(window)});
  const player=MeshBuilder.CreateCapsule('playable-explorer',{height:3,radius:.8},scene);
  let heroVisual=null,heading=0;
+ const scout=createScoutCompanion(scene);
  const outfit=new PBRMaterial('explorer-cloth',scene);outfit.albedoColor=new Color3(.89,.65,.31);outfit.roughness=.92;player.material=outfit;
  const markers=new Map();
  for(const stop of STOPS){
@@ -73,6 +75,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null}){
    }
   }
   player.position.set(snapshot.position.x,1.5,snapshot.position.z);
+  scout.update(dt,new Vector3(snapshot.position.x,0,snapshot.position.z),heading,{moving:traveled>.0001});
   lamp.position.set(snapshot.position.x,4,snapshot.position.z);
   lamp.intensity=snapshot.hour>=19?1.4:0;
   camera.setTarget(new Vector3(snapshot.position.x,1.5,snapshot.position.z));
@@ -90,6 +93,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null}){
   return true;
  }
  function stop(){
+  scout.dispose();
   if(heroVisual){heroVisual.dispose();heroVisual=null;}
   scene.onBeforeRenderObservable.remove(observer);
   window.removeEventListener('keydown',onKeyDown);window.removeEventListener('keyup',onKeyUp);window.removeEventListener('blur',onBlur);
@@ -99,5 +103,5 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null}){
   interactButton?.removeEventListener('click',interact);cycleButton?.removeEventListener('click',cycleTime);
  }
  window.addEventListener('pagehide',stop,{once:true});
- return Object.freeze({snapshot:game.snapshot,stop,attachHeroVisual});
+ return Object.freeze({snapshot:game.snapshot,stop,attachHeroVisual,scout});
 }
