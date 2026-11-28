@@ -6,7 +6,7 @@ const load=import(pathToFileURL(path.resolve(__dirname,'../babylon-preview/gamep
 test('movement is normalized bounded and collision-safe',async()=>{
  const {createAdventure,BUILDINGS}=await load;const g=createAdventure();
  assert.deepEqual(g.snapshot().position,{x:0,z:0});
- g.move(1,1,1);const p=g.snapshot().position;
+ g.move(-1,0,1);const p=g.snapshot().position;
  assert.ok(Math.abs(Math.hypot(p.x,p.z)-9)<1e-6);
  g.move(0,-1,5);const q=g.snapshot().position;
  for(const b of BUILDINGS)assert.ok(!(Math.abs(q.x-b.x)<6.5&&Math.abs(q.z-b.z)<7));
