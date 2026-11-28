@@ -143,19 +143,26 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 # Keep the original 1100ms real-time bite/tension contract in unit tests.
                 # SwiftShader may render far below display refresh rate. Move in bounded
                 # increments and observe actual game position, not elapsed wall time.
-                reached_pier = False
-                for _ in range(24):
-                    if page.locator("#fishing-cast").is_enabled():
-                        reached_pier = True
-                        break
-                    position_x = page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x")
-                    if position_x <= -54:
-                        break  # Never keep walking outside the pier's activation radius.
-                    page.keyboard.down("a")
-                    page.wait_for_timeout(600)
-                    page.keyboard.up("a")
+                # The downtown spawn reaches the river pier by a collision-safe dogleg:
+                # west of the proxy blocks, north to the riverfront, then east to the pier.
+                async def hold_key(key, duration=600):
+                    page.keyboard.down(key)
+                    page.wait_for_timeout(duration)
+                    page.keyboard.up(key)
                     page.wait_for_timeout(200)
-                reached_pier = reached_pier or page.locator("#fishing-cast").is_enabled()
+                for _ in range(10):
+                    if page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x") <= -52:
+                        break
+                    await hold_key("a")
+                for _ in range(10):
+                    if page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.z") >= 48:
+                        break
+                    await hold_key("s")
+                for _ in range(4):
+                    if page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x") >= -45:
+                        break
+                    await hold_key("d")
+                reached_pier = page.locator("#fishing-cast").is_enabled()
                 assert reached_pier, {"device": name, "player": page.evaluate(
                     "window.__RIVER_BABYLON_QA__.playerPosition"), "activity": page.evaluate(
                     "window.__RIVER_BABYLON_QA__.activities")}
