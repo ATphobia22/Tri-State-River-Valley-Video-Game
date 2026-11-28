@@ -1,4 +1,4 @@
-# Geographic asset streaming transport — Issue #64
+# Babylon game asset streaming transport
 The `asset-transport.mjs` module is a **working, dependency-free, testable byte transport**:
 - Same-origin HTTPS/HTTP fetches only, no embedded URL credentials.
 - Bounded memory use; HTTP 206 and exact Content-Range required for archive slices.
