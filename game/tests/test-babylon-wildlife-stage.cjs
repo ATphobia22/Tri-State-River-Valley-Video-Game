@@ -16,7 +16,7 @@ test('Babylon wildlife creates detailed PBR deer, turkey and rabbit transform ri
   assert.ok(info.meshCount>=65,info);
   assert.equal(info.rigType,'hierarchical-transform');
   assert.equal(info.animated,true);
-  assert.equal(info.pbrMaterials,11);
+  assert.equal(info.pbrMaterials,12);
   assert.equal(info.surveyAuthority,false);
   for(const kind of info.species){
    const root=stage.getActor(kind);
