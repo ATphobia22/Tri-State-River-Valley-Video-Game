@@ -3,7 +3,7 @@ import {SceneLoader,TransformNode} from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import heroUrl from '../assets/models/river_explorer_rigged.glb?url';
 import manifest from '../assets/models/river_explorer_manifest.json';
-import {verifyHeroBytes,REQUIRED_HERO_ACTIONS,isSceneDisposed} from './hero-contract.mjs';
+import {verifyHeroBytes,REQUIRED_HERO_ACTIONS,isSceneDisposed,HERO_SCALE,HERO_TARGET_HEIGHT_UNITS} from './hero-contract.mjs';
 
 function cleanImport(imported){
  for(const group of imported?.animationGroups||[])group.dispose();
@@ -34,6 +34,9 @@ export async function loadVerifiedHero({scene,qa,signal,fetchImpl=globalThis.fet
   throw Error('hero GPU rig/PBR/clip contract failed: '+missing.join(','));
  }
  const root=new TransformNode('RiverExplorerWorldRoot',scene);
+ root.scaling.setAll(HERO_SCALE);
+ const groundOffset=Array.isArray(manifest.footGroundY)&&Number.isFinite(manifest.footGroundY[0])
+  ?manifest.footGroundY[0]*HERO_SCALE:0;
  for(const mesh of imported.meshes)if(!mesh.parent)mesh.parent=root;
  for(const mesh of actualMeshes)mesh.isPickable=false;
  let active=null,disposed=false;
@@ -41,7 +44,7 @@ export async function loadVerifiedHero({scene,qa,signal,fetchImpl=globalThis.fet
   if(disposed)throw Error('hero is disposed');
   if(!position||!Number.isFinite(position.x)||!Number.isFinite(position.z)||!Number.isFinite(heading))
    throw Error('invalid hero pose');
-  root.position.set(position.x,0,position.z);
+  root.position.set(position.x,-groundOffset,position.z);
   root.rotation.y=heading;
   const next=clips.has(action)?action:'Idle';
   if(next!==active){
@@ -58,6 +61,8 @@ export async function loadVerifiedHero({scene,qa,signal,fetchImpl=globalThis.fet
   root.dispose();
  }
  qa.heroState='rigged';
+ qa.heroScale=HERO_SCALE;
+ qa.heroHeightUnits=HERO_TARGET_HEIGHT_UNITS;
  qa.heroBoneCount=skeleton.bones.length;
  qa.heroClipCount=clips.size;
  qa.heroPbrMaterials=pbrMaterials.size;
