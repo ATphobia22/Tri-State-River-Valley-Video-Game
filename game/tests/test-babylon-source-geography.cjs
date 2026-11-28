@@ -63,6 +63,8 @@ test('Babylon mounts the existing 3DEP heightmap as adaptive relative-height gam
  assert.match(terrain,/await scene\.whenReadyAsync\(\)/);
  assert.match(terrain,/aerialTexture\.isReady\(\)/);
  assert.match(terrain,/imageryReady:true/);
+ assert.match(terrain,/material\.unlit=true/);
+ assert.match(terrain,/terrainMaterial:'unlit-aerial'/);
  assert.match(stage,/mountTerrainStage/);
  assert.match(stage,/terrain\?\.heightAtLocal/);
  assert.match(main,/setTerrainResolution/);
