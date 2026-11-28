@@ -217,7 +217,7 @@ function createSpeciesPrototype(scene,species,barkMaterial,leafMaterial){
   const leafParts=[];
   for(let i=0;i<species.crown.length;i++){
     const [x,y,z,sx,sy,sz]=species.crown[i];
-    const cluster=MeshBuilder.CreateSphere(species.id+'-crown-source-'+i,{diameter:1,segments:12},scene);
+    const cluster=MeshBuilder.CreateSphere(species.id+'-crown-source-'+i,{diameter:1,segments:8},scene);
     cluster.position.set(x,y,z);cluster.scaling.set(sx,sy,sz);leafParts.push(cluster);
   }
   const bark=mergePrototype(species.id+'-tree-bark-prototype',barkParts,scene);
@@ -248,10 +248,10 @@ export function mountVegetationStage(scene,options={}){
   if(!scene)throw new TypeError('Babylon scene is required');
   const plan=buildVegetationPlan(options),barkMaterial=new PBRMaterial('posey-vegetation-bark-pbr',scene);
   barkMaterial.albedoColor=new Color3(.25,.15,.09);barkMaterial.roughness=.96;barkMaterial.metallic=0;
-  barkMaterial.useVertexColors=true;barkMaterial.backFaceCulling=false;
+  barkMaterial.useVertexColors=true;
   const leafMaterial=new PBRMaterial('posey-vegetation-leaf-pbr',scene);
   leafMaterial.albedoColor=new Color3(.34,.48,.24);leafMaterial.roughness=.94;leafMaterial.metallic=0;
-  leafMaterial.useVertexColors=true;leafMaterial.backFaceCulling=false;leafMaterial.twoSidedLighting=true;
+  leafMaterial.useVertexColors=true;
   const groups=new Map(SPECIES.map(species=>[species.id,plan.placements.filter(p=>p.species===species.id)]));
   const meshes=[];
   for(const species of SPECIES){
