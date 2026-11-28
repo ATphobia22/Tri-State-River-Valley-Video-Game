@@ -75,7 +75,7 @@ test('Babylon activity integration updates articulated wildlife without changing
  const fs=require('node:fs');
  const activities=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/activities-ui.mjs'),'utf8');
  assert.match(activities,/mountWildlifeStage/);
- assert.match(activities,/wildlife\.update\(animals,now\)/);
+ assert.match(activities,/wildlife\.update\(animals,now,position\)/);
  assert.match(activities,/wildlife\.dispose\(\)/);
  assert.match(activities,/wildlifeArt:wildlife\.metadata/);
  assert.doesNotMatch(activities,/CreateCapsule\('wildlife-body/);
