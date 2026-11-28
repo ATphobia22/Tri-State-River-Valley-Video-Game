@@ -213,9 +213,9 @@ export function mountWildlifeStage(scene,{baseHeight=.28}={}){
  function dispose(){
   if(disposed)return;
   disposed=true;
-  for(const actor of animals.values())actor.root.dispose(false,true);
+  for(const actor of animals.values())actor.root.dispose(false,false);
   for(const material of Object.values(materials))material.dispose(false,false);
   animals.clear();
  }
- return Object.freeze({update,dispose,get metadata(){return metadata;},get updates(){return updates;}});
+ return Object.freeze({update,dispose,getActor(kind){return animals.get(kind)?.root??null;},get metadata(){return metadata;},get updates(){return updates;}});
 }
