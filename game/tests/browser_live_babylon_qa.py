@@ -46,6 +46,8 @@ def verify(page, device, output):
     geo = data["geography"]
     assert geo["state"] == "source-plotted", (device, geo)
     assert geo["sourceImageryYear"] == 2023, (device, geo)
+    assert geo["artisticBuildings"] > 0 and geo["facadeDetailBoxes"] > 0, (device, geo)
+    assert geo["entryDoors"] > 0 and 0 < geo["facadeDrawBatches"] <= 15, (device, geo)
     assert geo["horizontalCRS"] == "EPSG:4326", (device, geo)
     assert geo["roadSegments"] > 0 and geo["buildingOutlines"] > 0, (device, geo)
     terrain = geo["terrain"]
