@@ -129,7 +129,8 @@ export function buildVegetationPlan({
   const buildingIndex=makeBuildingIndex(buildingFeatures,origin,{margin:buildingMarginMeters});
   const placements=[],occupied=new Set(),counts={roadside:0,riparian:0};
   const add=(x,z,source)=>{
-    if(placements.length>=maxTrees||!finite(x)||!finite(z)||Math.hypot(x,z)>720)return false;
+    const sourceLimit=source==='roadside'?Math.ceil(maxTrees*.62):Math.floor(maxTrees*.38);
+    if(placements.length>=maxTrees||counts[source]>=sourceLimit||!finite(x)||!finite(z)||Math.hypot(x,z)>720)return false;
     const y=heightAtLocal(x,z);
     if(!finite(y)||blockedByBuilding(x,z,buildingIndex))return false;
     const cell=Math.floor(x/13)+':'+Math.floor(z/13);
@@ -164,7 +165,7 @@ export function buildVegetationPlan({
 
   // Water-mesh boundary edges provide a second placement source for natural riverbank belts.
   const edges=boundaryEdges(riverMeshes);
-  let edgeDistance=0,lastEdge=null;
+  let lastEdge=null;
   for(const edge of edges){
     if(placements.length>=maxTrees)break;
     const dx=edge.x-edge.cx,dz=edge.z-edge.cz,length=Math.hypot(dx,dz);
@@ -174,7 +175,7 @@ export function buildVegetationPlan({
     const offset=12+hash(edge.x,edge.z,43)*16;
     const tangent=(hash(edge.z,edge.x,47)-.5)*8;
     if(add(edge.x+nx*offset+tx*tangent,edge.z+nz*offset+tz*tangent,'riparian')){
-      lastEdge=edge;edgeDistance+=riparianSpacingMeters;
+      lastEdge=edge;
     }
   }
 
@@ -257,23 +258,24 @@ export function mountVegetationStage(scene,options={}){
     setThinInstances(prototype.canopy,items,leafMaterial,'leaf');
     meshes.push(prototype.bark,prototype.canopy);
   }
-  let density=1;
+  let density=1,visibleTreeCount=0;
   function setDensity(value){
     if(!finite(value)||value<0||value>1)throw new RangeError('vegetation density must be between zero and one');
     density=value;
-    let visible=0;
+    let visibleInstances=0;
     for(const mesh of meshes){
       const count=Math.floor((mesh.metadata?.instanceCount||0)*density);
       mesh.thinInstanceCount=count;mesh.setEnabled(count>0);
-      if(count)visible+=count;
+      if(count)visibleInstances+=count;
     }
-    return visible/2;
+    visibleTreeCount=Math.floor(visibleInstances/2);
+    return visibleTreeCount;
   }
   const metadata=()=>Object.freeze({
     state:plan.counts.total?'loaded':'empty',
     treeCount:plan.counts.total,roadsideTreeCount:plan.counts.roadside,
     riparianTreeCount:plan.counts.riparian,speciesCounts:plan.speciesCounts,
-    drawCalls:plan.counts.total?6:0,visibleTreeCount:Math.floor(plan.counts.total*density),
+    drawCalls:plan.counts.total?6:0,visibleTreeCount,
     density,buildingFootprintsIndexed:plan.buildingFootprintsIndexed,
     source:plan.source,detailTier:plan.detailTier,surveyAuthority:false
   });
