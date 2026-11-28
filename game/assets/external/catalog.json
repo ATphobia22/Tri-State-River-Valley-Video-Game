@@ -1,0 +1,260 @@
+{
+  "schemaVersion": 1,
+  "project": "Tri-State River Valley",
+  "targetWorld": "Mount Vernon, Posey County, Indiana 47620",
+  "detailTiers": {
+    "LOD4": "Project-defined high-detail exterior/environment asset tier; not an official CityGML LOD label.",
+    "LOD5": "Project-defined hero/enterable asset tier with interiors and interaction detail; not an official CityGML LOD label."
+  },
+  "integratedProjectAssets": [
+    {
+      "path": "game/assets/models/courthouse.glb",
+      "kind": "building-landmark",
+      "status": "integrated-project-original"
+    },
+    {
+      "path": "game/assets/models/barn.glb",
+      "kind": "building",
+      "status": "integrated-project-original"
+    },
+    {
+      "path": "game/assets/models/oak_cottage.glb",
+      "kind": "building",
+      "status": "integrated-project-original"
+    },
+    {
+      "path": "game/assets/models/fishing_pier.glb",
+      "kind": "structure-prop",
+      "status": "integrated-project-original"
+    },
+    {
+      "path": "game/assets/models/riverboat.glb",
+      "kind": "vehicle",
+      "status": "integrated-project-original"
+    },
+    {
+      "path": "game/assets/models/river_explorer_rigged.glb",
+      "kind": "character",
+      "status": "integrated-project-original"
+    },
+    {
+      "path": "game/art/character-review/scout.glb",
+      "kind": "companion-character",
+      "status": "integrated-project-original"
+    },
+    {
+      "path": "game/art/character-review/river.glb",
+      "kind": "character",
+      "status": "integrated-project-original"
+    }
+  ],
+  "externalSources": [
+    {
+      "id": "kenney-city-kit-suburban",
+      "publisher": "Kenney",
+      "url": "https://kenney.nl/assets/city-kit-suburban",
+      "categories": [
+        "buildings",
+        "roads",
+        "street-props"
+      ],
+      "license": "CC0 (verify pack's included license at ingestion)",
+      "formats": [
+        "GLTF/GLB",
+        "FBX",
+        "OBJ"
+      ],
+      "status": "catalogued-not-ingested",
+      "targetTiers": [
+        "LOD4"
+      ],
+      "notes": "Use as modular base pieces; customize facade proportions/materials to Mount Vernon references."
+    },
+    {
+      "id": "kenney-nature-kit",
+      "publisher": "Kenney",
+      "url": "https://kenney.nl/assets/nature-kit",
+      "categories": [
+        "trees",
+        "plants",
+        "rocks",
+        "environment-props"
+      ],
+      "license": "CC0 (verify pack's included license at ingestion)",
+      "formats": [
+        "GLTF/GLB",
+        "FBX",
+        "OBJ"
+      ],
+      "status": "catalogued-not-ingested",
+      "targetTiers": [
+        "LOD4"
+      ]
+    },
+    {
+      "id": "quaternius-buildings",
+      "publisher": "Quaternius",
+      "url": "https://quaternius.com/",
+      "categories": [
+        "buildings",
+        "architectural-modules"
+      ],
+      "license": "CC0 for applicable packs; verify exact pack license",
+      "formats": [
+        "GLTF/GLB",
+        "FBX",
+        "OBJ",
+        "BLEND"
+      ],
+      "status": "catalogued-not-ingested",
+      "targetTiers": [
+        "LOD4"
+      ],
+      "notes": "Select individual packs and retain their own license/readme files."
+    },
+    {
+      "id": "quaternius-nature",
+      "publisher": "Quaternius",
+      "url": "https://quaternius.com/",
+      "categories": [
+        "trees",
+        "vegetation",
+        "rocks",
+        "nature"
+      ],
+      "license": "CC0 for applicable packs; verify exact pack license",
+      "formats": [
+        "GLTF/GLB",
+        "FBX",
+        "OBJ",
+        "BLEND"
+      ],
+      "status": "catalogued-not-ingested",
+      "targetTiers": [
+        "LOD4"
+      ]
+    },
+    {
+      "id": "quaternius-animated-animals",
+      "publisher": "Quaternius",
+      "url": "https://quaternius.com/",
+      "categories": [
+        "creatures",
+        "wildlife",
+        "rigs",
+        "animations"
+      ],
+      "license": "CC0 for applicable packs; verify exact pack license",
+      "formats": [
+        "GLTF/GLB",
+        "FBX",
+        "BLEND"
+      ],
+      "status": "catalogued-not-ingested",
+      "targetTiers": [
+        "LOD4",
+        "LOD5"
+      ],
+      "notes": "Prioritize regional fauna and compatible rigs/animation clips."
+    },
+    {
+      "id": "quaternius-universal-animation-library",
+      "publisher": "Quaternius",
+      "url": "https://opengameart.org/content/universal-animation-library",
+      "categories": [
+        "character-animation",
+        "creature-animation"
+      ],
+      "license": "CC0 (verify included license and source archive)",
+      "formats": [
+        "FBX",
+        "GLTF/GLB"
+      ],
+      "status": "catalogued-not-ingested",
+      "targetTiers": [
+        "LOD4",
+        "LOD5"
+      ]
+    },
+    {
+      "id": "poly-haven",
+      "publisher": "Poly Haven",
+      "url": "https://polyhaven.com/",
+      "categories": [
+        "PBR-textures",
+        "HDRI",
+        "3D-models",
+        "environment"
+      ],
+      "license": "CC0; retain source and asset identifiers",
+      "formats": [
+        "EXR",
+        "HDR",
+        "PNG",
+        "JPG",
+        "GLTF/GLB"
+      ],
+      "status": "catalogued-not-ingested",
+      "targetTiers": [
+        "LOD4",
+        "LOD5"
+      ],
+      "notes": "Use for realistic material maps and lighting environments; verify each asset page."
+    },
+    {
+      "id": "ambientcg",
+      "publisher": "ambientCG",
+      "url": "https://ambientcg.com/",
+      "categories": [
+        "PBR-materials",
+        "decals",
+        "ground-textures",
+        "building-textures"
+      ],
+      "license": "CC0 1.0; retain source and asset identifiers",
+      "formats": [
+        "JPG",
+        "PNG",
+        "EXR"
+      ],
+      "status": "catalogued-not-ingested",
+      "targetTiers": [
+        "LOD4",
+        "LOD5"
+      ],
+      "notes": "Import albedo, normal, roughness, AO and displacement maps when supplied; generate KTX2 variants."
+    },
+    {
+      "id": "smithsonian-open-access",
+      "publisher": "Smithsonian Open Access",
+      "url": "https://www.si.edu/openaccess",
+      "categories": [
+        "museum-objects",
+        "historical-props",
+        "artifacts"
+      ],
+      "license": "CC0 only for records explicitly marked CC0",
+      "formats": [
+        "GLTF/GLB",
+        "OBJ",
+        "other per record"
+      ],
+      "status": "catalogued-not-ingested",
+      "targetTiers": [
+        "LOD4",
+        "LOD5"
+      ],
+      "notes": "Use selected historically relevant props; verify record-level rights and attribution."
+    }
+  ],
+  "ingestionRules": [
+    "Do not mark a catalogued source as integrated until its actual files are committed and tested in the runtime.",
+    "Record exact asset title, author/publisher, source URL, license identifier, license evidence URL, retrieval date, original filename, byte size, SHA-256, conversion history, and in-game usage.",
+    "Do not redistribute CC-BY, editorial, non-commercial, or unclear-license assets without satisfying the exact license terms.",
+    "Preserve original license and attribution files beside imported assets.",
+    "Normalize models to metres, ground origin, consistent forward axis, PBR metallic-roughness materials, and validated GLB/glTF.",
+    "Create LOD4 detailed exterior/environment variants and LOD5 hero/enterable variants only where source geometry and gameplay use justify them.",
+    "Generate optimized runtime variants using Meshopt and KTX2/Basis; keep source masters outside the runtime bundle when appropriate.",
+    "Never replace project-original courthouse, River Explorer, or Scout assets without explicit regression and visual-parity review."
+  ]
+}
