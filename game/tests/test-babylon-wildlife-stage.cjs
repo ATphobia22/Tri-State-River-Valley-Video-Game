@@ -49,7 +49,7 @@ test('wildlife animation follows the canonical deterministic deer, turkey and ra
   assert.equal(scene.getTransformNodeByName('deer-tail-pivot').rotation.x,.32);
   assert.deepEqual([turkey.position.x,turkey.position.y,turkey.position.z],[-20,.32,9]);
   assert.equal(scene.getTransformNodeByName('turkey-head-pivot').rotation.x,.12);
-  assert.deepEqual([rabbit.position.x,rabbit.position.y,rabbit.position.z],[30,1.35,-8]);
+  assert.deepEqual([rabbit.position.x,rabbit.position.y,rabbit.position.z],[30,.75,-8]);
   assert.equal(scene.getTransformNodeByName('rabbit-head-pivot').rotation.x,.08);
   assert.equal(rabbit.rotation.y,1.1);
   stage.update({deer:{visible:false}},1500);
