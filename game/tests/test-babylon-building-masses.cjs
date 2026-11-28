@@ -25,6 +25,7 @@ test('estimated facade window mesh is bounded and has valid triangle indices',as
  assert.equal(mass.windows.indices.length%3,0);
  assert.ok(mass.windows.indices.every(i=>Number.isInteger(i)&&i>=0&&i<mass.windows.positions.length/3));
  assert.ok(mass.windows.positions.every(Number.isFinite));
+ assert.ok(mass.windows.positions.length/12<=160,'facade panes stay within per-building GPU geometry budget');
  assert.ok(mass.positions.every(Number.isFinite));
  assert.ok(mass.indices.every(i=>Number.isInteger(i)&&i>=0&&i<mass.positions.length/3));
 });
