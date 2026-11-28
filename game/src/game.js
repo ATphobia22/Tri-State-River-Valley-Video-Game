@@ -1592,6 +1592,28 @@ function bindUI(){
  $('cineQuality').addEventListener('change',e=>{cinemaPrefs.quality=e.target.value;syncCinemaControls();saveCinemaPrefs();toast('Graphics effect budget: '+cinemaPrefs.quality);});
  $('cineStrength').addEventListener('input',e=>{cinemaPrefs.strength=Number(e.target.value)/100;syncCinemaControls();saveCinemaPrefs();});
  for(const [id,key] of [['cineGrain','grain'],['cineStats','showStats']])$(id).addEventListener('change',e=>{cinemaPrefs[key]=e.target.checked;syncCinemaControls();saveCinemaPrefs();});
+ const environmentStatus=$('environmentSyncStatus');
+ const environmentController=window.ValleyRealWorldEnvironment?.createEnvironmentSync({
+  onTime:hour=>{time=hour;save.time=hour;$('time').value=String(Math.round(hour*4)/4);$('timeLabel').textContent=C.formatTime(hour);updateHUD();},
+  onWeather:(kind,details)=>{setWeather(kind);if(environmentStatus)environmentStatus.textContent='Live Mount Vernon weather · '+details.temperature+'°C · '+details.humidity+'% humidity · '+details.windSpeed+' km/h wind · Open-Meteo';},
+  onStatus:state=>{if(!environmentStatus)return;environmentStatus.textContent=state.state==='live'?'Live Mount Vernon weather · Open-Meteo · refreshed every 15 minutes':state.state==='offline'?'Weather unavailable ('+state.lastError+'). Manual weather and local time remain available.':state.state==='enabled'?'Environment sync enabled · connecting only to the selected public weather provider…':'Off by default. Weather uses the optional Open-Meteo public forecast endpoint; offline play and manual settings remain available.';}
+ });
+ let environmentPreferences={timeEnabled:false,weatherEnabled:false};
+ try{environmentPreferences={...environmentPreferences,...JSON.parse(localStorage.getItem('river-valley-real-world-sync-v1')||'{}')};}catch(_){}
+ const syncTimeControl=$('syncRealTime'),syncWeatherControl=$('syncLiveWeather');
+ if(syncTimeControl&&syncWeatherControl&&environmentController){
+  syncTimeControl.checked=!!environmentPreferences.timeEnabled;
+  syncWeatherControl.checked=!!environmentPreferences.weatherEnabled;
+  const applyEnvironmentPreferences=()=>{
+   environmentPreferences={timeEnabled:syncTimeControl.checked,weatherEnabled:syncWeatherControl.checked};
+   try{localStorage.setItem('river-valley-real-world-sync-v1',JSON.stringify(environmentPreferences));}catch(_){}
+   environmentController.configure(environmentPreferences);
+  };
+  syncTimeControl.addEventListener('change',applyEnvironmentPreferences);
+  syncWeatherControl.addEventListener('change',applyEnvironmentPreferences);
+  applyEnvironmentPreferences();
+  window.addEventListener('pagehide',()=>environmentController.stop(),{once:true});
+ }
  $('weather').addEventListener('change',e=>setWeather(e.target.value));$('season').addEventListener('change',e=>setSeason(e.target.value));
  $('time').addEventListener('input',e=>{time=Number(e.target.value);save.time=time;$('timeLabel').textContent=C.formatTime(time);});$('time').addEventListener('change',()=>persist());
  $('referenceOverlay').addEventListener('change',e=>{referenceEnabled=!!e.target.checked;needsMap=true;updateReferenceDrape();toast(referenceEnabled?(referenceImage?'🛰️ Geographic overhead reference enabled. Not a surveyed terrain.':'🛰️ Reference image is not loaded yet.'):'🌾 Stylized landscape restored.');});
