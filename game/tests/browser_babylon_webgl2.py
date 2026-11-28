@@ -75,6 +75,11 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert regional.get("buildingProxyCount", 0) > 0 and regional.get("tileCount") == 27, regional
                 overlay = geo.get("leafon2025Overlay") or {}
                 assert overlay.get("applied") is True and overlay.get("sourceYear") == 2025, overlay
+                vegetation = geo.get("vegetation") or {}
+                assert vegetation.get("state") == "loaded" and vegetation.get("treeCount", 0) > 0, vegetation
+                assert vegetation.get("roadsideTreeCount", 0) > 0, vegetation
+                assert vegetation.get("treeCount", 999) <= 120, vegetation
+                assert vegetation.get("drawCalls", 99) <= 6 and vegetation.get("surveyAuthority") is False, vegetation
                 assert geo["horizontalCRS"] == "EPSG:4326", geo
                 assert geo["verticalDatumVerified"] is False and geo["registered3DTiles"] == 0, geo
                 terrain = geo["terrain"]
