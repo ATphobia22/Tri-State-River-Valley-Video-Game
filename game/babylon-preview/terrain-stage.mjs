@@ -31,7 +31,7 @@ export async function mountTerrainStage(scene,{origin,textureBounds,aerialTextur
   source:'USGS 3DEP derived preview heightmap',sourceDatasetSha256:manifest.sourceDataSha256,
   heightmapSha256:manifest.unityHeightmapSha256,sourceGridResolution:manifest.gridResolution,
   sourceResolution:manifest.sourceResolution,sourceWidthMeters:manifest.widthMeters,sourceDepthMeters:manifest.depthMeters,
-  inpaintedFillPct:manifest.sourceGrid?.fillPct??null,imageryReady:true,imagerySource:'Indiana GIO CC0 aerial reference',
+  inpaintedFillPct:manifest.sourceGrid?.fillPct??null,imageryReady:true,imagerySource:'Indiana GIO CC0 aerial reference',terrainMaterial:'unlit-aerial',
   verticalDatumVerified:false,surveyAuthority:false,
   geodeticRegistrationRequired:false,relativeToCourthouse:true,extentMeters
  });
