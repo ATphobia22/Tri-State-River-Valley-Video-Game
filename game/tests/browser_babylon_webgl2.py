@@ -94,6 +94,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert hero["heroPbrMaterials"] >= 1, hero
                 assert hero["heroMeshCount"] >= 1, hero
                 assert abs(hero["heroScale"] - 3/17) < 1e-9 and hero["heroHeightUnits"] == 3, hero
+                assert hero["heroRootNodeCount"] >= 1, hero
                 # Babylon now runs the canonical family game rules, not a separate scoring demo.
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.activities?.rules === 'canonical-ValleyCore'", timeout=10000)
                 activities = page.evaluate("window.__RIVER_BABYLON_QA__.activities")
