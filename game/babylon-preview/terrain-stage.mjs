@@ -24,7 +24,8 @@ export async function mountTerrainStage(scene,{origin,textureBounds,aerialTextur
  const grid=decodeHeightmap(bytes,manifest),sampler=createTerrainSampler(grid,origin,{verticalScale});
  const material=new PBRMaterial('posey-source-draped-terrain',scene);
  material.albedoTexture=aerialTexture;material.albedoColor=new Color3(1,1,1);
- material.roughness=.97;material.metallic=0;material.backFaceCulling=false;
+ // The aerial raster is authored color data; bypass scene-light attenuation so it remains legible at every time of day.
+ material.unlit=true;material.roughness=1;material.metallic=0;material.backFaceCulling=false;
  let mesh=null,activeResolution=0,geometry=null,disposed=false;
  const provenance=Object.freeze({
   source:'USGS 3DEP derived preview heightmap',sourceDatasetSha256:manifest.sourceDataSha256,
