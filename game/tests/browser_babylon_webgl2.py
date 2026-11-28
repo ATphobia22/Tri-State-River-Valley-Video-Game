@@ -98,6 +98,10 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     page.mouse.up()
                 end_x = page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x")
                 assert end_x < start_x - 0.1, {"viewport": name, "start": start_x, "end": end_x}
+                # The quality selector retains keyboard focus after preset checks.
+                # Refocus the canvas so WASD is delivered to the gameplay input handler.
+                if name == "desktop":
+                    page.locator("#babylon-world").click(position={"x": 700, "y": 500})
                 # Walk to the actual river activity marker and cast via visible game controls.
                 # Keep the original 1100ms real-time bite/tension contract in unit tests.
                 # SwiftShader may render far below display refresh rate. Move in bounded
