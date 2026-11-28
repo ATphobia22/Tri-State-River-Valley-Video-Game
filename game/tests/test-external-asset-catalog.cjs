@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const catalog=JSON.parse(fs.readFileSync(path.join(__dirname,'../assets/external/catalog.json'),'utf8'));
 test('external asset catalog has explicit tiers and source records',()=>{
- assert.equal(catalog.schemaVersion,1);
+ assert.equal(catalog.schemaVersion,2);
  assert.ok(catalog.detailTiers.LOD4&&catalog.detailTiers.LOD5);
  assert.ok(catalog.externalSources.length>=5);
 });
@@ -21,4 +21,18 @@ test('integrated project assets are not mislabeled as external downloads',()=>{
   assert.ok(asset.path.startsWith('game/'),asset.path);
   assert.equal(asset.status,'integrated-project-original',asset.path);
  }
+});
+
+test('expanded source records include pack-level license evidence and useful game categories',()=>{
+ const selected=['kenney-city-kit-suburban-v2','quaternius-ultimate-animated-animals','quaternius-medieval-village-megakit-standard','polyhaven-tree-stump-02','ambientcg-pbr-library'];
+ for(const id of selected){
+  const asset=catalog.externalSources.find(item=>item.id===id);
+  assert.ok(asset, id);
+  assert.ok(asset.title&&asset.licenseEvidenceUrl, id);
+  assert.equal(asset.status,'catalogued-not-ingested',id);
+ }
+});
+test('legacy game assets are protected until replacement parity is proven',()=>{
+ assert.ok(catalog.ingestionRules.some(rule=>/Do not remove or move a currently referenced original model/.test(rule)));
+ assert.ok(catalog.ingestionRules.some(rule=>/Archive superseded originals/.test(rule)));
 });
