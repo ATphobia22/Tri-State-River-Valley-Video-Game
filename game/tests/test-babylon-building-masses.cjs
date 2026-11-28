@@ -49,5 +49,7 @@ test('untagged facade palette variation is deterministic and marked artistic',as
 test('malformed, concave and out-of-window footprints remain excluded',async()=>{
  const {buildingMasses}=await load;
  assert.equal(buildingMasses({features:[{geometry:{type:'Polygon',coordinates:[]}}]},origin).length,0);
+ assert.equal(buildingMasses({features:[{geometry:{type:'Polygon',coordinates:null}}]},origin).length,0);
+ assert.equal(buildingMasses({features:[{geometry:{type:'MultiPolygon',coordinates:[null,{},[[]]]}}]},origin).length,0);
  assert.equal(buildingMasses(square(),origin,{radius:1}).length,0);
 });
