@@ -22,6 +22,7 @@ test('River Explorer source rig is normalized to the playable three-unit charact
  assert.equal(HERO_SCALE,3/17);
  const source=fs.readFileSync(path.join(ROOT,'babylon-preview/verified-hero.mjs'),'utf8');
  assert.ok(source.includes('root.scaling.setAll(HERO_SCALE)'));
+ assert.ok(source.includes('imported.transformNodes'));
  assert.match(source,/groundOffset/);
 });
 
