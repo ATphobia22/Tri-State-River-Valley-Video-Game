@@ -95,7 +95,11 @@ function boundaryEdges(meshes){
     for(let i=0;i+2<indices.length;i+=3){
       const tri=[indices[i],indices[i+1],indices[i+2]];
       for(let e=0;e<3;e++){
-        const a=tri[e],b=tri[(e+1)%3],key=a<b?a+':'+b:b+':'+a;
+        const ai=tri[e]*3,bi=tri[(e+1)%3]*3;
+        const a=[positions[ai],positions[ai+2]],b=[positions[bi],positions[bi+2]];
+        if(!a.every(finite)||!b.every(finite))continue;
+        const keyA=a.map(v=>Math.round(v*100)).join(':'),keyB=b.map(v=>Math.round(v*100)).join(':');
+        const key=keyA<keyB?keyA+'|'+keyB:keyB+'|'+keyA;
         const prior=edges.get(key);
         if(prior)prior.count++;
         else edges.set(key,{a,b,count:1});
@@ -104,8 +108,7 @@ function boundaryEdges(meshes){
     let sampled=0;
     for(const edge of edges.values()){
       if(edge.count!==1||sampled++%3!==0)continue;
-      const ax=positions[edge.a*3],az=positions[edge.a*3+2];
-      const bx=positions[edge.b*3],bz=positions[edge.b*3+2];
+      const [ax,az]=edge.a,[bx,bz]=edge.b;
       if(![ax,az,bx,bz].every(finite))continue;
       result.push({x:(ax+bx)/2,z:(az+bz)/2,cx,cz,ax,az,bx,bz});
     }
