@@ -63,6 +63,18 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert geo["artisticBuildings"] > 0 and geo["facadeDetailBoxes"] > 0, geo
                 assert geo["entryDoors"] > 0 and 0 < geo["facadeDrawBatches"] <= 15, geo
                 assert geo["roadSegments"] > 0 and geo["buildingOutlines"] > 0, geo
+                # A successful terrain preview must also prove that the four regional GLBs
+                # actually decoded and mounted; a swallowed optional-loader error is not acceptance.
+                regional = geo.get("regionalWorld") or {}
+                assert regional.get("state") == "loaded", regional
+                assert regional.get("verifiedAssets") == 4, regional
+                assert regional.get("countyTerrainMeshes", 0) > 0, regional
+                assert regional.get("downtownHighTerrainMeshes", 0) > 0, regional
+                assert regional.get("downtownLowTerrainMeshes", 0) > 0, regional
+                assert regional.get("riverMeshes", 0) > 0, regional
+                assert regional.get("buildingProxyCount", 0) > 0 and regional.get("tileCount") == 27, regional
+                overlay = geo.get("leafon2025Overlay") or {}
+                assert overlay.get("applied") is True and overlay.get("sourceYear") == 2025, overlay
                 assert geo["horizontalCRS"] == "EPSG:4326", geo
                 assert geo["verticalDatumVerified"] is False and geo["registered3DTiles"] == 0, geo
                 terrain = geo["terrain"]
