@@ -10,9 +10,9 @@ const contract=import(pathToFileURL(path.join(ROOT,'babylon-preview/hero-contrac
 test('new Babylon adventures start at the Mount Vernon downtown anchor',async()=>{
  const {createAdventure}=await gameplay;
  const adventure=createAdventure({storage:null});
- assert.deepEqual(adventure.snapshot().position,{x:0,z:0});
- assert.equal(adventure.setPosition(0,0),true);
- assert.deepEqual(adventure.snapshot().position,{x:0,z:0});
+ assert.deepEqual(adventure.snapshot().position,{x:30,z:0});
+ assert.equal(adventure.setPosition(30,0),true);
+ assert.deepEqual(adventure.snapshot().position,{x:30,z:0});
 });
 
 test('River Explorer source rig is normalized to the playable three-unit character scale',async()=>{
