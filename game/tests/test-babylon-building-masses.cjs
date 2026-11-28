@@ -1,0 +1,35 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {pathToFileURL}=require('node:url');
+const path=require('node:path');
+const load=import(pathToFileURL(path.resolve(__dirname,'../babylon-preview/building-masses.mjs')));
+const origin=[-87.895,-37.932];
+function square(properties={}){
+ const d=.00012;
+ return {type:'FeatureCollection',features:[{type:'Feature',properties,geometry:{type:'Polygon',
+  coordinates:[[[-87.895-d,-37.932-d],[-87.895+d,-37.932-d],[-87.895+d,-37.932+d],
+   [-87.895-d,-37.932+d],[-87.895-d,-37.932-d]]]}}]};
+}
+test('downtown extrusion uses source height/levels only as non-authoritative art hints',async()=>{
+ const {buildingMasses}=await load;
+ const explicit=buildingMasses(square({height:'14.5'}),origin);
+ assert.equal(explicit.length,1);assert.equal(explicit[0].height,14.5);
+ assert.match(explicit[0].provenance,/artistic-estimated/);
+ assert.ok(explicit[0].footprintArea>0);
+});
+test('estimated facade window mesh is bounded and has valid triangle indices',async()=>{
+ const {buildingMasses}=await load;
+ const mass=buildingMasses(square({levels:4}),origin)[0];
+ assert.equal(mass.height,12.6);
+ assert.ok(mass.windows.indices.length>0);
+ assert.equal(mass.windows.indices.length%3,0);
+ assert.ok(mass.windows.indices.every(i=>Number.isInteger(i)&&i>=0&&i<mass.windows.positions.length/3));
+ assert.ok(mass.windows.positions.every(Number.isFinite));
+ assert.ok(mass.positions.every(Number.isFinite));
+ assert.ok(mass.indices.every(i=>Number.isInteger(i)&&i>=0&&i<mass.positions.length/3));
+});
+test('malformed, concave and out-of-window footprints remain excluded',async()=>{
+ const {buildingMasses}=await load;
+ assert.equal(buildingMasses({features:[{geometry:{type:'Polygon',coordinates:[]}}]},origin).length,0);
+ assert.equal(buildingMasses(square(),origin,{radius:1}).length,0);
+});
