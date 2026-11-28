@@ -1,19 +1,40 @@
 import {localMeters,validPoint} from './geo-scene.mjs';
 
+const FACADE_STYLES=Object.freeze(['red-brick','warm-brick','limestone','cream-stucco','painted-siding']);
+
+/** Map descriptive source tags to a closed, authored game-art palette. */
+function sourceFacadeStyle(properties){
+ const material=String(properties['building:material']??properties.material??'').toLowerCase();
+ const colour=String(properties['building:colour']??properties.colour??'').toLowerCase();
+ const hint=material+' '+colour;
+ if(/brick|red|terracotta|brown|orange/.test(hint))return 'red-brick';
+ if(/limestone|stone|concrete|gray|grey/.test(hint))return 'limestone';
+ if(/wood|timber|siding|weatherboard/.test(hint))return 'painted-siding';
+ if(/stucco|plaster|cream|white|sand/.test(hint))return 'cream-stucco';
+ return null;
+}
+
+/** Stable variation prevents every untagged downtown building sharing one tint. */
+function estimatedFacadeStyle(points,area){
+ const center=points.reduce((sum,p)=>[sum[0]+p[0]/points.length,sum[1]+p[1]/points.length],[0,0]);
+ const seed=Math.abs(Math.trunc((center[0]*17.17+center[1]*31.73+area*.071)*1000));
+ return FACADE_STYLES[seed%FACADE_STYLES.length];
+}
+
 /**
  * Fast, reproducible downtown game massing from source building footprints.
  * Heights are artistic estimates, never survey or building-record claims.
- * Emits simple facade window geometry to give the aerial view visual depth.
+ * Facade palette hints are presentation-only and always map to fixed local materials.
  */
 export function buildingMasses(collection,origin,{radius=500,limit=300}={}){
  const result=[];
  for(const feature of collection?.features||[]){
   const g=feature?.geometry,properties=feature?.properties||{};
-  const polygons=g?.type==='Polygon'?[g.coordinates]:g?.type==='MultiPolygon'?g.coordinates:[];
+  const polygons=g?.type==='Polygon'?[g.coordinates]:g?.type==='MultiPolygon'&&Array.isArray(g.coordinates)?g.coordinates:[];
   for(const polygon of polygons){
    if(result.length>=limit)return result;
    const ring=polygon?.[0];
-   if(polygon.length!==1||!Array.isArray(ring)||ring.length<4||ring.length>65||!ring.every(validPoint))continue;
+   if(!Array.isArray(polygon)||polygon.length!==1||!Array.isArray(ring)||ring.length<4||ring.length>65||!ring.every(validPoint))continue;
    const pts=ring.map(p=>localMeters(p,origin));
    if(Math.hypot(pts[0][0]-pts.at(-1)[0],pts[0][1]-pts.at(-1)[1])>.01)continue;
    pts.pop();
@@ -36,6 +57,8 @@ export function buildingMasses(collection,origin,{radius=500,limit=300}={}){
     :Number.isFinite(levels)&&levels>=1&&levels<=35
       ?Math.max(3.5,levels*3.15)
       :Math.min(30,Math.max(4.2,Math.sqrt(footprintArea)*.42));
+   const hintedStyle=sourceFacadeStyle(properties);
+   const facadeStyle=hintedStyle||estimatedFacadeStyle(pts,footprintArea);
    const positions=[],indices=[],windowPositions=[],windowIndices=[];
    // Hard per-building facade budget prevents dense downtown blocks from
    // multiplying into millions of pane vertices on mid-range mobile GPUs.
@@ -65,7 +88,8 @@ export function buildingMasses(collection,origin,{radius=500,limit=300}={}){
    const roof=positions.length/3;
    for(const [x,z] of pts)positions.push(x,height,z);
    for(let i=1;i<pts.length-1;i++)indices.push(roof,roof+i+1,roof+i);
-   result.push({positions,indices,height,footprintArea,
+   result.push({positions,indices,height,footprintArea,facadeStyle,
+    facadeStyleSource:hintedStyle?'source-material-hint':'artistic-palette-variation',
     windows:{positions:windowPositions,indices:windowIndices},
     provenance:'artistic-estimated-height',detail:'generated-facade-window-layout'});
   }
