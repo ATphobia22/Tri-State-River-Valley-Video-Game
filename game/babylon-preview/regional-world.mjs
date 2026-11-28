@@ -58,11 +58,11 @@ function liveMeshes(imported){
  return (imported?.meshes||[]).filter(mesh=>typeof mesh.getTotalVertices==='function'&&mesh.getTotalVertices()>0);
 }
 
-function disposeImport(imported){
+function disposeImport(imported,disposeMaterials=true){
  if(!imported)return;
  for(const group of imported.animationGroups||[])try{group.dispose();}catch{}
  const roots=(imported.meshes||[]).filter(mesh=>!mesh.parent||(imported.meshes||[]).indexOf(mesh.parent)<0);
- for(const root of roots)try{root.dispose(false,true);}catch{}
+ for(const root of roots)try{root.dispose(false,disposeMaterials);}catch{}
  for(const node of imported.transformNodes||[])if(!node.parent)try{node.dispose(false,false);}catch{}
  for(const skeleton of imported.skeletons||[])try{skeleton.dispose();}catch{}
 }
@@ -266,11 +266,11 @@ export function mountRegionalWorld(scene,{origin,signal,nearRadiusMeters=520}={}
  function dispose(){
   if(disposed)return;disposed=true;
   if(waterObserver)scene.onBeforeRenderObservable.remove(waterObserver);
-  for(const mesh of proxyMeshes)mesh.dispose(false,true);
+  for(const mesh of proxyMeshes)mesh.dispose(false,false);
   disposeImport(imported.poseyTerrain);disposeImport(imported.downtownHigh);
-  disposeImport(imported.downtownLow);disposeImport(imported.rivers);
-  waterNormal.dispose();waterMaterial.dispose(true,true);
-  facadeMaterial.dispose(true,true);roofMaterial.dispose(true,true);
+  disposeImport(imported.downtownLow);disposeImport(imported.rivers,false);
+  waterMaterial.dispose(false,false);waterNormal.dispose();
+  facadeMaterial.dispose(false,false);roofMaterial.dispose(false,false);
  }
  return Object.freeze({ready,setLod,dispose,get metadata(){return metadata;},
   get riverMeshes(){return riverMeshes.length;},get buildingProxyCount(){return proxyInfo.proxies.length;}});
