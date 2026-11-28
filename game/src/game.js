@@ -21,7 +21,7 @@ let director3D=null,directorLastFX=0,perfFrames=0,perfSince=0,perfFPS=0,cinemaPr
 let atmosphere=null,cinematicDressing=null,gameModels=[],terrainMeshes=[],terrainIndex=null,terrainAt={x:Infinity,z:Infinity,dist:Infinity,viewHeight:0},terrainStats={tiles:0,triangles:0,levels:{}},roadMesh=null,buildingMesh=null,buildingItems=[],detailBuildings=new Map(),detailGroup=null,detailLast={x:Infinity,z:Infinity},lastLODLabel='';
 let roofInstances=null,tourCurve=null,courthouseFootprintIndex=-1;
 let activeTerrainSegments=16,terrainDetail='auto',visualEffects='full';
-let time=15.5,weather='clear',season='summer',keys=new Set(),pointerDown=false,pointerX=0,pointerY=0,cameraYaw=.2,cameraDist=74,mapZoom=1;
+let time=15.5,weather='clear',season='summer',liveWeather=null,keys=new Set(),pointerDown=false,pointerX=0,pointerY=0,cameraYaw=.2,cameraDist=74,mapZoom=1;
 const TERRAIN_CHOICE=window.ValleyTerrainSource?.chooseGrid(window.ValleySourceTerrain,DATA.grid)||{grid:DATA.grid,kind:'illustrative',label:'Illustrative game elevations'};
 let demArray,grid=TERRAIN_CHOICE.grid,staticMap=null,needsMap=true,lastUI=0,lastFrame=0,lastPersist=0;
 const LEAFON=window.ValleyLeafOn2025?.schemaVersion===1&&window.ValleyLeafOn2025?.metadata?.year===2025&&
@@ -984,7 +984,7 @@ function updateHUD(){
  }
  $('pantrySummary').textContent=`🌽 ${save.inventory.corn} · 🐟 ${save.inventory.fish} · 🦌 ${save.inventory.game} · 🍲 ${save.inventory.meals}`;
  $('level').textContent=save.level;$('coins').textContent=save.coins.toLocaleString();$('stamps').textContent=save.completed.length+'/'+C.STOPS.length;
- $('clock').textContent=C.formatTime(time);$('weatherBadge').textContent=weather==='clear'?'☀️ Clear':weather==='rain'?'🌧️ Rain':'🌫️ Mist';
+ $('clock').textContent=C.formatTime(time);$('weatherBadge').textContent=(weather==='clear'?'☀️ Clear':weather==='rain'?'🌧️ Rain':'🌫️ Mist')+(liveWeather?' · '+Math.round(liveWeather.temperature)+'°C':'');
  $('timeLabel').textContent=C.formatTime(time);
  $('walkBtn').classList.toggle('selected',save.mode==='walk');$('driveBtn').classList.toggle('selected',save.mode==='drive');$('mapBtn').classList.toggle('selected',view==='2d');
  $('weather').value=weather;$('season').value=season;$('time').value=String(Math.round(time*4)/4);
@@ -1147,7 +1147,7 @@ function selectStop(id,fast=false){selected=id;const s=C.STOPS.find(s=>s.id===id
  updateHUD();}
 function setMode(mode){save.mode=mode;scout?.reset();suspension.reset();motion.reset({facing:playerHeading});motionState=motion.snapshot();heroHeightOffset=0;updateHUD();persist();toast(mode==='drive'?'🚗 Family road trip mode':'🚶 Exploring on foot');}
 function toggleMap(){if(worldActive)closeWorldActivity();view=view==='2d'&&renderer?'3d':'2d';$('quality').value=view;resize();updateHUD();toast(view==='2d'?'🗺 Illustrated map view':'🌄 3D countryside view');}
-function setWeather(w){weather=w;save.weather=w;document.body.classList.toggle('rainy',w==='rain');document.body.classList.toggle('misty',w==='mist');persist();updateHUD();}
+function setWeather(w){weather=w;liveWeather=null;save.weather=w;document.body.classList.toggle('rainy',w==='rain');document.body.classList.toggle('misty',w==='mist');persist();updateHUD();}
 function setSeason(s){season=s;save.season=s;needsMap=true;persist();updateHUD();for(const mesh of terrainMeshes){const po=mesh.geometry.attributes.position,color=mesh.geometry.attributes.color,tmp=new G.Color();for(let i=0;i<po.count;i++){let rgb=themeHeight(po.getY(i));tmp.setRGB(rgb[0]/255,rgb[1]/255,rgb[2]/255,G.SRGBColorSpace);color.setXYZ(i,tmp.r,tmp.g,tmp.b);}color.needsUpdate=true;}
  if(terrainTransition&&terrainTransition.status().pending)terrainTransition.cancel();
  applyTerrainLOD(true);
@@ -1595,7 +1595,7 @@ function bindUI(){
  const environmentStatus=$('environmentSyncStatus');
  const environmentController=window.ValleyRealWorldEnvironment?.createEnvironmentSync({
   onTime:hour=>{time=hour;save.time=hour;$('time').value=String(Math.round(hour*4)/4);$('timeLabel').textContent=C.formatTime(hour);updateHUD();},
-  onWeather:(kind,details)=>{setWeather(kind);if(environmentStatus)environmentStatus.textContent='Live Mount Vernon weather · '+details.temperature+'°C · '+details.humidity+'% humidity · '+details.windSpeed+' km/h wind · Open-Meteo';},
+  onWeather:(kind,details)=>{setWeather(kind);liveWeather=details;updateHUD();if(environmentStatus)environmentStatus.textContent='Live Mount Vernon weather · '+details.temperature+'°C · '+details.humidity+'% humidity · '+details.windSpeed+' km/h wind · Open-Meteo';},
   onStatus:state=>{if(!environmentStatus)return;environmentStatus.textContent=state.state==='live'?'Live Mount Vernon weather · Open-Meteo · refreshed every 15 minutes':state.state==='offline'?'Weather unavailable ('+state.lastError+'). Manual weather and local time remain available.':state.state==='enabled'?'Environment sync enabled · connecting only to the selected public weather provider…':'Off by default. Weather uses the optional Open-Meteo public forecast endpoint; offline play and manual settings remain available.';}
  });
  let environmentPreferences={timeEnabled:false,weatherEnabled:false};
