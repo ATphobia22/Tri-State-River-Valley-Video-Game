@@ -93,6 +93,6 @@ test('geographic stage mounts, reports and disposes the Babylon vegetation stage
  assert.match(geo,/vegetation\?\.dispose/);
  assert.match(regional,/get riverMeshList\(\)\{return riverMeshes\.slice\(\);?\}/);
  assert.match(browser,/roadsideTreeCount/);
- assert.match(geo,/maxTrees:360/);
+ assert.match(geo,/maxTrees:120/);
  assert.match(fs.readFileSync(path.resolve(__dirname,'../babylon-preview/vegetation-stage.mjs'),'utf8'),/segments:8/);
 });
