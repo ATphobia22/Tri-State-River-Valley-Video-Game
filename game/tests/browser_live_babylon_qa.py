@@ -50,6 +50,7 @@ def verify(page, device, output):
     assert geo["roadSegments"] > 0 and geo["buildingOutlines"] > 0, (device, geo)
     terrain = geo["terrain"]
     assert terrain["state"] == "loaded" and terrain["heightRangeMeters"] > 0, (device, terrain)
+    assert terrain["imageryReady"] is True, (device, terrain)
     assert terrain["sourceGridResolution"] == 257 and terrain["surveyAuthority"] is False, (device, terrain)
     assert terrain["verticalDatumVerified"] is False and terrain["inpaintedFillPct"] == 8.4, (device, terrain)
     assert geo["verticalDatumVerified"] is False, (device, geo)
