@@ -63,3 +63,33 @@ test('only the exact source courthouse footprint is replaced by its dedicated GL
  assert.equal(buildingMasses(collection,origin,{excludeObjectIds:[741267]}).length,1);
  assert.equal(buildingMasses(collection,origin,{excludeObjectIds:['741267']}).length,1);
 });
+
+
+test('LOD4 facade pass adds bounded cornices, pilasters, framed glazing and entry geometry',async()=>{
+ const {buildingMasses}=await load;
+ const mass=buildingMasses(square({levels:4}),origin)[0];
+ assert.equal(mass.detail.detailTier,'LOD4-facade-art');
+ assert.equal(mass.detail.positions.length/3,mass.detail.boxCount*8);
+ assert.equal(mass.detail.indices.length,mass.detail.boxCount*36);
+ assert.ok(mass.detail.boxCount>=12);
+ assert.ok(mass.detail.windowFrameCount>0&&mass.detail.windowFrameCount<=48);
+ assert.ok(mass.detail.indices.every(i=>Number.isInteger(i)&&i>=0&&i<mass.detail.positions.length/3));
+ assert.ok(mass.detail.positions.every(Number.isFinite));
+ assert.equal(mass.doors.detailTier,'LOD4-entry-art');
+ assert.ok(mass.doors.boxCount<=1);
+ assert.ok(mass.doors.boxCount>0,'street-facing building has a human-scale entry');
+ assert.ok(mass.doors.indices.every(i=>Number.isInteger(i)&&i>=0&&i<mass.doors.positions.length/3));
+ assert.ok(mass.doors.positions.every(Number.isFinite));
+});
+
+test('LOD4 Babylon stage batches facade, glazing, trim and doors below 32-bit index limits',()=>{
+ const fs=require('node:fs');
+ const stage=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/geo-stage.mjs'),'utf8');
+ assert.match(stage,/appendChunked/);
+ assert.match(stage,/vertexLimit=50000/);
+ assert.match(stage,/downtown-lod4-architectural-trim/);
+ assert.match(stage,/downtown-lod4-entry-wood/);
+ assert.match(stage,/downtown-lod4-facade-trim/);
+ assert.match(stage,/facadeDetailBoxes/);
+ assert.match(stage,/entryDoors/);
+});

@@ -1,5 +1,5 @@
-/** Source-derived downtown context with relative-height terrain, a project-original landmark and artistic building extrusions.
- * The Indiana GIO aerial raster is draped over the local terrain; building heights remain artistic estimates.
+/** Source-derived downtown context with relative-height terrain, a project-original landmark and LOD4 facade art.
+ * The Indiana GIO aerial raster is draped over local terrain; building heights remain artistic estimates.
  */
 import {Mesh,VertexData,PBRMaterial,Texture,Color3,MeshBuilder,Vector3} from '@babylonjs/core';
 import aerialUrl from '../reference/mount-vernon/overhead.jpg?url';
@@ -11,6 +11,19 @@ import {buildingMasses} from './building-masses.mjs';
 import {aerialPlane,geographicLines} from './geo-scene.mjs';
 import {loadVerifiedCourthouse} from './landmark-asset.mjs';
 import {mountTerrainStage} from './terrain-stage.mjs';
+
+function appendChunked(chunks,sourcePositions,sourceIndices,vertexLimit=50000){
+ if(!sourcePositions?.length||!sourceIndices?.length)return;
+ const vertexCount=sourcePositions.length/3;
+ let chunk=chunks.at(-1);
+ if(!chunk||chunk.positions.length/3+vertexCount>vertexLimit){
+  chunk={positions:[],indices:[],items:0};chunks.push(chunk);
+ }
+ const offset=chunk.positions.length/3;
+ for(let i=0;i<sourcePositions.length;i++)chunk.positions.push(sourcePositions[i]);
+ for(let i=0;i<sourceIndices.length;i++)chunk.indices.push(sourceIndices[i]+offset);
+ chunk.items++;
+}
 
 export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
  const origin=anchors.courthouse.centerWGS84,geometry=aerialPlane(registration.bboxReturnedWGS84,origin);
@@ -37,6 +50,10 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
  const glass=new PBRMaterial('downtown-window-glass',scene);
  glass.albedoColor=new Color3(.12,.24,.32);glass.emissiveColor=new Color3(.018,.04,.055);
  glass.roughness=.24;glass.metallic=.08;glass.backFaceCulling=false;
+ const trim=new PBRMaterial('downtown-lod4-architectural-trim',scene);
+ trim.albedoColor=new Color3(.72,.67,.57);trim.roughness=.76;trim.metallic=.025;trim.backFaceCulling=false;
+ const doors=new PBRMaterial('downtown-lod4-entry-wood',scene);
+ doors.albedoColor=new Color3(.19,.095,.052);doors.roughness=.68;doors.metallic=.015;doors.backFaceCulling=false;
  const controller=new AbortController();
  let courthouse=null,courthouseError=null;
  const courthouseReady=loadVerifiedCourthouse({scene,signal:controller.signal})
@@ -50,7 +67,21 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
   const mesh=MeshBuilder.CreateLineSystem(name,{lines:source.map(points=>points.map(([x,_,z])=>new Vector3(x,(terrain?.heightAtLocal(x,z)??0)+y,z)))},scene);
   mesh.color=Color3.FromHexString(color);meshes.push(mesh);
  }
- function drapePositions(source){const positions=Float32Array.from(source);if(terrain)for(let i=0;i<positions.length;i+=3)positions[i+1]+=(terrain.heightAtLocal(positions[i],positions[i+2])??0);return positions;}
+ function drapePositions(source){
+  const positions=Float32Array.from(source);
+  if(terrain)for(let i=0;i<positions.length;i+=3)positions[i+1]+=(terrain.heightAtLocal(positions[i],positions[i+2])??0);
+  return positions;
+ }
+ function mountChunks(prefix,chunks,assignedMaterial,detailTier){
+  for(let i=0;i<chunks.length;i++){
+   const chunk=chunks[i],mesh=new Mesh(prefix+'-'+i,scene),data=new VertexData();
+   data.positions=drapePositions(chunk.positions);data.indices=chunk.indices;data.normals=[];
+   VertexData.ComputeNormals(data.positions,data.indices,data.normals);data.applyToMesh(mesh);
+   mesh.material=assignedMaterial;mesh.metadata={gameArt:true,detailTier,buildingCount:chunk.items,
+    vertexCount:chunk.positions.length/3,provenance:'artistic-estimated-height-and-generated-LOD4-detail'};
+   meshes.push(mesh);
+  }
+ }
  addLines('courthouse-source-footprint-art-overlay',
   geographicLines({features:[{geometry:{type:'LineString',coordinates:anchors.courthouse.sourceFootprintRingWGS84}}]},
    origin,{radiusMeters:500,maxLines:2}),'#ffe28b',.5);
@@ -75,23 +106,24 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
   const masses=buildingMasses(buildings,origin,{
    excludeObjectIds:courthouse?[anchors.courthouse.footprintObjectID]:[]
   });
-  let windowCount=0;
-  for(const [i,mass] of masses.entries()){
-   const mesh=new Mesh('downtown-artistic-building-'+i,scene),data=new VertexData();
-   data.positions=drapePositions(mass.positions);data.indices=mass.indices;data.normals=[];
-   VertexData.ComputeNormals(data.positions,data.indices,data.normals);data.applyToMesh(mesh);
-   mesh.material=facadeMaterials[mass.facadeStyle]||facadeMaterials['warm-brick'];
-   mesh.metadata={provenance:mass.provenance,estimatedHeightMeters:mass.height,
-    footprintAreaSquareMeters:mass.footprintArea,facadeStyle:mass.facadeStyle,
-    facadeStyleSource:mass.facadeStyleSource};meshes.push(mesh);
-   if(mass.windows.indices.length){
-    const panes=new Mesh('downtown-window-detail-'+i,scene),paneData=new VertexData();
-    paneData.positions=drapePositions(mass.windows.positions);paneData.indices=mass.windows.indices;paneData.normals=[];
-    VertexData.ComputeNormals(paneData.positions,paneData.indices,paneData.normals);paneData.applyToMesh(panes);
-    panes.material=glass;panes.metadata={generatedDetail:true,provenance:'artistic-facade-window-placement'};
-    meshes.push(panes);windowCount+=mass.windows.indices.length/6;
-   }
+  const facadeChunks=new Map(),windowChunks=[],detailChunks=[],doorChunks=[];
+  let windowCount=0,detailBoxCount=0,entryDoorCount=0;
+  for(const mass of masses){
+   let chunks=facadeChunks.get(mass.facadeStyle);
+   if(!chunks){chunks=[];facadeChunks.set(mass.facadeStyle,chunks);}
+   appendChunked(chunks,mass.positions,mass.indices);
+   appendChunked(windowChunks,mass.windows?.positions,mass.windows?.indices);
+   appendChunked(detailChunks,mass.detail?.positions,mass.detail?.indices);
+   appendChunked(doorChunks,mass.doors?.positions,mass.doors?.indices);
+   windowCount+=mass.windows?.indices?.length/6||0;
+   detailBoxCount+=mass.detail?.boxCount||0;
+   entryDoorCount+=mass.doors?.boxCount||0;
   }
+  for(const [style,chunks] of facadeChunks)
+   mountChunks('downtown-artistic-building-'+style,chunks,facadeMaterials[style]||facadeMaterials['warm-brick'],'LOD4-exterior');
+  mountChunks('downtown-window-detail-batch',windowChunks,glass,'LOD4-glazing');
+  mountChunks('downtown-lod4-facade-trim',detailChunks,trim,'LOD4-cornices-pilasters-frames');
+  mountChunks('downtown-lod4-entry-doors',doorChunks,doors,'LOD4-entry-doors');
   const landmarkState=courthouse?Object.freeze({
    state:'loaded',
    asset:'courthouse.glb',
@@ -103,11 +135,12 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
    surveyAuthority:false
   }):Object.freeze({state:'fallback-extrusion',error:courthouseError||'asset-unavailable'});
   return Object.freeze({state:'source-plotted',roadSegments:roadLines.length,buildingOutlines:buildingLines.length,
-   artisticBuildings:masses.length,estimatedFacadeWindows:windowCount,sourceImageryYear:2023,
-   courthouse:landmarkState,
+   artisticBuildings:masses.length,estimatedFacadeWindows:windowCount,facadeDetailBoxes:detailBoxCount,
+   entryDoors:entryDoorCount,facadeDrawBatches:[...facadeChunks.values()].reduce((sum,chunks)=>sum+chunks.length,0),
+   sourceImageryYear:2023,courthouse:landmarkState,
    horizontalCRS:'EPSG:4326',verticalDatumVerified:false,registered3DTiles:0,
    terrain:terrain?.metadata||Object.freeze({state:'unavailable',error:terrainError||'heightmap-unavailable',surveyAuthority:false,verticalDatumVerified:false}),
-   note:'Approximate game-art terrain, building extrusions and a project-original landmark; no survey authority'});
+   note:'Approximate game-art terrain, batched LOD4 facade geometry and a project-original landmark; no survey authority'});
  });
  return Object.freeze({
   ready,
@@ -118,7 +151,7 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
    for(const mesh of meshes)mesh.dispose();
    terrain?.dispose();courthouse?.dispose();material.dispose();aerialTexture.dispose();
    for(const facade of Object.values(facadeMaterials))facade.dispose();
-   glass.dispose();
+   glass.dispose();trim.dispose();doors.dispose();
   }
  });
 }

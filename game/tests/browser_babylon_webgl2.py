@@ -60,6 +60,8 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 page.wait_for_function("() => { const g=window.__RIVER_BABYLON_QA__?.geography; return g?.state==='source-plotted' && g.terrain?.state==='loaded' && g.terrain.heightRangeMeters>0; }", timeout=30000)
                 geo = page.evaluate("window.__RIVER_BABYLON_QA__.geography")
                 assert geo["sourceImageryYear"] == 2023, geo
+                assert geo["artisticBuildings"] > 0 and geo["facadeDetailBoxes"] > 0, geo
+                assert geo["entryDoors"] > 0 and 0 < geo["facadeDrawBatches"] <= 15, geo
                 assert geo["roadSegments"] > 0 and geo["buildingOutlines"] > 0, geo
                 assert geo["horizontalCRS"] == "EPSG:4326", geo
                 assert geo["verticalDatumVerified"] is False and geo["registered3DTiles"] == 0, geo
