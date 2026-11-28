@@ -163,7 +163,7 @@ function prepareWaterMesh(mesh,material){
 
 export function mountRegionalWorld(scene,{origin,signal,nearRadiusMeters=520}={}){
  if(!scene||!Array.isArray(origin))throw new TypeError('scene and local-world origin are required');
- let disposed=false,activeDowntownLod='high',waterObserver=null;
+ let disposed=false,activeDowntownLod='high',requestedDowntownLod='high',waterObserver=null;
  const imported={poseyTerrain:null,downtownHigh:null,downtownLow:null,rivers:null};
  const errors={};
  const proxyMeshes=[];
@@ -187,7 +187,7 @@ export function mountRegionalWorld(scene,{origin,signal,nearRadiusMeters=520}={}
   buildingProxyCount:proxyInfo.proxies.length,buildingProxyDrawCalls:proxyMeshes.length,
   invalidBuildingProxies:proxyInfo.invalidCount,nearDetailRadiusMeters:nearRadiusMeters,
   tileCount:regionalManifest.tiles.length,surveyAuthority:false,verticalDatumVerified:false});
- const waterObserver=scene.onBeforeRenderObservable.add(()=>{
+ waterObserver=scene.onBeforeRenderObservable.add(()=>{
   if(!waterNormal||disposed)return;
   const delta=Math.min(.05,Math.max(0,scene.getEngine().getDeltaTime()/1000));
   waterNormal.uOffset=(waterNormal.uOffset+delta*.006)%1;
@@ -223,12 +223,12 @@ export function mountRegionalWorld(scene,{origin,signal,nearRadiusMeters=520}={}
     if(material instanceof PBRMaterial){material.unlit=true;material.roughness=1;material.metallic=0;}
    }
   }
-  for(const mesh of downtownLowMeshes)mesh.setEnabled(false);
+  activeDowntownLod=downtownHighMeshes.length?requestedDowntownLod:'low';
+  if(!downtownLowMeshes.length)activeDowntownLod='high';
+  for(const mesh of downtownHighMeshes)mesh.setEnabled(activeDowntownLod==='high');
+  for(const mesh of downtownLowMeshes)mesh.setEnabled(activeDowntownLod==='low');
   for(const mesh of riverMeshes)prepareWaterMesh(mesh,waterMaterial);
   const riverNames=[...new Set(riverMeshes.map(mesh=>mesh.name).filter(Boolean))];
-  if(!downtownHighMeshes.length&&downtownLowMeshes.length){
-   activeDowntownLod='low';for(const mesh of downtownLowMeshes)mesh.setEnabled(true);
-  }
   const requiredLoaded=countyMeshes.length>0&&(downtownHighMeshes.length>0||downtownLowMeshes.length>0)&&riverMeshes.length>0;
   metadata=Object.freeze({
    state:requiredLoaded?'loaded':'partial',
@@ -256,9 +256,11 @@ export function mountRegionalWorld(scene,{origin,signal,nearRadiusMeters=520}={}
  function setLod(resolution){
   if(disposed)return activeDowntownLod;
   const low=Number(resolution)<=65;
-  activeDowntownLod=low?'low':'high';
-  for(const mesh of downtownHighMeshes)mesh.setEnabled(!low);
-  for(const mesh of downtownLowMeshes)mesh.setEnabled(low);
+  requestedDowntownLod=low?'low':'high';
+  activeDowntownLod=downtownHighMeshes.length?requestedDowntownLod:'low';
+  if(!downtownLowMeshes.length)activeDowntownLod='high';
+  for(const mesh of downtownHighMeshes)mesh.setEnabled(activeDowntownLod==='high');
+  for(const mesh of downtownLowMeshes)mesh.setEnabled(activeDowntownLod==='low');
   return activeDowntownLod;
  }
  function dispose(){
