@@ -65,6 +65,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert geo["verticalDatumVerified"] is False and geo["registered3DTiles"] == 0, geo
                 terrain = geo["terrain"]
                 assert terrain["state"] == "loaded" and terrain["heightRangeMeters"] > 0, terrain
+                assert terrain["imageryReady"] is True, terrain
                 assert terrain["sourceGridResolution"] == 257 and terrain["surveyAuthority"] is False, terrain
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.heroState !== 'loading'", timeout=45000)
                 hero = page.evaluate("window.__RIVER_BABYLON_QA__")
