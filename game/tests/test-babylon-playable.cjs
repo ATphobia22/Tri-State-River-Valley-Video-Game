@@ -61,3 +61,11 @@ test('legacy saves without positions remain compatible',async()=>{
  const storage={getItem:()=>JSON.stringify({version:1,discovered:['grove'],hour:16})};
  assert.deepEqual(createAdventure({storage}).snapshot().position,{x:0,z:49});
 });
+
+test('Babylon gameplay owns and updates the Scout companion lifecycle',()=>{
+ const fs=require('node:fs');const root=path.resolve(__dirname,'..');
+ const playable=fs.readFileSync(path.join(root,'babylon-preview/playable.mjs'),'utf8');
+ assert.match(playable,/createScoutCompanion/);
+ assert.match(playable,/scout\.update\(dt/);
+ assert.match(playable,/scout\.dispose\(\)/);
+});
