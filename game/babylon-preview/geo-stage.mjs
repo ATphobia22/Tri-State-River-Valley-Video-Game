@@ -11,6 +11,9 @@ import {buildingMasses} from './building-masses.mjs';
 import {aerialPlane,geographicLines} from './geo-scene.mjs';
 import {loadVerifiedCourthouse} from './landmark-asset.mjs';
 import {mountTerrainStage} from './terrain-stage.mjs';
+import {mountRegionalWorld} from './regional-world.mjs';
+import leafon2025Url from '../reference/mount-vernon/leafon-2025-overlay.png?url';
+import leafon2025Receipt from '../reference/mount-vernon/leafon-2025-receipt.json';
 
 function appendChunked(chunks,sourcePositions,sourceIndices,vertexLimit=50000){
  if(!sourcePositions?.length||!sourceIndices?.length)return;
@@ -55,11 +58,13 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
  const doors=new PBRMaterial('downtown-lod4-entry-wood',scene);
  doors.albedoColor=new Color3(.19,.095,.052);doors.roughness=.68;doors.metallic=.015;doors.backFaceCulling=false;
  const controller=new AbortController();
+ const regional=mountRegionalWorld(scene,{origin,signal:controller.signal,nearRadiusMeters:520});
  let courthouse=null,courthouseError=null;
  const courthouseReady=loadVerifiedCourthouse({scene,signal:controller.signal})
   .then(asset=>{courthouse=asset;return asset;})
   .catch(error=>{courthouseError=String(error?.message||error);return null;});
  const terrainReady=mountTerrainStage(scene,{origin,textureBounds:registration.bboxReturnedWGS84,aerialTexture,
+  aerialOverlayUrl:leafon2025Url,aerialOverlayReceipt:leafon2025Receipt,
   signal:controller.signal,extentMeters:1600,resolution:getTerrainResolution()})
   .then(stage=>{terrain=stage;return stage;}).catch(error=>{terrainError=String(error?.message||error);return null;});
  function addLines(name,source,color,y){
@@ -89,8 +94,9 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
   fetch(roadsUrl,{signal:controller.signal}),
   fetch(buildingsUrl,{signal:controller.signal}),
   courthouseReady,
-  terrainReady
- ]).then(async ([roadsResponse,buildingsResponse])=>{
+  terrainReady,
+  regional.ready
+ ]).then(async ([roadsResponse,buildingsResponse,,terrainInfo,regionalInfo])=>{
   if(roadsResponse.status<200||roadsResponse.status>=300||
      buildingsResponse.status<200||buildingsResponse.status>=300)
    throw Error('source GeoJSON request failed');
@@ -137,7 +143,8 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
   return Object.freeze({state:'source-plotted',roadSegments:roadLines.length,buildingOutlines:buildingLines.length,
    artisticBuildings:masses.length,estimatedFacadeWindows:windowCount,facadeDetailBoxes:detailBoxCount,
    entryDoors:entryDoorCount,facadeDrawBatches:[...facadeChunks.values()].reduce((sum,chunks)=>sum+chunks.length,0),
-   sourceImageryYear:2023,courthouse:landmarkState,
+   sourceImageryYear:2023,newestImageryYear:terrain?.metadata?.newestImageryYear??2023,
+   leafon2025Overlay:terrain?.metadata?.leafon2025Overlay??null,regionalWorld:regionalInfo,courthouse:landmarkState,
    horizontalCRS:'EPSG:4326',verticalDatumVerified:false,registered3DTiles:0,
    terrain:terrain?.metadata||Object.freeze({state:'unavailable',error:terrainError||'heightmap-unavailable',surveyAuthority:false,verticalDatumVerified:false}),
    note:'Approximate game-art terrain, batched LOD4 facade geometry and a project-original landmark; no survey authority'});
@@ -145,11 +152,11 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
  return Object.freeze({
   ready,
   get courthouse(){return courthouse;},get terrain(){return terrain;},
-  setTerrainResolution(value){return terrain?.setResolution(value)??0;},
+  setTerrainResolution(value){const result=terrain?.setResolution(value)??0;regional.setLod(value);return result;},
   dispose(){
    controller.abort();
    for(const mesh of meshes)mesh.dispose();
-   terrain?.dispose();courthouse?.dispose();material.dispose();aerialTexture.dispose();
+   terrain?.dispose();regional.dispose();courthouse?.dispose();material.dispose();aerialTexture.dispose();
    for(const facade of Object.values(facadeMaterials))facade.dispose();
    glass.dispose();trim.dispose();doors.dispose();
   }
