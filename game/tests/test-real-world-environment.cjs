@@ -69,6 +69,7 @@ test('main game exposes opt-in time and weather controls without making the prov
  assert.ok(game.includes('river-valley-real-world-sync-v1'));
  assert.ok(game.includes('environmentController.configure(environmentPreferences)'));
  assert.ok(game.includes('environmentController.stop()'));
+ assert.ok(game.includes("+(liveWeather?' · '+Math.round(liveWeather.temperature)+'°C':'' )")||game.includes("+(liveWeather?' · '+Math.round(liveWeather.temperature)+'°C':'' )"));
 });
 
 test('title menu exposes the Mount Vernon and river-valley feature hierarchy',()=>{
