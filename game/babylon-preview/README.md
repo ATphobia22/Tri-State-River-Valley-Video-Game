@@ -7,14 +7,14 @@ This directory contains the Babylon.js 9.37.2 WebGL2 runtime and migration surfa
 - The legacy Three.js game remains the complete production gameplay baseline until equivalent Babylon.js play-throughs pass.
 - Babylon.js is the forward rendering/runtime target; dependencies are pinned in `game/package.json` and `game/package-lock.json`.
 - The GitHub Pages build packages the playable game and the Babylon preview. Keep existing offline and hosted paths working while migration proceeds.
-- The preview includes source-linked regional scene loading, artistic building masses, local media, a playable hero, shared activity/progression rules, and a bounded verified-asset transport.
+- The preview includes source-linked regional scene loading, a first 1.6 km Babylon terrain patch from the existing 257 × 257 3DEP-derived heightmap, aerial-image draping, terrain-draped streets/buildings, artistic building masses, local media, a playable hero, shared activity/progression rules, and bounded verified-asset transport.
 - Approximate elevations, footprint-derived dimensions, artistic registration and generated geometry are permitted for game presentation. They are not survey claims.
 
 ## Game-art intake
 
-Use `game-art-admission.mjs` for the game-only decision and `game/tests/test-game-art-admission.cjs` for regression coverage. Art can be admitted without GCP, vertical-datum, survey registration or human engineering approval. Require practical runtime usability, source/provenance, content integrity and distribution-compatible licensing. Preserve separate scientific source-data validators; they do not control game-art admission.
+Use `game-art-admission.mjs` for mesh/texture/character art and `assessTilesetGameArt` for complete 3D Tiles packs. Art can be admitted without GCP, vertical-datum, survey registration, control points or human engineering approval. Require practical runtime usability, source/provenance, pack-wide content integrity and distribution-compatible licensing. Preserve separate scientific source-data validators; they do not control game-art admission.
 
-The admission helper is a policy contract, not a replacement for verifying actual file bytes, licensing evidence or loader compatibility. `asset-transport.mjs` verifies complete GLB/KTX2/PMTiles/tileset bytes against a supplied SHA-256 and size, with bounded same-origin requests. A digest proves byte identity only, not geographic accuracy or ownership.
+The admission helper is a policy contract, not a replacement for verifying actual file bytes, licensing evidence or loader compatibility. `asset-transport.mjs` verifies complete GLB/KTX2/PMTiles/tileset bytes against a supplied SHA-256 and size, with bounded same-origin requests. The NASA AMMOS adapter requires a pack-wide receipt and does not itself hash every child tile. A digest proves byte identity only, not geographic accuracy or ownership. The first terrain patch uses relative heights around the courthouse, preserves the source manifest's 8.4% inpainted-cell note, and makes no vertical-datum or survey claim.
 
 ## Developer workflow
 

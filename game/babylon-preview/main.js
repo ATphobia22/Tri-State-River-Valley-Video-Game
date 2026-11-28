@@ -32,6 +32,7 @@ let shadows=new ShadowGenerator(1024,sun);
 shadows.usePercentageCloserFiltering=true;
 const staticShadowCasters=new Set();
 let geographicState='loading';
+let geography=null,qa=null;
 function applyQuality(name){
  const p=resolve(name);
  engine.setHardwareScalingLevel(p.hardwareScaling);
@@ -45,8 +46,11 @@ function applyQuality(name){
   const renderList=shadowMap?.renderList;
   if(!Array.isArray(renderList)||!renderList.includes(caster))shadows.addShadowCaster(caster,false);
  }
+ const terrainResolution=geography?.setTerrainResolution(p.terrainResolution);
+ if(qa&&terrainResolution){qa.terrainResolution=terrainResolution;qa.meshCount=scene.meshes.length;}
+ const terrainState=geography?.terrain?.metadata?.state||'loading';
  status.textContent='Babylon.js WebGL'+engine.webGLVersion+' · '+p.name+
-  ' · aerial reference '+geographicState+' · elevations unverified · registered tiles: 0';
+  ' · terrain '+terrainState+' · relative game elevations · registered tiles: 0';
  return p;
 }
 quality.addEventListener('change',()=>applyQuality(quality.value));
@@ -59,11 +63,12 @@ const browserCapabilities=detectBrowserCapabilities({
  crossOriginIsolated:globalThis.crossOriginIsolated===true,
  hardwareConcurrency:navigator.hardwareConcurrency
 });
-const qa={frames:0,meshCount:scene.meshes.length,activeMeshes:0,renderState:'healthy',renderFaults:0,heroState:'loading',
+qa={frames:0,meshCount:scene.meshes.length,activeMeshes:0,renderState:'healthy',renderFaults:0,heroState:'loading',
  browserCapabilities,computePolicy:chooseComputeProfile(browserCapabilities)};
-const geography=mountGeographicStage(scene);
+geography=mountGeographicStage(scene,{getTerrainResolution:()=>resolve(quality.value).terrainResolution});
 void geography.ready.then(info=>{
  geographicState=info.state==='source-plotted'?'source-plotted':'unavailable';
+ qa.terrainResolution=geography.setTerrainResolution(resolve(quality.value).terrainResolution);
  qa.geography=info;
  for(const mesh of geography.courthouse?.meshes||[])staticShadowCasters.add(mesh);
  qa.meshCount=scene.meshes.length;

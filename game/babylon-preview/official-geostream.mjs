@@ -1,10 +1,8 @@
-/** Candidate-only geographic streaming primitives.
- * The current preview deliberately does not import or mount real-world tiles.
- * None of these client checks substitutes for independent survey authorization.
- */
+/** Optional game-art streaming primitives. Geodetic source-data validators remain separate. */
 import { PMTiles } from 'pmtiles';
 import { latLngToCell } from 'h3-js';
 import { createAssetTransport } from './asset-transport.mjs';
+import { assessTilesetGameArt } from './game-art-admission.mjs';
 
 const SHA=/^[0-9a-f]{64}$/i;
 function sameOriginUrl(value,origin){
@@ -60,22 +58,21 @@ export function h3Cell(lat,lon,resolution=9){
     !Number.isInteger(resolution)||resolution<0||resolution>15)throw Error('invalid H3 coordinate');
  return latLngToCell(lat,lon,resolution);
 }
-function assertReview(registration){
- if(!registration||registration.surveyApproved!==true||!SHA.test(registration.assetSha256||'')||
-    registration.coordinateSystem!=='EPSG:4978'||registration.verticalDatum!=='NAVD88'||
-    !Number.isSafeInteger(registration.controlPoints)||registration.controlPoints<3||
-    registration.boundsValidated!==true||typeof registration.humanApprovalId!=='string'||
-    registration.humanApprovalId.length<3)throw Error('independent geographic registration review required');
+function assertGameArtAsset(asset){
+ const report=assessTilesetGameArt(asset);
+ if(!report.admitted)throw Error('game-art admission failed: '+report.reasons.join(', '));
+ return report;
 }
-/** NASA AMMOS Babylon renderer with camera-driven scene-frame HLOD traversal.
- * Only invoke after authoritative evidence is validated outside the browser.
+
+/** NASA AMMOS Babylon renderer for licensed, pack-integrity-verified local game art.
+ * It does not confer survey authority; callers must verify every referenced pack file.
  */
 export function mountOfficialTiles({
- scene,url,origin=globalThis.location?.origin,registration,
+ scene,url,origin=globalThis.location?.origin,asset,
  maxTiles=70,TilesRendererClass,CacheClass
 }={}){
  if(scene?.useRightHandedSystem!==true)throw Error('NASA Babylon renderer requires right-handed scene');
- assertReview(registration);
+ const admission=assertGameArtAsset(asset);
  if(!scene.onBeforeRenderObservable?.add||!scene.onBeforeRenderObservable?.remove)throw Error('Babylon scene lifecycle required');
  if(!Number.isSafeInteger(maxTiles)||maxTiles<1||maxTiles>250)throw Error('invalid HLOD tile budget');
  const tileset=sameOriginUrl(url,origin);
@@ -93,6 +90,9 @@ export function mountOfficialTiles({
  let released=false;
  return Object.freeze({
   renderer,
+  admission,
+  asset:Object.freeze({id:asset.id,source:asset.source,license:asset.license,assetSha256:asset.assetSha256}),
+  surveyAuthority:false,
   dispose(){
    if(released)return;
    released=true;

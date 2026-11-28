@@ -31,7 +31,7 @@ def verify(page, device, output):
     # The prior 25-mesh gate depended on invented blocks removed by PR #87.
     # Assert that the authoritative source imagery and recorded 2D overlays are loaded instead.
     page.wait_for_function(
-        "() => window.__RIVER_BABYLON_QA__?.geography?.state === 'source-plotted'",
+        "() => { const g = window.__RIVER_BABYLON_QA__?.geography; return g?.state === 'source-plotted' && g.terrain?.state === 'loaded' && g.terrain.heightRangeMeters > 0; }",
         timeout=45000,
     )
     data = page.evaluate("""() => {
@@ -48,9 +48,14 @@ def verify(page, device, output):
     assert geo["sourceImageryYear"] == 2023, (device, geo)
     assert geo["horizontalCRS"] == "EPSG:4326", (device, geo)
     assert geo["roadSegments"] > 0 and geo["buildingOutlines"] > 0, (device, geo)
+    terrain = geo["terrain"]
+    assert terrain["state"] == "loaded" and terrain["heightRangeMeters"] > 0, (device, terrain)
+    assert terrain["sourceGridResolution"] == 257 and terrain["surveyAuthority"] is False, (device, terrain)
+    assert terrain["verticalDatumVerified"] is False and terrain["inpaintedFillPct"] == 8.4, (device, terrain)
     assert geo["verticalDatumVerified"] is False, (device, geo)
     assert geo["registered3DTiles"] == 0, (device, geo)
-    assert "registered tiles: 0" in data["status"], "Unregistered tiles must remain absent"
+    assert "terrain loaded" in data["status"], "Relative-height terrain must be mounted"
+    assert "registered tiles: 0" in data["status"], "No 3D Tiles pack is mounted in this preview"
     start = data["playerPosition"]["x"]
     if device == "mobile":
         button = page.locator('[data-move="left"]')

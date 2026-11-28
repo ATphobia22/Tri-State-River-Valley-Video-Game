@@ -41,24 +41,26 @@ test('a PMTiles archive mutation fails closed without mixing archive versions',a
  const source=createPmtilesRangeSource('/world.pmtiles',{origin:ORIGIN,transport});
  await assert.rejects(source.getBytes(0,16384),/archive version changed/);
 });
-test('camera traversal and HLOD mount require a right-handed scene and survey admission',async()=>{
+test('NASA AMMOS HLOD mount requires game-art intake, not geodetic approval',async()=>{
  const {mountOfficialTiles}=await integration;
  const scene={useRightHandedSystem:true,onBeforeRenderObservable:{add(fn){this.fn=fn;return fn;},remove(fn){assert.equal(fn,this.fn);this.fn=null;}}};
  let rendered=0,disposed=0;
  class FakeRenderer{
   constructor(url,sceneArg){assert.equal(sceneArg,scene);assert.equal(url,ORIGIN+'/approved/tileset.json');this.lruCache={maxSize:8000,minSize:6000};}
-  update(){rendered++;}
-  dispose(){disposed++;}
+  update(){rendered++;}dispose(){disposed++;}
  }
- assert.throws(()=>mountOfficialTiles({scene,url:'/approved/tileset.json',origin:ORIGIN,TilesRendererClass:FakeRenderer}),/registration/);
- assert.throws(()=>mountOfficialTiles({scene:{...scene,useRightHandedSystem:false},url:'/approved/tileset.json',origin:ORIGIN,registration:{surveyApproved:true},TilesRendererClass:FakeRenderer}),/right-handed/);
- const loaded=mountOfficialTiles({scene,url:'/approved/tileset.json',origin:ORIGIN,registration:{surveyApproved:true,assetSha256:'a'.repeat(64),controlPoints:3,coordinateSystem:'EPSG:4978',verticalDatum:'NAVD88',boundsValidated:true,humanApprovalId:'review-1'},maxTiles:60,TilesRendererClass:FakeRenderer});
- assert.equal(loaded.renderer.lruCache.maxSize,60);
- assert.equal(loaded.renderer.lruCache.minSize,60);
- scene.onBeforeRenderObservable.fn();
- assert.equal(rendered,1);
- loaded.dispose();loaded.dispose();assert.equal(disposed,1);
- assert.equal(scene.onBeforeRenderObservable.fn,null);
+ const asset={id:'local-preview-tiles',kind:'tileset',license:'CC0-1.0',source:'Synthetic local game-art fixture',
+  technicallyUsable:true,integrityVerified:true,assetSha256:'a'.repeat(64),verifiedFileCount:2,totalBytes:136,
+  tileCount:1,surveyApproved:false,verticalDatum:'PENDING_EVIDENCE'};
+ assert.throws(()=>mountOfficialTiles({scene,url:'/approved/tileset.json',origin:ORIGIN,TilesRendererClass:FakeRenderer}),/game-art admission failed/);
+ assert.throws(()=>mountOfficialTiles({scene,url:'/approved/tileset.json',origin:ORIGIN,asset:{...asset,integrityVerified:false},TilesRendererClass:FakeRenderer}),/integrity-not-verified/);
+ assert.throws(()=>mountOfficialTiles({scene,url:'/approved/tileset.json',origin:ORIGIN,asset:{...asset,license:'unknown'},TilesRendererClass:FakeRenderer}),/unapproved-license/);
+ assert.throws(()=>mountOfficialTiles({scene:{...scene,useRightHandedSystem:false},url:'/approved/tileset.json',origin:ORIGIN,asset,TilesRendererClass:FakeRenderer}),/right-handed/);
+ const loaded=mountOfficialTiles({scene,url:'/approved/tileset.json',origin:ORIGIN,asset,maxTiles:60,TilesRendererClass:FakeRenderer});
+ assert.equal(loaded.renderer.lruCache.maxSize,60);assert.equal(loaded.renderer.lruCache.minSize,60);
+ assert.equal(loaded.admission.surveyAuthority,false);assert.equal(loaded.surveyAuthority,false);
+ scene.onBeforeRenderObservable.fn();assert.equal(rendered,1);
+ loaded.dispose();loaded.dispose();assert.equal(disposed,1);assert.equal(scene.onBeforeRenderObservable.fn,null);
 });
 test('H3 cells use pinned official API and reject invalid coordinates',async()=>{
  const {h3Cell}=await integration;

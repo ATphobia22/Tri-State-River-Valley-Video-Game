@@ -9,6 +9,5 @@ The `asset-transport.mjs` module is a **working, dependency-free, testable byte 
 It does **not** implement PMTiles tile-directory decoding, 3D Tiles HLOD traversal or Babylon mesh mounting.
 Those are distinct adapters; for actual format decoding prefer upstream maintained libraries:
 `pmtiles` (Protomaps) and `3d-tiles-renderer` (NASA-AMMOS Babylon.js adapter).
-Use a local, reviewed manifest and the project's existing geographic release gate before allowing
-an external archive into public production. Do not mount the unregistered preview archive.
+For fictional game art, use `assessTilesetGameArt` plus a pack-wide integrity receipt: every referenced tileset, tile, texture and model must be verified before `integrityVerified` is set. Require source-specific licensing and redistribution evidence, but do not require GCP, vertical datum, survey registration or human approval for art admission. Preserve scientific/geodetic validators for scientific claims only. The NASA adapter does not itself hash every child tile; callers must verify the complete pack before mounting it.
 No credentials, public government datasets or other repository contents are changed by this module.
