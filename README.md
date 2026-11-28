@@ -1,6 +1,6 @@
 # River Valley — A Family Adventure
 
-[Play the browser game](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/) · [Standalone Babylon WebGL2 preview](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/babylon/babylon-preview.html) · [Detailed game guide](game/README.md) · [Issue #64: renderer migration](https://github.com/ATphobia22/Tri-State-River-Valley-Video-Game/issues/64)
+[Play the browser game](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/) · [Standalone Babylon WebGL2 preview](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/babylon/babylon-preview.html) · [Detailed game guide](game/README.md)
 
 **River Valley — A Family Adventure** is an online-first, family-friendly 3D browser game inspired by Mount Vernon, Posey County, Indiana, and the Ohio–Wabash River Valley. Explore a stylized landscape with River Explorer and Scout, enjoy non-graphic outdoor activities and local mini-games, and save progress in your browser. A separately built, single-file offline edition is provided.
 
@@ -79,7 +79,7 @@ For full gameplay, art, asset and rig details, see the [game architecture and re
 
 The game incorporates a source-derived USGS 3DEP 256 × 256 elevation snapshot and Indiana imagery reference, while **the transform to the game stage remains approximate**. The downtown aerial layer described in the repository is from **2023**, not a verified deployment of the 2025 imagery. Ground elevation is not the same as measured roof height, and an orthometric height cannot be passed off as a WGS84 ellipsoidal height.
 
-[Geographic admission contract](game/docs/GEOGRAPHIC_PRODUCTION_ADMISSION_2026-11-26.md) requires source-license provenance, independent horizontal control, vertical-datum evidence, complete 3D Tiles/glTF/PMTiles/KTX2 validation and separate human authorization. The built-in screening result does **not** set `publishable: true`. [USGS terrain admission notes](game/docs/MOUNT_VERNON_3DEP_WORLD_UPGRADE.md) cover limitations of the source DEM. The [City Builder preview intake](auto-3d-city-builder/README.md) likewise labels its unregistered tiles as local previews.
+[Source and geographic validation notes](game/docs/GEOGRAPHIC_PRODUCTION_ADMISSION_2026-11-26.md) remain available for scientific source-data integrity and provenance. Those validators do **not** gate artistic game assets: usable, licensed preview geometry may be rendered with approximate placement and clearly labelled game-art provenance. No game asset is represented as survey-certified or navigationally authoritative. [USGS terrain notes](game/docs/MOUNT_VERNON_3DEP_WORLD_UPGRADE.md) describe the source DEM limitations.
 
 ### Planned vs implemented geospatial features
 
@@ -125,7 +125,7 @@ The production deployment performs further WebGL/Chromium tests and rejects fail
 
 All changes should go through a small PR against `main`, pass exact-head CI and browser testing, and be merged without forcing stale branches into the release. The existing [verified branch cleanup workflow](.github/workflows/cleanup-merged-game-branches.yml) checks ancestry and merged PR-head evidence and deletes only safe, unprotected refs; divergent branches with unmerged work are retained.
 
-**Reconciliation snapshot (2026-11-27, after PR #79):** 13 safe branch refs deleted with zero GitHub API errors; `main` plus 13 retained non-main refs were visible. This is a dated audit, not a continuously live branch counter. See [cleanup evidence](https://github.com/ATphobia22/Tri-State-River-Valley-Video-Game/actions/runs/45957883019). [Issue #64](https://github.com/ATphobia22/Tri-State-River-Valley-Video-Game/issues/64) tracks Babylon migration and geographic streaming. This README should never be treated as proof that an outstanding PR is merged.
+**Reconciliation snapshot (2026-11-27, after PR #79):** 13 safe branch refs deleted with zero GitHub API errors; `main` plus 13 retained non-main refs were visible. This is a dated audit, not a continuously live branch counter. See [cleanup evidence](https://github.com/ATphobia22/Tri-State-River-Valley-Video-Game/actions/runs/45957883019). This README should never be treated as proof that an outstanding PR is merged.
 
 The automated pipeline produces build/test evidence and, on `main`, a Pages deployment. Successful CI means the tested scenario passed; it does not itself certify photorealism, map accuracy, iOS device performance or accessibility completeness.
 
