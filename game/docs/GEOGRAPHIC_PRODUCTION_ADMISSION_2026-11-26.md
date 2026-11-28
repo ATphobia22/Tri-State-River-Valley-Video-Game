@@ -1,5 +1,7 @@
 # Geographic asset admission — WGS84 ECEF / CityGML / 3DCityDB v5 / KTX2
 
+> **Scope boundary:** This document and its survey/GCP/datum checks apply only to scientific or engineering-grade source-data claims. They are not part of fictional game-art admission, game CI, or GitHub Pages deployment. The game may render approximate, licensed, integrity-checked assets without GCP, vertical-datum, survey-registration, or human-approval gates; provenance must remain truthful and no survey authority may be claimed.
+
 Status: **evidence screening only; not a geographic certification or publishing authority.**
 
 ## Current evidence boundary

@@ -110,10 +110,14 @@ python game/tools/build_pages.py --output _site
 # Babylon / WebGL2 preview
 npm --prefix game run build:babylon-preview
 
-# Source/package gates
+# Software/package gates
 python game/tools/audit_runtime_graph.py
 python -m unittest discover -s game/tests -p test_pages_build.py -v
+
+# Optional scientific-source audit (separate from game-art admission and Pages release)
+python -m unittest discover -s game/tests -p test_local_earth_registration.py -v
 python -m unittest discover -s game/tests -p test_geographic_release_gate.py -v
+python -m unittest discover -s game/tests -p test_gcp_provenance_validator.py -v
 
 # Optional real-browser tests after Playwright and Chromium installation
 python -m pip install "playwright>=1.50,<2"
@@ -121,7 +125,7 @@ python -m playwright install chromium
 python game/tests/browser_hero_smoke.py
 ```
 
-The production deployment performs software CI, source/license/integrity checks, runtime, accessibility, package and Chromium QA. Scientific source-data validators remain separate from game-art admission. Use `npm --prefix game test` rather than assuming a root-level `npm test` script exists. Files under `_site/` and `game/dist-babylon/` are build outputs.
+The production deployment performs software CI, source/license/integrity checks, runtime, accessibility, package and Chromium QA. Scientific/geodetic source audits are available separately and do not gate game-art admission or Pages release. Scientific source-data validators remain separate from game-art admission. Use `npm --prefix game test` rather than assuming a root-level `npm test` script exists. Files under `_site/` and `game/dist-babylon/` are build outputs.
 
 ## Branches, pull requests and release checks
 

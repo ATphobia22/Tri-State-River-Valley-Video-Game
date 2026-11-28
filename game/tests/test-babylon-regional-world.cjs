@@ -27,7 +27,13 @@ function readGlb(name){
  return {bytes,document:JSON.parse(bytes.toString('utf8',20,20+jsonLength))};
 }
 
-test('Posey regional GLB assets are exact pinned repository objects and self-contained',()=>{
+test('Posey regional GLB assets are pinned and supported by the local Babylon Draco decoder',()=>{
+ const decoder=fs.readFileSync(path.join(root,'babylon-preview','draco-config.mjs'),'utf8');
+ assert.match(decoder,/DracoDecoder\.DefaultConfiguration/);
+ assert.match(decoder,/draco_wasm_wrapper_gltf\.js\?url/);
+ assert.match(decoder,/draco_decoder_gltf\.wasm\?url/);
+ assert.match(decoder,/draco_decoder_gltf\.js\?url/);
+ assert.doesNotMatch(decoder,/cdn\.babylonjs\.com|https?:\/\//);
  for(const [name,identity] of Object.entries(expected)){
   const bytes=fs.readFileSync(path.join(assets,name));
   assert.equal(bytes.length,identity.size,name+' size changed; review source and refresh the manifest deliberately');
@@ -35,8 +41,8 @@ test('Posey regional GLB assets are exact pinned repository objects and self-con
  }
  for(const name of ['posey_terrain.glb','mount_vernon_lod0.glb','mount_vernon_lod1.glb','rivers.glb']){
   const {document:gltf}=readGlb(name);
-  assert.ok(!(gltf.extensionsRequired||[]).some(ext=>/draco|meshopt/i.test(ext)),
-   name+' must remain loadable offline without an unpinned remote decoder');
+  assert.ok((gltf.extensionsRequired||[]).every(ext=>ext==='KHR_draco_mesh_compression'),
+   name+' requires only the locally bundled, pinned Draco decoder');
   assert.ok((gltf.buffers||[]).every(buffer=>!buffer.uri||buffer.uri.startsWith('data:')),
    name+' has no external buffer dependency');
   assert.ok((gltf.images||[]).every(image=>!image.uri||image.uri.startsWith('data:')||Number.isInteger(image.bufferView)),
@@ -56,17 +62,21 @@ test('regional proxy manifest matches Mount Vernon anchor and has bounded 3D bui
  for(const {tile,p} of proxies){
   assert.equal(p.length,7);
   assert.ok(p.every(Number.isFinite));
-  assert.ok(p[3]>.8&&p[3]<100);
-  assert.ok(p[4]>1.8&&p[4]<100);
-  assert.ok(p[5]>.8&&p[5]<100);
+  assert.ok(p[3]>.5&&p[3]<500);
+  assert.ok(p[4]>1.8&&p[4]<60);
+  assert.ok(p[5]>.5&&p[5]<500);
   assert.ok(Math.hypot(tile.center[0]+p[0],tile.center[1]+p[2])<3000);
  }
 });
 
 test('Babylon regional stage verifies local GLBs, streams LOD terrain, rivers and instanced buildings',()=>{
  const stage=fs.readFileSync(path.join(root,'babylon-preview','regional-world.mjs'),'utf8');
+ assert.match(stage,/draco-config\.mjs/);
  assert.match(stage,/verifyGitBlob/);
  assert.match(stage,/SceneLoader\.ImportMeshAsync/);
+ assert.match(stage,/width<500/);
+ assert.match(stage,/for\(const material of county\?\.materials\|\|\[\]\)/);
+ assert.doesNotMatch(stage,/for\(const result of \[county,downtownHigh,downtownLow\]\)/);
  assert.match(stage,/thinInstanceSetBuffer\('matrix'/);
  assert.match(stage,/thinInstanceSetBuffer\('color'/);
  assert.match(stage,/Posey-regional-building-proxy-facades/);

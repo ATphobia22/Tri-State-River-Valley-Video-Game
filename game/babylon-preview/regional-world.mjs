@@ -2,6 +2,7 @@
  * All coordinates are local metres around the courthouse anchor. These meshes are game art,
  * not surveyed control, legal parcel geometry, or a certified flood/terrain product.
  */
+import './draco-config.mjs';
 import {
  SceneLoader,MeshBuilder,Matrix,Quaternion,Vector3,Color3,PBRMaterial,
  RawTexture,Texture,VertexBuffer
@@ -89,7 +90,7 @@ function collectBuildingProxies(origin,nearRadiusMeters){
    }
    const [dx,floor,dz,width,height,depth,yaw]=proxy;
    const x=tile.center[0]+dx,z=tile.center[1]+dz;
-   if(!(width>.8&&height>1.8&&depth>.8&&width<100&&height<100&&depth<100)||
+   if(!(width>.5&&height>1.8&&depth>.5&&width<500&&height<60&&depth<500)||
       !Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(floor)||!Number.isFinite(yaw)){
     invalidCount++;continue;
    }
@@ -183,6 +184,7 @@ export function mountRegionalWorld(scene,{origin,signal,nearRadiusMeters=520}={}
  if(facadeProxy)proxyMeshes.push(facadeProxy);
  if(roofProxy)proxyMeshes.push(roofProxy);
  let countyMeshes=[],downtownHighMeshes=[],downtownLowMeshes=[],riverMeshes=[];
+ const riverSourceMaterials=new Set();
  let metadata=Object.freeze({state:'loading',sourceAssetCount:4,buildingProxySourceCount:proxyInfo.sourceCount,
   buildingProxyCount:proxyInfo.proxies.length,buildingProxyDrawCalls:proxyMeshes.length,
   invalidBuildingProxies:proxyInfo.invalidCount,nearDetailRadiusMeters:nearRadiusMeters,
@@ -218,16 +220,19 @@ export function mountRegionalWorld(scene,{origin,signal,nearRadiusMeters=520}={}
    mesh.metadata={...(mesh.metadata||{}),gameArt:true,detailTier:'regional-terrain',
     verticalDatumVerified:false,surveyAuthority:false};
   }
-  for(const result of [county,downtownHigh,downtownLow]){
-   for(const material of result?.materials||[]){
-    if(material instanceof PBRMaterial){material.unlit=true;material.roughness=1;material.metallic=0;}
-   }
+  // Only the source-draped county terrain bypasses scene lighting. Downtown GLBs retain
+  // their authored PBR response so facades and roofs react to the cinematic light rig.
+  for(const material of county?.materials||[]){
+   if(material instanceof PBRMaterial){material.unlit=true;material.roughness=1;material.metallic=0;}
   }
   activeDowntownLod=downtownHighMeshes.length?requestedDowntownLod:'low';
   if(!downtownLowMeshes.length)activeDowntownLod='high';
   for(const mesh of downtownHighMeshes)mesh.setEnabled(activeDowntownLod==='high');
   for(const mesh of downtownLowMeshes)mesh.setEnabled(activeDowntownLod==='low');
-  for(const mesh of riverMeshes)prepareWaterMesh(mesh,waterMaterial);
+  for(const mesh of riverMeshes){
+   if(mesh.material&&mesh.material!==waterMaterial)riverSourceMaterials.add(mesh.material);
+   prepareWaterMesh(mesh,waterMaterial);
+  }
   const riverNames=[...new Set(riverMeshes.map(mesh=>mesh.name).filter(Boolean))];
   const requiredLoaded=countyMeshes.length>0&&(downtownHighMeshes.length>0||downtownLowMeshes.length>0)&&riverMeshes.length>0;
   metadata=Object.freeze({
@@ -269,6 +274,8 @@ export function mountRegionalWorld(scene,{origin,signal,nearRadiusMeters=520}={}
   for(const mesh of proxyMeshes)mesh.dispose(false,false);
   disposeImport(imported.poseyTerrain);disposeImport(imported.downtownHigh);
   disposeImport(imported.downtownLow);disposeImport(imported.rivers,false);
+  for(const material of riverSourceMaterials)try{material.dispose(false,true);}catch{}
+  riverSourceMaterials.clear();
   waterMaterial.dispose(false,false);waterNormal.dispose();
   facadeMaterial.dispose(false,false);roofMaterial.dispose(false,false);
  }

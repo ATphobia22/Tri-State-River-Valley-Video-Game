@@ -12,6 +12,8 @@ This directory contains the Babylon.js 9.37.2 WebGL2 runtime and migration surfa
 
 ## Game-art intake
 
+The regional Posey GLBs require `KHR_draco_mesh_compression`. `draco-config.mjs` configures the pinned Babylon decoder from the matching `@babylonjs/core` package assets and Vite emits those files with the preview; the runtime does not depend on the Babylon CDN for Draco decoding. Downtown GLB materials retain PBR lighting while only the imagery-draped county terrain uses an unlit material.
+
 Use `game-art-admission.mjs` for mesh/texture/character art and `assessTilesetGameArt` for complete 3D Tiles packs. Art can be admitted without GCP, vertical-datum, survey registration, control points or human engineering approval. Require practical runtime usability, source/provenance, pack-wide content integrity and distribution-compatible licensing. Preserve separate scientific source-data validators; they do not control game-art admission.
 
 The admission helper is a policy contract, not a replacement for verifying actual file bytes, licensing evidence or loader compatibility. `asset-transport.mjs` verifies complete GLB/KTX2/PMTiles/tileset bytes against a supplied SHA-256 and size, with bounded same-origin requests. The NASA AMMOS adapter requires a pack-wide receipt and does not itself hash every child tile. A digest proves byte identity only, not geographic accuracy or ownership. The first terrain patch uses relative heights around the courthouse, preserves the source manifest's 8.4% inpainted-cell note, and makes no vertical-datum or survey claim.
