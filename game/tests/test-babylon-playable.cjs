@@ -5,9 +5,9 @@ const {pathToFileURL}=require('node:url');
 const load=import(pathToFileURL(path.resolve(__dirname,'../babylon-preview/gameplay.mjs')));
 test('movement is normalized bounded and collision-safe',async()=>{
  const {createAdventure,BUILDINGS}=await load;const g=createAdventure();
- assert.deepEqual(g.snapshot().position,{x:0,z:0});
+ assert.deepEqual(g.snapshot().position,{x:30,z:0});
  g.move(-1,0,1);const p=g.snapshot().position;
- assert.ok(Math.abs(Math.hypot(p.x,p.z)-9)<1e-6);
+ assert.ok(Math.abs(Math.hypot(p.x-30,p.z)-9)<1e-6);
  g.move(0,-1,5);const q=g.snapshot().position;
  for(const b of BUILDINGS)assert.ok(!(Math.abs(q.x-b.x)<6.5&&Math.abs(q.z-b.z)<7));
  g.move(10000,0,1000,true);assert.ok(g.snapshot().position.x<=57);
@@ -57,7 +57,7 @@ test('invalid saved positions fall back to safe spawn without losing progress',a
  for(const position of [{x:100,z:49},{x:-37.5,z:-27},{x:'0',z:49},null]){
   const storage={getItem:()=>JSON.stringify({version:1,position,discovered:['pier'],hour:21})};
   const resumed=createAdventure({storage}).snapshot();
-  assert.deepEqual(resumed.position,{x:0,z:0});assert.deepEqual(resumed.discovered,['pier']);assert.equal(resumed.hour,21);
+  assert.deepEqual(resumed.position,{x:30,z:0});assert.deepEqual(resumed.discovered,['pier']);assert.equal(resumed.hour,21);
  }
 });
 test('browser storage getter denial is safe',async()=>{
@@ -68,7 +68,7 @@ test('browser storage getter denial is safe',async()=>{
 test('legacy saves without positions remain compatible',async()=>{
  const {createAdventure}=await load;
  const storage={getItem:()=>JSON.stringify({version:1,discovered:['grove'],hour:16})};
- assert.deepEqual(createAdventure({storage}).snapshot().position,{x:0,z:0});
+ assert.deepEqual(createAdventure({storage}).snapshot().position,{x:30,z:0});
 });
 
 test('Babylon gameplay owns and updates the Scout companion lifecycle',()=>{
