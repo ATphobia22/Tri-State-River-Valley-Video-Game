@@ -2,8 +2,9 @@
 import '../src/core.js';
 import '../src/gameplay-skills.js';
 import '../src/open-world.js';
-import {MeshBuilder,PBRMaterial,Color3,TransformNode} from '@babylonjs/core';
+import {MeshBuilder,PBRMaterial,Color3} from '@babylonjs/core';
 import {ACTIVITY_SITES,createActivitySession} from './shared-activities.mjs';
+import {mountWildlifeStage} from './wildlife-stage.mjs';
 import {getBrowserStorage} from './gameplay.mjs';
 
 const PALETTE=Object.freeze({
@@ -13,14 +14,15 @@ export function installSharedActivities({scene,adventure,qa}){
  const core=globalThis.ValleyCore,skills=globalThis.ValleyGameplaySkills,world=globalThis.ValleyOpenWorld;
  const session=createActivitySession({core,skills,world,storage:getBrowserStorage(window)});
  const find=id=>document.getElementById(id);
- const nodes=[],materials=[],listeners=[],fauna=new Map(),plots=[];
+ const nodes=[],materials=[],listeners=[],plots=[];
+ const wildlife=mountWildlifeStage(scene);
  function material(name,hex){
   const mat=new PBRMaterial(name,scene);
   mat.albedoColor=Color3.FromHexString(hex);mat.metallic=0;mat.roughness=.9;
   materials.push(mat);return mat;
  }
  function tracked(node){nodes.push(node);return node;}
- // These markers/animal silhouettes are game art, not surveyed structures or licensed 3D rigs.
+ // Activity stations and props are original game art; gameplay rewards remain canonical.
  for(const [id,site] of Object.entries(ACTIVITY_SITES)){
   const ring=tracked(MeshBuilder.CreateTorus('activity-station-'+id,{diameter:5,thickness:.18,tessellation:20},scene));
   ring.position.set(site.x,.16,site.z);
@@ -35,28 +37,6 @@ export function installSharedActivities({scene,adventure,qa}){
   soil.position.set(x,.09,z);soil.material=earth;
   const stem=tracked(MeshBuilder.CreateCylinder('farm-plot-crop-'+i,{height:1,diameterTop:.08,diameterBottom:.27,tessellation:6},scene));
   stem.position.set(x,.65,z);stem.material=crop;plots.push(stem);
- }
- const animalColors={deer:'#99744f',turkey:'#77634b',rabbit:'#a49d8d'};
- for(const [kind,scale] of Object.entries({deer:1.25,turkey:.85,rabbit:.65})){
-  const root=tracked(new TransformNode('game-wildlife-'+kind,scene));
-  const coat=material('wildlife-coat-'+kind,animalColors[kind]);
-  const body=MeshBuilder.CreateCapsule('wildlife-body-'+kind,{height:1.4*scale,radius:.39*scale,tessellation:10},scene);
-  body.parent=root;body.position.y=1.04*scale;body.rotation.z=Math.PI/2;body.material=coat;
-  const head=MeshBuilder.CreateSphere('wildlife-head-'+kind,{diameter:.66*scale,segments:10},scene);
-  head.parent=root;head.position.set(.65*scale,1.22*scale,0);head.material=coat;
-  for(let leg=0;leg<4;leg++){
-   const limb=MeshBuilder.CreateCylinder('wildlife-leg-'+kind+'-'+leg,{height:.75*scale,diameter:.13*scale,tessellation:6},scene);
-   limb.parent=root;
-   limb.position.set((leg<2?-.43:.43)*scale,.5*scale,(leg%2?-.22:.22)*scale);
-   limb.material=coat;
-  }
-  if(kind==='rabbit'){
-   for(const side of [-1,1]){
-    const ear=MeshBuilder.CreateCylinder('rabbit-ear-'+side,{height:.6*scale,diameter:.13*scale,tessellation:6},scene);
-    ear.parent=root;ear.position.set(.7*scale,1.72*scale,.17*scale*side);ear.material=coat;
-   }
-  }
-  fauna.set(kind,root);
  }
  const bobber=tracked(MeshBuilder.CreateSphere('fishing-bobber',{diameter:.35,segments:10},scene));
  bobber.position.set(ACTIVITY_SITES.fish.x,.5,ACTIVITY_SITES.fish.z+4);
@@ -105,7 +85,7 @@ export function installSharedActivities({scene,adventure,qa}){
     ?'Tracking '+s.hunting.kind+' · aim '+Math.round(s.hunting.target*100)+'% · '+Math.max(0,Math.ceil((s.hunting.expiresAt-now)/1000))+' seconds'
     :'Use the aim slider for the original bite/reel and moving wildlife challenges.';
   qa.activities={rules:'canonical-ValleyCore',wildlifeSpecies:3,recipes:Object.keys(session.recipes()).length,
-   quests:s.save.completed.length,inventory:{...inventory},saveSlot:0};
+   wildlifeArt:wildlife.metadata,quests:s.save.completed.length,inventory:{...inventory},saveSlot:0};
   for(let i=0;i<plots.length;i++){
    const due=s.save.farmPlots[i],age=due?Math.max(.1,Math.min(1,1-(due-now)/8000)):0;
    plots[i].setEnabled(!!due);
@@ -120,15 +100,10 @@ export function installSharedActivities({scene,adventure,qa}){
  let lastUpdate=0;
  const observer=scene.onBeforeRenderObservable.add(()=>{
   const now=performance.now();
-  if(now-lastUpdate<175)return;
+  if(now-lastUpdate<100)return;
   lastUpdate=now;
   const position=adventure.snapshot().position,animals=session.wildlife(Date.now(),position);
-  for(const [kind,node] of fauna){
-   const state=animals[kind];if(!state)continue;
-   node.setEnabled(state.visible);
-   node.position.set(ACTIVITY_SITES.hunt.x+state.x,.28+state.bob,ACTIVITY_SITES.hunt.z+state.z);
-   node.rotation.y=state.rotationY;
-  }
+  wildlife.update(animals,now);
   bobber.position.y=.45+Math.sin(now*.004)*.13;
   updateUI();
  });
@@ -137,6 +112,7 @@ export function installSharedActivities({scene,adventure,qa}){
   onDiscover,session,
   dispose(){
    scene.onBeforeRenderObservable.remove(observer);
+   wildlife.dispose();
    for(const [node,listener] of listeners)node.removeEventListener('click',listener);
    for(const node of nodes)node.dispose();
    for(const mat of materials)mat.dispose();
