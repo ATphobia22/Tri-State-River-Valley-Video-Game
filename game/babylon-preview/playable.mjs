@@ -1,5 +1,5 @@
 import {MeshBuilder,Vector3,Color3,PBRMaterial,PointLight} from '@babylonjs/core';
-import {createAdventure,STOPS,getBrowserStorage} from './gameplay.mjs';
+import {createAdventure,STOPS,getBrowserStorage,frameDeltaSeconds} from './gameplay.mjs';
 import {chooseHeroAction} from './hero-contract.mjs';
 import {createScoutCompanion} from './scout-companion.mjs';
 /** Illustrative world gameplay; never reports unsurveyed locations as authoritative geography. */
@@ -56,7 +56,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null}){
  updateHUD();
  let lastHUD=0;
  const observer=scene.onBeforeRenderObservable.add(()=>{
-  const dt=Math.min(engine.getDeltaTime()/1000,.05);
+  const dt=frameDeltaSeconds(engine.getDeltaTime());
   const dx=Number(keys.has('d')||keys.has('arrowright')||keys.has('right'))-
            Number(keys.has('a')||keys.has('arrowleft')||keys.has('left'));
   const dz=Number(keys.has('s')||keys.has('arrowdown')||keys.has('back'))-
