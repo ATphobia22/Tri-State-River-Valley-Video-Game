@@ -172,32 +172,50 @@ function createRabbit(scene,m){
  }};
 }
 
-export function mountWildlifeStage(scene,{baseHeight=.28}={}){
+export function mountWildlifeStage(scene,{baseHeight=.28,baseX=0,baseZ=0,detailDistance=42,cullDistance=110}={}){
  if(!scene)throw new TypeError('Babylon scene is required');
- if(!finite(baseHeight)||baseHeight<0||baseHeight>5)throw new RangeError('invalid wildlife base height');
+ if(![baseHeight,baseX,baseZ,detailDistance,cullDistance].every(finite)||baseHeight<0||baseHeight>5||detailDistance<10||detailDistance>100||cullDistance<=detailDistance||cullDistance>300)throw new RangeError('invalid wildlife placement or LOD settings');
  const materials=createMaterials(scene);
  const animals=new Map([
   ['deer',createDeer(scene,materials)],
   ['turkey',createTurkey(scene,materials)],
   ['rabbit',createRabbit(scene,materials)]
  ]);
+ const detailMeshes=new Map();
+ for(const [kind,actor] of animals){
+  const meshes=actor.root.getChildMeshes(false);
+  for(const mesh of meshes){
+   const name=mesh.name.toLowerCase();
+   const wildlifeLod=/eye-glint|ear-inner|wing-feather|tail-feather|hoof|beak|snood|nose/.test(name)?2:
+    /eye|antler|tail|ear|feather|muzzle|cheek/.test(name)?1:0;
+   mesh.metadata={...(mesh.metadata||{}),wildlifeLod};
+  }
+  detailMeshes.set(kind,meshes);
+ }
  let disposed=false,updates=0;
- function update(states={},time=0){
+ function update(states={},time=0,observerPosition={x:baseX,z:baseZ}){
   if(disposed)return 0;
+  let visibleActors=0;
+  const observerX=finite(observerPosition?.x)?observerPosition.x:baseX;
+  const observerZ=finite(observerPosition?.z)?observerPosition.z:baseZ;
   for(const [kind,actor] of animals){
    const state=states[kind];
    if(!state){actor.root.setEnabled(false);continue;}
-   actor.root.setEnabled(state.visible!==false);
-   actor.root.position.set(
-    finite(state.x)?state.x:0,
-    baseHeight+(finite(state.bob)?state.bob:0),
-    finite(state.z)?state.z:0
-   );
+   const x=baseX+(finite(state.x)?state.x:0);
+   const z=baseZ+(finite(state.z)?state.z:0);
+   const distance=Math.hypot(x-observerX,z-observerZ);
+   const visible=state.visible!==false&&distance<=cullDistance;
+   actor.root.setEnabled(visible);
+   if(!visible)continue;
+   actor.root.position.set(x,baseHeight+(finite(state.bob)?state.bob:0),z);
    actor.root.rotation.y=finite(state.rotationY)?state.rotationY:0;
+   const detailLevel=distance<=detailDistance?2:distance<=detailDistance*1.65?1:0;
+   for(const mesh of detailMeshes.get(kind)||[])mesh.setEnabled((mesh.metadata?.wildlifeLod??0)<=detailLevel);
    actor.update(state,time);
+   visibleActors++;
   }
   updates++;
-  return animals.size;
+  return visibleActors;
  }
  const metadata=Object.freeze({
   species:Object.freeze([...animals.keys()]),
@@ -206,7 +224,9 @@ export function mountWildlifeStage(scene,{baseHeight=.28}={}){
   rigType:'hierarchical-transform',
   animated:true,
   pbrMaterials:Object.keys(materials).length,
-  surveyAuthority:false
+  surveyAuthority:false,
+  worldOffset:Object.freeze({x:baseX,z:baseZ}),
+  detailDistance,cullDistance,lodLevels:3
  });
  function dispose(){
   if(disposed)return;
