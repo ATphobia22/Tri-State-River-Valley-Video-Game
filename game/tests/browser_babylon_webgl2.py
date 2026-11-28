@@ -93,6 +93,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert hero["heroClipCount"] >= 13, hero
                 assert hero["heroPbrMaterials"] >= 1, hero
                 assert hero["heroMeshCount"] >= 1, hero
+                assert abs(hero["heroScale"] - 3/17) < 1e-9 and hero["heroHeightUnits"] == 3, hero
                 # Babylon now runs the canonical family game rules, not a separate scoring demo.
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.activities?.rules === 'canonical-ValleyCore'", timeout=10000)
                 activities = page.evaluate("window.__RIVER_BABYLON_QA__.activities")
@@ -100,13 +101,23 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 for control in ["fishing-cast", "fishing-reel", "farm-action", "cook-action", "hunting-track"]:
                     assert page.locator("#" + control).count() == 1, control
                 assert not errors, errors
+                panel = page.locator("#control-panel")
+                if name == "mobile":
+                    assert panel.evaluate("node => node.classList.contains('collapsed')")
+                    assert page.locator("#panel-content").is_hidden()
+                    page.locator("#panel-toggle").click()
+                    assert page.locator("#panel-content").is_visible()
+                else:
+                    assert not panel.evaluate("node => node.classList.contains('collapsed')")
                 for setting, expected_resolution in (("low", 65), ("high", 193), ("cinematic", 257)):
                     page.locator("#quality").select_option(setting)
                     assert setting in page.locator("#status").inner_text()
                     page.wait_for_function(f"window.__RIVER_BABYLON_QA__?.terrainResolution === {expected_resolution}", timeout=10000)
                 # Exercise the actual Babylon game loop, movement and day/night control.
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.playable === true && window.__RIVER_BABYLON_QA__?.playerPosition", timeout=30000)
-                start_x = page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x")
+                start_position = page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition")
+                assert abs(start_position["x"]) < .01 and abs(start_position["z"]) < .01, start_position
+                start_x = start_position["x"]
                 if name == "desktop":
                     page.locator("#babylon-world").click(position={"x": 700, "y": 500})
                     page.keyboard.down("a")
@@ -172,6 +183,9 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 page.wait_for_function("document.getElementById('soundtrack-player').currentTime > 0.05", timeout=10000)
                 page.locator("#soundtrack-stop").click()
                 assert page.locator("#soundtrack-player").evaluate("(audio) => audio.paused")
+                if name == "mobile":
+                    page.locator("#panel-toggle").click()
+                    assert page.locator("#panel-content").is_hidden()
                 try:
                     page.screenshot(path=str(out / f"{name}-webgl2.png"), timeout=15000, animations="disabled")
                 except Exception as screenshot_error:
