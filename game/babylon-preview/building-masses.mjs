@@ -63,7 +63,7 @@ export function buildingMasses(collection,origin,{radius=500,limit=300}={}){
    for(let i=1;i<pts.length-1;i++)indices.push(roof,roof+i+1,roof+i);
    result.push({positions,indices,height,footprintArea,
     windows:{positions:windowPositions,indices:windowIndices},
-    provenance:'artistic-estimated-height-and-facade'});
+    provenance:'artistic-estimated-height',detail:'generated-facade-window-layout'});
   }
  }
  return result;
