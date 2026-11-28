@@ -1,7 +1,7 @@
 /** Source-derived downtown context with fully 3D artistic building extrusions.
  * Aerial raster remains a flat visual reference; generated heights are estimates.
  */
-import {Mesh,VertexData,StandardMaterial,Texture,Color3,MeshBuilder,Vector3} from '@babylonjs/core';
+import {Mesh,VertexData,PBRMaterial,Texture,Color3,MeshBuilder,Vector3} from '@babylonjs/core';
 import aerialUrl from '../reference/mount-vernon/overhead.jpg?url';
 import roadsUrl from '../reference/mount-vernon/roads.geojson?url';
 import buildingsUrl from '../reference/mount-vernon/buildings.geojson?url';
@@ -15,14 +15,25 @@ export function mountGeographicStage(scene) {
  const ground=new Mesh('Mount-Vernon-2023-aerial-game-reference',scene),vertices=new VertexData();
  vertices.positions=geometry.positions;vertices.indices=geometry.indices;vertices.uvs=geometry.uvs;
  vertices.normals=[0,1,0,0,1,0,0,1,0,0,1,0];vertices.applyToMesh(ground);
- const material=new StandardMaterial('aerial-reference-material',scene);
- material.diffuseTexture=new Texture(aerialUrl,scene);material.disableLighting=true;
+ const material=new PBRMaterial('aerial-reference-material',scene);
+ material.albedoTexture=new Texture(aerialUrl,scene);material.unlit=true;
  material.backFaceCulling=false;ground.material=material;
- const meshes=[ground],masonry=new StandardMaterial('downtown-warm-brick-stone',scene);
- masonry.diffuseColor=new Color3(.72,.55,.40);masonry.backFaceCulling=false;
- const glass=new StandardMaterial('downtown-window-glass',scene);
- glass.diffuseColor=new Color3(.16,.31,.43);glass.emissiveColor=new Color3(.025,.055,.08);
- glass.backFaceCulling=false;
+ const meshes=[ground];
+ const facadePalette={
+  'red-brick':new Color3(.43,.17,.13),
+  'warm-brick':new Color3(.62,.32,.22),
+  'limestone':new Color3(.63,.59,.50),
+  'cream-stucco':new Color3(.76,.70,.59),
+  'painted-siding':new Color3(.39,.48,.52)
+ };
+ const facadeMaterials=Object.fromEntries(Object.entries(facadePalette).map(([style,color])=>{
+  const facade=new PBRMaterial('downtown-facade-'+style,scene);
+  facade.albedoColor=color;facade.roughness=.91;facade.metallic=.015;facade.backFaceCulling=false;
+  return [style,facade];
+ }));
+ const glass=new PBRMaterial('downtown-window-glass',scene);
+ glass.albedoColor=new Color3(.12,.24,.32);glass.emissiveColor=new Color3(.018,.04,.055);
+ glass.roughness=.24;glass.metallic=.08;glass.backFaceCulling=false;
  const controller=new AbortController();
  function addLines(name,source,color,y){
   if(!source.length)return;
@@ -46,8 +57,10 @@ export function mountGeographicStage(scene) {
     const mesh=new Mesh('downtown-artistic-building-'+i,scene),data=new VertexData();
     data.positions=mass.positions;data.indices=mass.indices;data.normals=[];
     VertexData.ComputeNormals(data.positions,data.indices,data.normals);data.applyToMesh(mesh);
-    mesh.material=masonry;mesh.metadata={provenance:mass.provenance,estimatedHeightMeters:mass.height,
-      footprintAreaSquareMeters:mass.footprintArea};meshes.push(mesh);
+    mesh.material=facadeMaterials[mass.facadeStyle]||facadeMaterials['warm-brick'];
+    mesh.metadata={provenance:mass.provenance,estimatedHeightMeters:mass.height,
+      footprintAreaSquareMeters:mass.footprintArea,facadeStyle:mass.facadeStyle,
+      facadeStyleSource:mass.facadeStyleSource};meshes.push(mesh);
     if(mass.windows.indices.length){
      const panes=new Mesh('downtown-window-detail-'+i,scene),paneData=new VertexData();
      paneData.positions=mass.windows.positions;paneData.indices=mass.windows.indices;paneData.normals=[];
@@ -62,5 +75,5 @@ export function mountGeographicStage(scene) {
     note:'Approximate game-art extrusions; no survey authority'});
   });
  return Object.freeze({ready,dispose(){controller.abort();for(const mesh of meshes)mesh.dispose();
-  material.dispose();masonry.dispose();glass.dispose();}});
+  material.dispose();for(const facade of Object.values(facadeMaterials))facade.dispose();glass.dispose();}});
 }
