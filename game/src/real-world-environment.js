@@ -82,8 +82,8 @@
    }
   }
   function configure(next={}){
-   if(Object.hasOwn(next,'timeEnabled'))timeEnabled=Boolean(next.timeEnabled);
-   if(Object.hasOwn(next,'weatherEnabled'))weatherEnabled=Boolean(next.weatherEnabled);
+   if(Object.prototype.hasOwnProperty.call(next,'timeEnabled'))timeEnabled=Boolean(next.timeEnabled);
+   if(Object.prototype.hasOwnProperty.call(next,'weatherEnabled'))weatherEnabled=Boolean(next.weatherEnabled);
    syncTimers();
    if(timeEnabled)emitTime();
    if(weatherEnabled)void refreshWeather();
