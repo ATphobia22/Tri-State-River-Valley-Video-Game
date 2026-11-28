@@ -85,7 +85,7 @@ function createDeer(scene,m){
   legs.push(makeLeg(root,scene,m,'deer-leg-'+side+'-'+z,side*.66,1.92,z,{upper:1.1,lower:1.0,radius:.15}));
  }
   root.metadata={kind:'deer',gameArt:true,rigType:'hierarchical-transform',animated:true,surveyAuthority:false};
- return {root,parts:parts[0],update(state,time){
+ return {root,parts:{head,tail,legs},update(state,time){
   const gait=finite(state.gait)?state.gait:0;
   head.rotation.x=finite(state.headDip)?state.headDip:Math.sin(time*.0004)*.025;
   head.rotation.y=Math.sin(time*.00025)*.08;
