@@ -21,7 +21,7 @@ test('River Explorer source rig is normalized to the playable three-unit charact
  assert.equal(HERO_TARGET_HEIGHT_UNITS,3);
  assert.equal(HERO_SCALE,3/17);
  const source=fs.readFileSync(path.join(ROOT,'babylon-preview/verified-hero.mjs'),'utf8');
- assert.match(source,/root\\.scaling\\.setAll\\(HERO_SCALE\\)/);
+ assert.ok(source.includes('root.scaling.setAll(HERO_SCALE)'));
  assert.match(source,/groundOffset/);
 });
 
@@ -30,8 +30,8 @@ test('mobile Babylon controls are collapsible and default closed at phone widths
  const main=fs.readFileSync(path.join(ROOT,'babylon-preview/main.js'),'utf8');
  assert.match(html,/id="control-panel"/);
  assert.match(html,/id="panel-toggle"/);
- assert.match(html,/aside\\.collapsed #panel-content\\{display:none\\}/);
- assert.match(html,/@media\\(max-width:600px\\)/);
- assert.match(main,/matchMedia\\?\\.\\('\(max-width: 600px\\)'\\)/);
- assert.match(main,/panelToggle\\?\\.addEventListener\\('click',togglePanel\\)/);
+ assert.ok(html.includes('aside.collapsed #panel-content{display:none}'));
+ assert.ok(html.includes('@media(max-width:600px)'));
+ assert.ok(main.includes("matchMedia?.('(max-width: 600px)')"));
+ assert.ok(main.includes("panelToggle?.addEventListener('click',togglePanel)"));
 });
