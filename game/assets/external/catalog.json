@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "project": "Tri-State River Valley",
   "targetWorld": "Mount Vernon, Posey County, Indiana 47620",
   "detailTiers": {
@@ -245,6 +245,142 @@
         "LOD5"
       ],
       "notes": "Use selected historically relevant props; verify record-level rights and attribution."
+    },
+    {
+      "id": "kenney-city-kit-suburban-v2",
+      "publisher": "Kenney",
+      "title": "City Kit (Suburban) 2.0",
+      "url": "https://kenney.nl/assets/city-kit-suburban",
+      "license": "CC0",
+      "licenseEvidenceUrl": "https://kenney.nl/assets/city-kit-suburban",
+      "categories": [
+        "modular-buildings",
+        "residential-facades",
+        "fences",
+        "driveways",
+        "street-props"
+      ],
+      "formats": [
+        "GLTF/GLB",
+        "FBX",
+        "OBJ",
+        "PNG"
+      ],
+      "status": "catalogued-not-ingested",
+      "targetTiers": [
+        "LOD4"
+      ],
+      "notes": "40-piece suburban pack. Use as modular base geometry; replace generic facades with Mount Vernon-specific detailing and bespoke roof/window/trim assemblies."
+    },
+    {
+      "id": "quaternius-ultimate-animated-animals",
+      "publisher": "Quaternius",
+      "title": "Ultimate Animated Animal Pack",
+      "url": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "license": "CC0",
+      "licenseEvidenceUrl": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "categories": [
+        "animated-wildlife",
+        "creatures",
+        "rigs",
+        "motion-clips"
+      ],
+      "formats": [
+        "glTF",
+        "FBX",
+        "OBJ",
+        "BLEND"
+      ],
+      "status": "catalogued-not-ingested",
+      "targetTiers": [
+        "LOD4",
+        "LOD5"
+      ],
+      "notes": "12 animated animals, each with 12+ clips. Select regionally suitable species only after inspecting the exact archive contents and skeleton/clip names."
+    },
+    {
+      "id": "quaternius-medieval-village-megakit-standard",
+      "publisher": "Quaternius",
+      "title": "Medieval Village MegaKit — Standard",
+      "url": "https://quaternius.com/packs/medievalvillagemegakit.html",
+      "license": "CC0",
+      "licenseEvidenceUrl": "https://quaternius.com/packs/medievalvillagemegakit.html",
+      "categories": [
+        "modular-architecture",
+        "walls",
+        "roofs",
+        "doors",
+        "windows",
+        "interior-pieces"
+      ],
+      "formats": [
+        "glTF",
+        "FBX",
+        "OBJ",
+        "BLEND"
+      ],
+      "status": "catalogued-not-ingested",
+      "targetTiers": [
+        "LOD4",
+        "LOD5"
+      ],
+      "notes": "Use only architectural modules that can be restyled into contemporary Posey County buildings; do not use medieval styling as the town's default."
+    },
+    {
+      "id": "polyhaven-tree-stump-02",
+      "publisher": "Poly Haven",
+      "title": "Tree Stump 02",
+      "url": "https://polyhaven.com/a/tree_stump_02",
+      "license": "CC0",
+      "licenseEvidenceUrl": "https://polyhaven.com/a/tree_stump_02",
+      "categories": [
+        "forest-props",
+        "fallen-tree",
+        "environment-detail"
+      ],
+      "formats": [
+        "glTF",
+        "FBX",
+        "BLEND",
+        "USD",
+        "ZIP"
+      ],
+      "status": "catalogued-not-ingested",
+      "targetTiers": [
+        "LOD4",
+        "LOD5"
+      ],
+      "notes": "Detailed 62K-triangle mossy stump with 1K–8K texture options. Choose mobile-appropriate texture resolution and bake/decimate runtime LODs."
+    },
+    {
+      "id": "ambientcg-pbr-library",
+      "publisher": "ambientCG",
+      "title": "ambientCG PBR Materials Library",
+      "url": "https://ambientcg.com/",
+      "license": "CC0 1.0 Universal",
+      "licenseEvidenceUrl": "https://docs.ambientcg.com/license/",
+      "categories": [
+        "asphalt",
+        "concrete",
+        "brick",
+        "wood",
+        "soil",
+        "grass",
+        "stone",
+        "decals"
+      ],
+      "formats": [
+        "JPG",
+        "PNG",
+        "EXR",
+        "ZIP"
+      ],
+      "status": "catalogued-not-ingested",
+      "targetTiers": [
+        "LOD4",
+        "LOD5"
+      ],
+      "notes": "Choose individual materials through the API and retain each material ID, map set, resolution, and source metadata."
     }
   ],
   "ingestionRules": [
@@ -255,6 +391,12 @@
     "Normalize models to metres, ground origin, consistent forward axis, PBR metallic-roughness materials, and validated GLB/glTF.",
     "Create LOD4 detailed exterior/environment variants and LOD5 hero/enterable variants only where source geometry and gameplay use justify them.",
     "Generate optimized runtime variants using Meshopt and KTX2/Basis; keep source masters outside the runtime bundle when appropriate.",
-    "Never replace project-original courthouse, River Explorer, or Scout assets without explicit regression and visual-parity review."
+    "Never replace project-original courthouse, River Explorer, or Scout assets without explicit regression and visual-parity review.",
+    "Do not remove or move a currently referenced original model or wildlife implementation until its replacement is ingested, runtime-loaded, visually reviewed, and gameplay-regression tested.",
+    "Archive superseded originals under game/assets/archive with their original hashes and provenance only after all runtime references have been migrated; retain rollback capability.",
+    "Bake terrain, road, parcel/building placement, and vegetation layers into coherent streamed world tiles with seam-safe borders and stable world coordinates; keep editable source layers and deterministic seeds outside player-facing UI.",
+    "Bake high-cost surface detail into PBR texture sets and lightmaps where appropriate; preserve geometry for silhouettes, collision, animation, and close-up interactions.",
+    "Rig humanoids and creatures with species-appropriate skeletons; retarget only after bind-pose, root motion, foot contact, hand/tool grips, and clip transitions are validated.",
+    "Keep performance adaptation automatic by device capability and frame-time budget; expose simple player presets such as Performance, Balanced, and Cinematic rather than engineering metrics."
   ]
 }
