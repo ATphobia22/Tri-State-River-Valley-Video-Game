@@ -12,6 +12,7 @@ import {aerialPlane,geographicLines} from './geo-scene.mjs';
 import {loadVerifiedCourthouse} from './landmark-asset.mjs';
 import {mountTerrainStage} from './terrain-stage.mjs';
 import {mountRegionalWorld} from './regional-world.mjs';
+import {mountVegetationStage} from './vegetation-stage.mjs';
 import leafon2025Url from '../reference/mount-vernon/leafon-2025-overlay.png?url';
 import leafon2025Receipt from '../reference/mount-vernon/leafon-2025-receipt.json';
 
@@ -58,6 +59,7 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
  const doors=new PBRMaterial('downtown-lod4-entry-wood',scene);
  doors.albedoColor=new Color3(.19,.095,.052);doors.roughness=.68;doors.metallic=.015;doors.backFaceCulling=false;
  const controller=new AbortController();
+ let vegetation=null;
  const regional=mountRegionalWorld(scene,{origin,signal:controller.signal,nearRadiusMeters:520});
  let courthouse=null,courthouseError=null;
  const courthouseReady=loadVerifiedCourthouse({scene,signal:controller.signal})
@@ -77,7 +79,9 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
   if(terrain)for(let i=0;i<positions.length;i+=3)positions[i+1]+=(terrain.heightAtLocal(positions[i],positions[i+2])??0);
   return positions;
  }
- function mountChunks(prefix,chunks,assignedMaterial,detailTier){
+ function densityForResolution(resolution){return resolution<=65?.25:resolution<=129?.5:resolution<=193?.8:1;}
+
+function mountChunks(prefix,chunks,assignedMaterial,detailTier){
   for(let i=0;i<chunks.length;i++){
    const chunk=chunks[i],mesh=new Mesh(prefix+'-'+i,scene),data=new VertexData();
    data.positions=drapePositions(chunk.positions);data.indices=chunk.indices;data.normals=[];
@@ -109,6 +113,12 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
   const buildingLines=geographicLines(buildings,origin,{radiusMeters:500,maxLines:500,maxVertices:14000});
   addLines('Mount-Vernon-street-centerline-context',roadLines,'#8ac4e4',.25);
   addLines('downtown-footprint-and-block-outline-context',buildingLines,'#bca28a',.32);
+  if(terrain){
+   vegetation=mountVegetationStage(scene,{
+    origin,roadLines,riverMeshes:regional.riverMeshList,buildingFeatures:buildings.features,
+    heightAtLocal:terrain.heightAtLocal,density:densityForResolution(getTerrainResolution()),maxTrees:620
+   });
+  }
   const masses=buildingMasses(buildings,origin,{
    excludeObjectIds:courthouse?[anchors.courthouse.footprintObjectID]:[]
   });
@@ -144,7 +154,8 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
    artisticBuildings:masses.length,estimatedFacadeWindows:windowCount,facadeDetailBoxes:detailBoxCount,
    entryDoors:entryDoorCount,facadeDrawBatches:[...facadeChunks.values()].reduce((sum,chunks)=>sum+chunks.length,0),
    sourceImageryYear:2023,newestImageryYear:terrain?.metadata?.newestImageryYear??2023,
-   leafon2025Overlay:terrain?.metadata?.leafon2025Overlay??null,regionalWorld:regionalInfo,courthouse:landmarkState,
+   leafon2025Overlay:terrain?.metadata?.leafon2025Overlay??null,regionalWorld:regionalInfo,
+   vegetation:vegetation?.metadata??Object.freeze({state:'unavailable',treeCount:0,surveyAuthority:false}),courthouse:landmarkState,
    horizontalCRS:'EPSG:4326',verticalDatumVerified:false,registered3DTiles:0,
    terrain:terrain?.metadata||Object.freeze({state:'unavailable',error:terrainError||'heightmap-unavailable',surveyAuthority:false,verticalDatumVerified:false}),
    note:'Approximate game-art terrain, batched LOD4 facade geometry and a project-original landmark; no survey authority'});
@@ -152,11 +163,12 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
  return Object.freeze({
   ready,
   get courthouse(){return courthouse;},get terrain(){return terrain;},
-  setTerrainResolution(value){const result=terrain?.setResolution(value)??0;regional.setLod(value);return result;},
+  setTerrainResolution(value){const result=terrain?.setResolution(value)??0;regional.setLod(value);vegetation?.setDensity(densityForResolution(value));return result;},
+  get vegetation(){return vegetation;},
   dispose(){
    controller.abort();
    for(const mesh of meshes)mesh.dispose();
-   terrain?.dispose();regional.dispose();courthouse?.dispose();material.dispose();aerialTexture.dispose();
+   terrain?.dispose();regional.dispose();vegetation?.dispose();courthouse?.dispose();material.dispose();aerialTexture.dispose();
    for(const facade of Object.values(facadeMaterials))facade.dispose();
    glass.dispose();trim.dispose();doors.dispose();
   }
