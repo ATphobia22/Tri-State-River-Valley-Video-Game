@@ -109,7 +109,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 # Refocus the scene for the longer pier walk; software-rendered mobile pointer
                 # capture is throttled, so use the same real gameplay keyboard handler on both
                 # viewport sizes for this second, distance-based acceptance check.
-                page.locator("#babylon-world").click(position={"x": 700, "y": 500} if name == "desktop" else {"x": 195, "y": 420})
+                page.locator("#babylon-world").click(position={"x": 700, "y": 500} if name == "desktop" else {"x": 370, "y": 420})
                 # Walk to the actual river activity marker and cast via visible game controls.
                 # Keep the original 1100ms real-time bite/tension contract in unit tests.
                 # SwiftShader may render far below display refresh rate. Move in bounded
