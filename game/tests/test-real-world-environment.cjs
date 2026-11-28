@@ -56,3 +56,17 @@ test('weather provider failure leaves game controls usable and reports offline',
  assert.ok(statuses.includes('offline'));
  sync.stop();
 });
+
+test('main game exposes opt-in time and weather controls without making the provider mandatory',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const base=path.resolve(__dirname,'..');
+ const html=fs.readFileSync(path.join(base,'index.html'),'utf8');
+ const game=fs.readFileSync(path.join(base,'src/game.js'),'utf8');
+ assert.ok(html.includes('src="src/real-world-environment.js"'));
+ assert.ok(html.includes('id="syncRealTime"'));
+ assert.ok(html.includes('id="syncLiveWeather"'));
+ assert.ok(html.includes('id="environmentSyncStatus"'));
+ assert.ok(game.includes('river-valley-real-world-sync-v1'));
+ assert.ok(game.includes('environmentController.configure(environmentPreferences)'));
+ assert.ok(game.includes('environmentController.stop()'));
+});
