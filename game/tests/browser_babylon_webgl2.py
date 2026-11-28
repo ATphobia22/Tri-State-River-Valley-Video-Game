@@ -116,7 +116,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 # Exercise the actual Babylon game loop, movement and day/night control.
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.playable === true && window.__RIVER_BABYLON_QA__?.playerPosition", timeout=30000)
                 start_position = page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition")
-                assert abs(start_position["x"]) < .01 and abs(start_position["z"]) < .01, start_position
+                assert abs(start_position["x"] - 30) < .01 and abs(start_position["z"]) < .01, start_position
                 start_x = start_position["x"]
                 if name == "desktop":
                     page.locator("#babylon-world").click(position={"x": 700, "y": 500})
@@ -150,7 +150,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     page.wait_for_timeout(duration)
                     page.keyboard.up(key)
                     page.wait_for_timeout(200)
-                for _ in range(10):
+                for _ in range(16):
                     if page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x") <= -52:
                         break
                     hold_key("a")
