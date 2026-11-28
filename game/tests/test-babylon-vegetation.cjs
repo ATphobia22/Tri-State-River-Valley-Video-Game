@@ -91,6 +91,6 @@ test('geographic stage mounts, reports and disposes the Babylon vegetation stage
  assert.match(geo,/buildingFeatures:buildings\.features/);
  assert.match(geo,/vegetation\?\.setDensity/);
  assert.match(geo,/vegetation\?\.dispose/);
- assert.match(regional,/get riverMeshList\(\)\{return riverMeshes\.slice\(\)\}/);
+ assert.match(regional,/get riverMeshList\(\)\{return riverMeshes\.slice\(\);?\}/);
  assert.match(browser,/roadsideTreeCount/);
 });
