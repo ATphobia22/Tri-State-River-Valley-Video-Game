@@ -70,3 +70,13 @@ test('main game exposes opt-in time and weather controls without making the prov
  assert.ok(game.includes('environmentController.configure(environmentPreferences)'));
  assert.ok(game.includes('environmentController.stop()'));
 });
+
+test('title menu exposes the Mount Vernon and river-valley feature hierarchy',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const html=fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8');
+ assert.ok(html.includes('2026 title-screen refresh'));
+ assert.ok(html.includes('menu-feature-grid'));
+ assert.ok(html.includes('MOUNT VERNON'));
+ assert.ok(html.includes('OHIO RIVER COUNTRY'));
+ assert.ok(html.includes('@media(max-width:620px)'));
+});
