@@ -47,7 +47,7 @@ function applyQuality(name){
   if(!Array.isArray(renderList)||!renderList.includes(caster))shadows.addShadowCaster(caster,false);
  }
  const terrainResolution=geography?.setTerrainResolution(p.terrainResolution);
- if(qa&&terrainResolution){qa.terrainResolution=terrainResolution;qa.meshCount=scene.meshes.length;}
+ if(qa&&terrainResolution){qa.terrainResolution=terrainResolution;qa.meshCount=scene.meshes.length;qa.vegetation=geography?.vegetation?.metadata??qa.vegetation??null;}
  const terrainState=geography?.terrain?.metadata?.state||'loading';
  status.textContent='Babylon.js WebGL'+engine.webGLVersion+' · '+p.name+
   ' · terrain '+terrainState+' · relative game elevations · registered tiles: 0';
@@ -71,12 +71,14 @@ void geography.ready.then(info=>{
  geographicState=info.state==='source-plotted'?'source-plotted':'unavailable';
  qa.terrainResolution=geography.setTerrainResolution(resolve(quality.value).terrainResolution);
  qa.geography=info;
+ qa.vegetation=geography.vegetation?.metadata??info.vegetation??null;
  for(const mesh of geography.courthouse?.meshes||[])staticShadowCasters.add(mesh);
  qa.meshCount=scene.meshes.length;
  applyQuality(quality.value);
 }).catch(error=>{
  geographicState='unavailable';
  qa.geography={state:'unavailable',error:String(error?.message||error)};
+ qa.vegetation=null;
  applyQuality(quality.value);
 });
 let sharedActivities=null;
