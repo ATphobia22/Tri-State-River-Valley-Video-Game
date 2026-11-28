@@ -53,7 +53,8 @@ function applyQuality(name){
   ' · terrain '+terrainState+' · relative game elevations · registered tiles: 0';
  return p;
 }
-quality.addEventListener('change',()=>applyQuality(quality.value));
+canvas.addEventListener('pointerdown',()=>canvas.focus({preventScroll:true}));
+quality.addEventListener('change',()=>{applyQuality(quality.value);canvas.focus({preventScroll:true});});
 applyQuality(quality.value);
 const browserCapabilities=detectBrowserCapabilities({
  webgl2:engine.webGLVersion===2,

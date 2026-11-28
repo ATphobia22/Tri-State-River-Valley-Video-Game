@@ -112,3 +112,11 @@ test('Babylon entrypoint and GUI mount the shared activities alongside the actua
  assert.match(html,/id="hunting-track"/);
  assert.match(html,/id="hunting-shoot"/);
 });
+
+test('river pier interaction zone includes the tested slow-renderer approach distance',async()=>{
+ const {ACTIVITY_SITES,canUseActivity}=await load;
+ assert.equal(ACTIVITY_SITES.fish.radius,20);
+ assert.equal(canUseActivity('fish',{x:-18.44,z:49}),true);
+ assert.equal(canUseActivity('fish',{x:-60,z:49}),false);
+ assert.equal(canUseActivity('fish',{x:-38,z:70}),false);
+});

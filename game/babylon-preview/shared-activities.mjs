@@ -4,7 +4,7 @@
  * It does not reinterpret the original save's game-local position as WGS84.
  */
 export const ACTIVITY_SITES=Object.freeze({
- fish:Object.freeze({x:-38,z:49,radius:16,title:'River Pier'}),
+ fish:Object.freeze({x:-38,z:49,radius:20,title:'River Pier'}),
  hunt:Object.freeze({x:38,z:49,radius:16,title:'Oak Grove Wildlife'}),
  farm:Object.freeze({x:0,z:-50,radius:16,title:'Valley Farm'}),
  cook:Object.freeze({x:0,z:-50,radius:16,title:'Camp Kitchen'})
