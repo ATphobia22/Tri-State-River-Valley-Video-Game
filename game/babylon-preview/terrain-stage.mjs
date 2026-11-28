@@ -17,6 +17,10 @@ export async function mountTerrainStage(scene,{origin,textureBounds,aerialTextur
  if(bytes.byteLength!==expected)throw Error('terrain heightmap byte length mismatch');
  if(await sha256Hex(bytes)!==manifest.unityHeightmapSha256)throw Error('terrain heightmap SHA-256 mismatch');
  if(signal?.aborted||scene.isDisposed===true)throw Error('terrain load cancelled');
+ // Do not report the terrain as visually ready until the shared CC0 aerial raster has reached the GPU.
+ await scene.whenReadyAsync();
+ if(signal?.aborted||scene.isDisposed===true)throw Error('terrain load cancelled');
+ if(typeof aerialTexture.isReady!=='function'||!aerialTexture.isReady())throw Error('Mount Vernon aerial imagery texture did not load');
  const grid=decodeHeightmap(bytes,manifest),sampler=createTerrainSampler(grid,origin,{verticalScale});
  const material=new PBRMaterial('posey-source-draped-terrain',scene);
  material.albedoTexture=aerialTexture;material.albedoColor=new Color3(1,1,1);
@@ -26,7 +30,8 @@ export async function mountTerrainStage(scene,{origin,textureBounds,aerialTextur
   source:'USGS 3DEP derived preview heightmap',sourceDatasetSha256:manifest.sourceDataSha256,
   heightmapSha256:manifest.unityHeightmapSha256,sourceGridResolution:manifest.gridResolution,
   sourceResolution:manifest.sourceResolution,sourceWidthMeters:manifest.widthMeters,sourceDepthMeters:manifest.depthMeters,
-  inpaintedFillPct:manifest.sourceGrid?.fillPct??null,verticalDatumVerified:false,surveyAuthority:false,
+  inpaintedFillPct:manifest.sourceGrid?.fillPct??null,imageryReady:true,imagerySource:'Indiana GIO CC0 aerial reference',
+  verticalDatumVerified:false,surveyAuthority:false,
   geodeticRegistrationRequired:false,relativeToCourthouse:true,extentMeters
  });
  function setResolution(value){
