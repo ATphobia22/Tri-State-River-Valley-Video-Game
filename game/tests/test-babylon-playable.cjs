@@ -78,3 +78,10 @@ test('Babylon gameplay owns and updates the Scout companion lifecycle',()=>{
  assert.match(playable,/scout\.update\(dt/);
  assert.match(playable,/scout\.dispose\(\)/);
 });
+
+test('Babylon canvas is keyboard-focusable after graphics-quality selection',()=>{
+ const fs=require('node:fs');
+ const html=fs.readFileSync(path.resolve(__dirname,'../babylon-preview.html'),'utf8');
+ assert.match(html,/<canvas id="babylon-world"[^>]*tabindex="0"/);
+ assert.match(html,/#babylon-world:focus-visible/);
+});
