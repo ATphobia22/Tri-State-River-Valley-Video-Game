@@ -15,7 +15,7 @@ export function installSharedActivities({scene,adventure,qa}){
  const session=createActivitySession({core,skills,world,storage:getBrowserStorage(window)});
  const find=id=>document.getElementById(id);
  const nodes=[],materials=[],listeners=[],plots=[];
- const wildlife=mountWildlifeStage(scene);
+ const wildlife=mountWildlifeStage(scene,{baseX:ACTIVITY_SITES.hunt.x,baseZ:ACTIVITY_SITES.hunt.z});
  function material(name,hex){
   const mat=new PBRMaterial(name,scene);
   mat.albedoColor=Color3.FromHexString(hex);mat.metallic=0;mat.roughness=.9;
@@ -103,7 +103,7 @@ export function installSharedActivities({scene,adventure,qa}){
   if(now-lastUpdate<100)return;
   lastUpdate=now;
   const position=adventure.snapshot().position,animals=session.wildlife(Date.now(),position);
-  wildlife.update(animals,now);
+  wildlife.update(animals,now,position);
   bobber.position.y=.45+Math.sin(now*.004)*.13;
   updateUI();
  });
