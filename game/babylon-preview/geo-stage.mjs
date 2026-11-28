@@ -116,7 +116,7 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier){
   if(terrain){
    vegetation=mountVegetationStage(scene,{
     origin,roadLines,riverMeshes:regional.riverMeshList,buildingFeatures:buildings.features,
-    heightAtLocal:terrain.heightAtLocal,density:densityForResolution(getTerrainResolution()),maxTrees:360
+    heightAtLocal:terrain.heightAtLocal,density:densityForResolution(getTerrainResolution()),maxTrees:120
    });
   }
   const masses=buildingMasses(buildings,origin,{
