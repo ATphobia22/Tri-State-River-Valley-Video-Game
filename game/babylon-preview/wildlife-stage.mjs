@@ -57,7 +57,7 @@ function makeLeg(root,scene,m,name,x,y,z,{upper=.78,lower=.78,radius=.18,hoof=tr
  return {hip,knee};
 }
 function createDeer(scene,m){
- const root=node('wildlife-deer-articulated-root',null,scene),parts=[];
+ const root=node('wildlife-deer-articulated-root',null,scene);
  sphere('deer-torso',root,scene,m.fur,[0,2.45,0],[1.05,.78,1.95],18);
  sphere('deer-chest',root,scene,m.cream,[0,2.13,-1.12],[.78,.57,.82],16);
  cylinder('deer-neck',root,scene,m.fur,[0,3.18,-1.28],[1.42,.76,1.08],[-.34,0,0],14);
@@ -82,10 +82,9 @@ function createDeer(scene,m){
  sphere('deer-tail-white',tail,scene,m.cream,[0,.1,.48],[.19,.19,.24],10);
  const legs=[];
  for(const side of [-1,1])for(const z of [-1.12,1.18]){
-  legs.push(makeLeg(root,scene,m,'deer-leg-'+side+'-'+z,side*.66,1.92,z,{upper:.91,lower:.84,radius:.15}));
+  legs.push(makeLeg(root,scene,m,'deer-leg-'+side+'-'+z,side*.66,1.92,z,{upper:1.1,lower:1.0,radius:.15}));
  }
- parts.push({head,tail,legs});
- root.metadata={kind:'deer',gameArt:true,rigType:'hierarchical-transform',animated:true,surveyAuthority:false};
+  root.metadata={kind:'deer',gameArt:true,rigType:'hierarchical-transform',animated:true,surveyAuthority:false};
  return {root,parts:parts[0],update(state,time){
   const gait=finite(state.gait)?state.gait:0;
   head.rotation.x=finite(state.headDip)?state.headDip:Math.sin(time*.0004)*.025;
@@ -155,12 +154,11 @@ function createRabbit(scene,m){
   outer.rotation.z=side*.1;
   const inner=sphere('rabbit-ear-inner-'+side,ear,scene,m.pink,[0,.58,-.08],[.085,.49,.045],12);
   inner.rotation.z=side*.1;
-  if(side===-1)root.metadata={kind:'rabbit',gameArt:true,rigType:'hierarchical-transform',animated:true,surveyAuthority:false};
  }
  const legs=[];
  for(const side of [-1,1]){
-  legs.push(makeLeg(root,scene,m,'rabbit-hind-'+side,side*.32,.72,.55,{upper:.38,lower:.31,radius:.16,hoof:false}));
-  legs.push(makeLeg(root,scene,m,'rabbit-front-'+side,side*.24,.73,-.38,{upper:.35,lower:.27,radius:.095,hoof:false}));
+  legs.push(makeLeg(root,scene,m,'rabbit-hind-'+side,side*.32,.72,.55,{upper:.46,lower:.42,radius:.16,hoof:false}));
+  legs.push(makeLeg(root,scene,m,'rabbit-front-'+side,side*.24,.73,-.38,{upper:.46,lower:.45,radius:.095,hoof:false}));
  }
  sphere('rabbit-tail',root,scene,m.highlight,[0,.8,.86],[.2,.2,.2],10);
  root.metadata={kind:'rabbit',gameArt:true,rigType:'hierarchical-transform',animated:true,surveyAuthority:false};
@@ -192,7 +190,7 @@ export function mountWildlifeStage(scene,{baseHeight=.28}={}){
    actor.root.setEnabled(state.visible!==false);
    actor.root.position.set(
     finite(state.x)?state.x:0,
-    baseHeight+(finite(state.height)?state.height:0)+(finite(state.bob)?state.bob:0),
+    baseHeight+(finite(state.bob)?state.bob:0),
     finite(state.z)?state.z:0
    );
    actor.root.rotation.y=finite(state.rotationY)?state.rotationY:0;
