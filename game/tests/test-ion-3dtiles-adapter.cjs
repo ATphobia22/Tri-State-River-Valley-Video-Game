@@ -39,6 +39,8 @@ test('game-art admission rejects missing license or incomplete integrity but not
  await assert.rejects(ctl.load(candidate,{asset:{...asset,license:'unknown'}}),/game-art admission/);
  await assert.rejects(ctl.load(candidate,{asset:{...asset,integrityVerified:false}}),/game-art admission/);
  await assert.rejects(ctl.load(candidate,{asset:{...asset,verifiedFileCount:0}}),/game-art admission/);
+ await assert.rejects(ctl.load({assetId:6155964,type:'TERRAIN',status:'ION_COMPLETE_METADATA_ONLY'},{asset}),
+  /only accepts 3DTILES/);
  assert.equal(loaded,0);
 });
 test('tile lifecycle aborts and disposes resources without a registration argument',async()=>{
