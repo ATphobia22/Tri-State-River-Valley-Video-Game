@@ -13,7 +13,7 @@ def validate_url(value):
     parsed = urlsplit(value)
     expected = urlsplit(URL)
     if (parsed.scheme, parsed.netloc, parsed.path, parsed.query, parsed.fragment) != (
-        expected.scheme, expected.netloc, expected.path, "", ""
+        expected.scheme, expected.netloc, expected.path, expected.query, ""
     ):
         raise ValueError("QA target must be the known public Babylon Pages URL")
     return value
