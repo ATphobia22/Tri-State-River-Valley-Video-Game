@@ -31,7 +31,7 @@ test('production defaults to WebGL2 even when WebGPU is supported',async()=>{
  const events=[];
  class WebGPU {static IsSupportedAsync=Promise.resolve(true);constructor(){events.push('webgpu-create');}}
  class WebGL {constructor(){events.push('webgl2-create');this.webGLVersion=2;}dispose(){}}
- const result=await createProductionEngine({}, {preferWebGPU:true,WebGPUEngineClass:WebGPU,EngineClass:WebGL});
+ const result=await createProductionEngine({}, {WebGPUEngineClass:WebGPU,EngineClass:WebGL});
  assert.equal(result.backend,'webgl2');
  assert.deepEqual(events,['webgl2-create']);
  assert.equal(PRODUCTION_RENDERER_POLICY.preferredBackend,'webgl2');
@@ -92,4 +92,7 @@ test('production entrypoint awaits backend selection before constructing a Scene
  assert.match(bootstrap,/candidate\?\.dispose\(\)/);
  assert.match(bootstrap,/disableWebGL1Support:true/);
  assert.doesNotMatch(app,/getContext\('webgl2'/);
+ assert.match(app,/preferWebGPU:rendererPreference==='webgpu'/);
+ assert.match(bootstrap,/preferWebGPU=false/);
+
 });
