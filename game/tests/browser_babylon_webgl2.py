@@ -26,7 +26,7 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
 with Server(("127.0.0.1", 0), Handler) as server:
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
-    url = f"http://127.0.0.1:{server.server_port}/babylon-preview.html?qa=physics"
+    url = f"http://127.0.0.1:{server.server_port}/babylon-preview.html?renderer=webgl2&qa=physics"
     out = Path(os.environ.get("BABYLON_QA_DIR", tempfile.gettempdir())) / "river-babylon-webgl2"
     out.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as playwright:
