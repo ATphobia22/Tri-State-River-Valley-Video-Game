@@ -16,6 +16,15 @@ test('movement is normalized bounded and collision-safe',async()=>{
  assert.ok(g.snapshot().position.x>57,'the regional town area remains playable beyond the old preview clamp');
  g.move(10000,0,1000,true);assert.ok(g.snapshot().position.x<=PLAYABLE_WORLD_BOUNDS);
 });
+test('authorized interior portal entry bypasses exterior colliders but still respects room walls and world bounds',async()=>{
+ const {createAdventure}=await load;const game=createAdventure();
+ game.setWorldObstacles([{slug:'overlapping-exterior',centerX:0,centerZ:-40,width:8,depth:8}]);
+ assert.equal(game.setPosition(0,-40),false,'ordinary movement cannot enter an exterior building collider');
+ assert.equal(game.setInteriorPosition(0,-40),true,'the detached interior portal can place the player in its room');
+ assert.equal(game.setInteriorPosition(0,-32),false,'the interior south wall remains collision-safe');
+ assert.equal(game.setInteriorPosition(561,0),false,'interior transitions remain inside world bounds');
+});
+
 test('slow renderer frames advance bounded simulation time without giant movement steps',async()=>{
  const {frameDeltaSeconds}=await load;
  assert.equal(frameDeltaSeconds(16),.016);
@@ -47,6 +56,7 @@ test('main Babylon entrypoint wires real game loop and controls',()=>{
  assert.match(html,/id="adventure-status"/);assert.match(html,/data-move="forward"/);
  const playable=fs.readFileSync(path.join(root,'babylon-preview/playable.mjs'),'utf8');
  assert.match(main,/installPlayable/);assert.match(playable,/qa\.playable/);
+ assert.match(playable,/transition\.action==='enter'\?game\.setInteriorPosition:game\.setPosition/);
 });
 
 const memory=()=>{let value=null;return {getItem:()=>value,setItem:(_key,next)=>{value=next;}};};
@@ -140,4 +150,12 @@ test('Babylon character, Scout and waypoint rings follow sampled terrain elevati
  assert.match(hero,/root\.position\.set\(position\.x,groundY-groundOffset/);
  assert.match(scout,/root\.position\.y\+=/);
  assert.match(main,/getTerrainHeight:\(x,z\)=>geography\?\.terrain\?\.heightAtLocal\(x,z\)/);
+});
+test('live Havok capsule stays attached while its first physics position initializes',()=>{
+ const fs=require('node:fs');
+ const source=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/playable.mjs'),'utf8');
+ assert.match(source,/physicsCharacterController=controller/);
+ assert.match(source,/const\s+currentPhysics\s*=\s*physicsCharacterController\.getPosition\(\);[\s\S]*?if\s*\(\s*currentPhysics\s*&&\s*Number\.isFinite\(currentPhysics\.y\)\s*\)/);
+ assert.match(source,/first Havok step can publish the capsule position one frame after creation/);
+ assert.doesNotMatch(source,/if\(!moved\)\{physicsCharacterController\.dispose\(\);physicsCharacterController=null;return false;\}/);
 });

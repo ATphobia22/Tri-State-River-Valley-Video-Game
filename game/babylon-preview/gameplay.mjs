@@ -100,7 +100,13 @@ export function createAdventure({storage=null}={}){
  function setTime(t){if(!finite(t)||t<0||t>=24)return false;hour=t;save();return true;}
  function setWorldObstacles(records){worldObstacles=normalizeWorldObstacles(records);return worldObstacles.length;}
  function setPosition(nx,nz,persist=true){if(!validPosition(nx,nz,worldObstacles))return false;x=nx;z=nz;if(persist)save();return true;}
+ // Interior rooms are detached game-art spaces. Their authorized portal transition may
+ // cross an exterior building collider, but must still respect world bounds and room walls.
+ function setInteriorPosition(nx,nz,persist=true){
+  if(!finite(nx)||!finite(nz)||Math.abs(nx)>PLAYABLE_WORLD_BOUNDS||Math.abs(nz)>PLAYABLE_WORLD_BOUNDS||staticCollision(nx,nz))return false;
+  x=nx;z=nz;if(persist)save();return true;
+ }
  function snapshot(){return {position:{x,z},hour,discovered:[...discovered],total:STOPS.length,nearby:nearby()?.id||null,
   worldObstacleCount:worldObstacles.length};}
- return Object.freeze({move,nearby,discover,setTime,setPosition,setWorldObstacles,snapshot});
+ return Object.freeze({move,nearby,discover,setTime,setPosition,setInteriorPosition,setWorldObstacles,snapshot});
 }

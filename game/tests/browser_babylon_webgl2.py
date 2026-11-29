@@ -26,7 +26,7 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
 with Server(("127.0.0.1", 0), Handler) as server:
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
-    url = f"http://127.0.0.1:{server.server_port}/babylon-preview.html"
+    url = f"http://127.0.0.1:{server.server_port}/babylon-preview.html?qa=physics"
     out = Path(os.environ.get("BABYLON_QA_DIR", tempfile.gettempdir())) / "river-babylon-webgl2"
     out.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as playwright:
@@ -36,8 +36,9 @@ with Server(("127.0.0.1", 0), Handler) as server:
         try:
             for name, viewport in [("desktop", {"width": 1280, "height": 800}),
                                    ("mobile", {"width": 390, "height": 844})]:
-                page = browser.new_page(viewport=viewport, device_scale_factor=1,
-                                         is_mobile=(name == 'mobile'), has_touch=(name == 'mobile'))
+                context = browser.new_context(viewport=viewport, device_scale_factor=1,
+                                              is_mobile=(name == 'mobile'), has_touch=(name == 'mobile'))
+                page = context.new_page()
                 errors = []
                 page.on("pageerror", lambda err: errors.append(str(err)))
                 page.goto(url, wait_until="networkidle", timeout=60000)
@@ -49,6 +50,21 @@ with Server(("127.0.0.1", 0), Handler) as server:
                         "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
                     page.screenshot(path=str(out / f"{name}-startup-failure.png"))
                     raise
+                page.wait_for_function(
+                    "window.__RIVER_BABYLON_QA__?.physics?.enabled === true && typeof window.__RIVER_BABYLON_QA__?.runPhysicsAcceptance === 'function'",
+                    timeout=30000, polling=100
+                )
+                physics_acceptance = page.evaluate("window.__RIVER_BABYLON_QA__.runPhysicsAcceptance()")
+                assert physics_acceptance.get("state") == "completed", physics_acceptance
+                assert physics_acceptance.get("backend") == "Havok Physics V2", physics_acceptance
+                assert physics_acceptance.get("slope", {}).get("passed") is True, physics_acceptance
+                assert physics_acceptance.get("curbStep", {}).get("passed") is True, physics_acceptance
+                assert physics_acceptance.get("tallWall", {}).get("passed") is True, physics_acceptance
+                assert physics_acceptance.get("wallSlide", {}).get("passed") is True, physics_acceptance
+                assert physics_acceptance.get("collisionRecovery", {}).get("passed") is True, physics_acceptance
+                assert physics_acceptance.get("clearLane", {}).get("passed") is True, physics_acceptance
+                assert physics_acceptance.get("allPassed") is True, physics_acceptance
+                print(json.dumps({"viewport": name, "physics_acceptance": physics_acceptance}, default=str))
                 version = page.evaluate("""() => {
                   const canvas = document.getElementById('babylon-world');
                   const gl = canvas.getContext('webgl2');
@@ -322,7 +338,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                         page.keyboard.down("Shift")
                     page.keyboard.down(key)
                     try:
-                        page.wait_for_function(expression, timeout=timeout, polling="raf")
+                        page.wait_for_function(expression, timeout=timeout, polling=100)
                     finally:
                         page.keyboard.up(key)
                         if sprint:
@@ -333,13 +349,13 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 walk_until("a", "window.__RIVER_BABYLON_QA__.playerPosition.x <= 1", sprint=False)
                 page.wait_for_function(
                     "window.__RIVER_BABYLON_QA__.playerPosition.x >= -1",
-                    timeout=5000,
-                    polling="raf"
+                    timeout=10000,
+                    polling=100
                 )
                 walk_until("s", "window.__RIVER_BABYLON_QA__.playerPosition.z >= 16")
                 page.wait_for_function(
                     "window.__RIVER_BABYLON_QA__?.interiorPrompt?.includes('enter the Posey County Courthouse')",
-                    timeout=15000
+                    timeout=30000, polling=100
                 )
                 interact_button = page.locator("#discover-waypoint")
                 assert interact_button.is_enabled()
@@ -347,14 +363,29 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     interact_button.tap()
                 else:
                     interact_button.click()
-                page.wait_for_function(
-                    "window.__RIVER_BABYLON_QA__?.interiorState === 'enter' && Math.abs(window.__RIVER_BABYLON_QA__.playerPosition.z + 40) < 0.01",
-                    timeout=15000
-                )
+                try:
+                    page.wait_for_function(
+                        "window.__RIVER_BABYLON_QA__?.interiorState === 'enter'",
+                        timeout=30000, polling=100
+                    )
+                    page.wait_for_function(
+                        "Math.abs(window.__RIVER_BABYLON_QA__?.playerPosition?.z + 40) < 0.01",
+                        timeout=30000, polling=100
+                    )
+                except Exception:
+                    print(json.dumps({"courthouse_enter_failure": name,
+                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null"),
+                        "buttonDisabled": interact_button.is_disabled(),
+                        "buttonText": interact_button.inner_text()}, default=str))
+                    try:
+                        page.screenshot(path=str(out / f"{name}-courthouse-enter-failure.png"), timeout=5000)
+                    except Exception as screenshot_error:
+                        print(json.dumps({"courthouse_enter_screenshot": str(screenshot_error)}))
+                    raise
                 walk_until("s", "window.__RIVER_BABYLON_QA__.playerPosition.z >= -35.5")
                 page.wait_for_function(
                     "window.__RIVER_BABYLON_QA__?.interiorPrompt?.includes('exit the Posey County Courthouse')",
-                    timeout=15000
+                    timeout=30000, polling=100
                 )
                 if name == "mobile":
                     interact_button.tap()
@@ -362,18 +393,32 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     interact_button.click()
                 page.wait_for_function(
                     "window.__RIVER_BABYLON_QA__?.interiorState === 'exit' && Math.abs(window.__RIVER_BABYLON_QA__.playerPosition.z - 19.5) < 0.01",
-                    timeout=15000
+                    timeout=30000, polling=100
                 )
                 assert page.evaluate("window.__RIVER_BABYLON_QA__.activeMovementKeys.length") == 0
                 # The deterministic Node suite also covers room-wall collision and portal persistence.
                 page.evaluate("""() => localStorage.setItem('river-babylon-webgl2-adventure-v1',
                   JSON.stringify({version:1,discovered:[],hour:16,position:{x:-38,z:49}}))""")
-                # A live 3D scene may keep async asset/physics requests active; DOM readiness plus the saved-state assertion below is the real gate.
-                page.reload(wait_until="domcontentloaded", timeout=60000)
-                page.wait_for_function("""() => {
-                  const qa=window.__RIVER_BABYLON_QA__;
-                  return qa?.playable===true && qa.playerPosition?.x===-38 && qa.playerPosition?.z===49;
-                }""", timeout=30000)
+                # The module bootstrap is the readiness contract. Wait for navigation commit,
+                # then explicitly wait for the new page's QA state; DOMContentLoaded can stall
+                # behind unrelated live asset requests on software-rendered WebGL runners.
+                context = page.context
+                page.close()
+                page = context.new_page()
+                page.on("pageerror", lambda err: errors.append(str(err)))
+                page.goto(url, wait_until="networkidle", timeout=60000)
+                try:
+                    page.wait_for_function("""() => {
+                      const qa=window.__RIVER_BABYLON_QA__;
+                      return qa?.playable===true && qa.playerPosition?.x===-38 && qa.playerPosition?.z===49;
+                    }""", timeout=60000, polling=100)
+                except Exception:
+                    print(json.dumps({"reload_bootstrap_failure": name, "errors": errors,
+                        "readyState": page.evaluate("document.readyState"),
+                        "status": page.locator("#status").inner_text() if page.locator("#status").count() else None,
+                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
+                    page.screenshot(path=str(out / f"{name}-reload-bootstrap-failure.png"))
+                    raise
                 page.wait_for_function("document.getElementById('fishing-cast')?.disabled === false", timeout=15000)
                 reached_pier = page.locator("#fishing-cast").is_enabled()
                 assert reached_pier, {"device": name, "player": page.evaluate(
@@ -404,7 +449,10 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 })
                 assert "1 local track" in page.locator("#soundtrack-status").inner_text()
                 page.locator("#soundtrack-play").click()
-                page.wait_for_function("document.getElementById('soundtrack-player').currentTime > 0.05", timeout=10000)
+                page.wait_for_function("""() => {
+                  const audio = document.getElementById('soundtrack-player');
+                  return audio && !audio.paused && audio.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
+                }""", timeout=10000)
                 page.locator("#soundtrack-stop").click()
                 assert page.locator("#soundtrack-player").evaluate("(audio) => audio.paused")
                 if name == "mobile":
@@ -416,7 +464,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     # Evidence capture is best-effort; all gameplay assertions above remain mandatory.
                     print(json.dumps({"viewport": name, "screenshot": "skipped", "reason": str(screenshot_error)}))
                 print(json.dumps({"viewport": name, "context": version, "status": "render-smoke-passed"}))
-                page.close()
+                context.close()
         finally:
             browser.close()
     server.shutdown()

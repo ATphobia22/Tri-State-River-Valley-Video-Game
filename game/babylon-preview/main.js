@@ -10,6 +10,7 @@ import {installSharedActivities} from './activities-ui.mjs';
 import {createFrameSupervisor} from './frame-supervisor.mjs';
 import {mountGeographicStage} from './geo-stage.mjs';
 import {createPhysicsRuntime} from './physics-runtime.mjs';
+import {createCinematicLighting} from './cinematic-lighting.mjs';
 import {detectBrowserCapabilities,chooseComputeProfile} from './runtime-capabilities.mjs';
 const canvas=document.getElementById('babylon-world');
 const status=document.getElementById('status');
@@ -37,11 +38,13 @@ scene.clearColor=new Color4(.49,.66,.71,1);
 const camera=new ArcRotateCamera('valley-camera',Math.PI/3,1.15,65,new Vector3(0,0,0),scene);
 camera.attachControl(canvas,true);
 camera.lowerRadiusLimit=12;camera.upperRadiusLimit=140;
-new HemisphericLight('ambient',new Vector3(0,1,0),scene).intensity=.75;
+const ambient=new HemisphericLight('ambient',new Vector3(0,1,0),scene);
+ambient.intensity=.75;
 const sun=new DirectionalLight('sun',new Vector3(-.5,-1,-.35),scene);
 sun.position=new Vector3(50,90,35);sun.intensity=2;
 let shadows=new ShadowGenerator(1024,sun);
 shadows.usePercentageCloserFiltering=true;
+const cinematicLighting=createCinematicLighting(scene,{sun,ambient});
 const staticShadowCasters=new Set();
 const physicsAbort=new AbortController();
 let physicsRuntime=null,geographyInfo=null,worldPhysicsRegistered=false,activityPhysicsAttached=false;
@@ -50,6 +53,7 @@ let geographicState='loading';
 let geography=null,qa=null;
 function applyQuality(name){
  const p=resolve(name);
+ cinematicLighting.setQuality(p.name);
  engine.setHardwareScalingLevel(p.hardwareScaling);
  if(shadows.getShadowMap()?.getSize().width!==p.shadowMap){
   shadows.dispose();
@@ -83,6 +87,100 @@ const browserCapabilities=detectBrowserCapabilities({
 qa={frames:0,meshCount:scene.meshes.length,activeMeshes:0,renderState:'healthy',renderFaults:0,heroState:'loading',
  browserCapabilities,computePolicy:chooseComputeProfile(browserCapabilities),
  physics:{state:'loading',enabled:false,backend:'Havok Physics V2'}};
+const physicsQaMode=new URLSearchParams(location.search).get('qa')==='physics';
+if(physicsQaMode){
+ qa.runPhysicsAcceptance=async()=>{
+  if(!physicsRuntime?.enabled)return Object.freeze({state:'fallback',reason:physicsRuntime?.snapshot?.().reason||'Havok is not initialized'});
+  const x=-480,z=-480,y=0,ids=[
+   'qa-acceptance-floor','qa-acceptance-ramp','qa-acceptance-step','qa-acceptance-wall'
+  ];
+  let slopeController=null,stepController=null,wallController=null,controlController=null;
+  const finitePosition=p=>p&&[p.x,p.y,p.z].every(Number.isFinite);
+  const afterFrame=()=>new Promise(resolve=>scene.onAfterRenderObservable.addOnce(()=>resolve()));
+  // Remove production terrain/building contacts for an isolated flat collision pad, then restore them.
+  physicsRuntime.registerWorld({terrainMesh:null,buildings:[],heightAtLocal:()=>0});
+  try{
+   const floor=physicsRuntime.addStaticBox(ids[0],{x,y:y-.1,z,width:40,height:.2,depth:40});
+   const angle=20*Math.PI/180;
+   const ramp=physicsRuntime.addStaticBox(ids[1],{
+    x,y:y+4*Math.sin(angle)+.125*Math.cos(angle),z:z-10,
+    width:8,height:.25,depth:4,roll:angle
+   });
+   const step=physicsRuntime.addStaticBox(ids[2],{
+    x:x-3.5,y:y+.14,z,width:.5,height:.28,depth:4
+   });
+   const wall=physicsRuntime.addStaticBox(ids[3],{
+    x:x+2.5,y:y+2.5,z:z+10,width:.2,height:5,depth:6
+   });
+   if(!floor||!ramp||!step||!wall)throw Error('QA collision geometry could not be created');
+   await afterFrame();await afterFrame();
+   slopeController=physicsRuntime.createCharacterController({
+    x:x-3,y:y+Math.sin(angle)+.25*Math.cos(angle)+1.5,z:z-10
+   },{capsuleHeight:3,capsuleRadius:.8});
+   await afterFrame();
+   const slopeStart=slopeController?.getPosition();
+   slopeController?.moveBy({x:6,y:6*Math.sin(angle),z:0});
+   await afterFrame();
+   const slopeEnd=slopeController?.getPosition();
+   const slopePassed=finitePosition(slopeStart)&&finitePosition(slopeEnd)&&
+    slopeEnd.x>slopeStart.x+5&&slopeEnd.y>slopeStart.y+1.7;
+   slopeController.dispose();slopeController=null;
+   stepController=physicsRuntime.createCharacterController({x:x-5,y:y+1.5,z},{capsuleHeight:3,capsuleRadius:.8});
+   await afterFrame();
+   stepController?.moveBy({x:3,y:0,z:0});
+   await afterFrame();
+   const stepEnd=stepController?.getPosition();
+   const stepPassed=finitePosition(stepEnd)&&stepEnd.x>x-2.5;
+   stepController.dispose();stepController=null;
+   wallController=physicsRuntime.createCharacterController({x,y:y+1.5,z:z+10},{capsuleHeight:3,capsuleRadius:.8});
+   await afterFrame();
+   const wallStart=wallController?.getPosition();
+   wallController?.moveBy({x:4,y:0,z:0});
+   await afterFrame();
+   const wallEnd=wallController?.getPosition();
+   const wallBlocked=finitePosition(wallStart)&&finitePosition(wallEnd)&&
+    Math.abs(wallEnd.x-wallStart.x)<.15;
+   wallController?.moveBy({x:0,y:0,z:2});
+   await afterFrame();
+   const slideEnd=wallController?.getPosition();
+   const wallSlide=finitePosition(slideEnd)&&slideEnd.z>z+11.5&&Math.abs(slideEnd.x-wallEnd.x)<.2;
+   const recoveryStart=slideEnd;
+   wallController?.moveBy({x:-1.5,y:0,z:0});
+   await afterFrame();
+   const recoveryEnd=wallController?.getPosition();
+   const recovery=finitePosition(recoveryStart)&&finitePosition(recoveryEnd)&&
+    recoveryEnd.x<recoveryStart.x-.75;
+   physicsRuntime.removeBody(ids[3]);
+   controlController=physicsRuntime.createCharacterController({x,y:y+1.5,z:z+10},{capsuleHeight:3,capsuleRadius:.8});
+   await afterFrame();
+   const controlStart=controlController?.getPosition();
+   controlController?.moveBy({x:4,y:0,z:0});
+   await afterFrame();
+   const controlEnd=controlController?.getPosition();
+   const clearLane=finitePosition(controlStart)&&finitePosition(controlEnd)&&controlEnd.x>controlStart.x+3.5;
+   return Object.freeze({
+    state:'completed',backend:physicsRuntime.snapshot().backend,
+    slope:{passed:slopePassed,start:slopeStart,end:slopeEnd,maxSlopeDegrees:38},
+    curbStep:{passed:stepPassed,heightMeters:.28,stepAssistMeters:.32,position:stepEnd},
+    tallWall:{passed:wallBlocked,start:wallStart,position:wallEnd},
+    wallSlide:{passed:wallSlide,position:slideEnd},
+    collisionRecovery:{passed:recovery,start:recoveryStart,end:recoveryEnd},
+    clearLane:{passed:clearLane,start:controlStart,end:controlEnd},
+    allPassed:slopePassed&&stepPassed&&wallBlocked&&wallSlide&&recovery&&clearLane
+   });
+  }catch(error){
+   return Object.freeze({state:'error',reason:String(error?.message||error)});
+  }finally{
+   slopeController?.dispose();stepController?.dispose();wallController?.dispose();controlController?.dispose();
+   for(const id of ids)physicsRuntime.removeBody(id);
+   physicsRuntime.registerWorld({
+    terrainMesh:geography?.terrain?.mesh||null,
+    buildings:geographyInfo?.externalTownAssets?.assets||[],
+    heightAtLocal:(px,pz)=>geography?.terrain?.heightAtLocal(px,pz)??0
+   });
+  }
+ };
+}
 function attachPhysicsRuntime(){
  if(!physicsRuntime?.enabled)return;
  if(geographyInfo&&!worldPhysicsRegistered){
@@ -155,6 +253,10 @@ adventure=installPlayable({
  getTerrainHeight:(x,z)=>geography?.terrain?.heightAtLocal(x,z),
  getInteriorManager:()=>geography?.interiorManager
 });
+qa.lighting=cinematicLighting.snapshot;
+const lightingObserver=scene.onBeforeRenderObservable.add(()=>{
+ qa.lighting=cinematicLighting.update(qa.hour??16);
+});
 sharedActivities=installSharedActivities({scene,adventure,qa});
 attachPhysicsRuntime();
 // Checkpoint reconciliation: existing discovered waypoints earn canonical legacy
@@ -195,4 +297,4 @@ const renderSupervisor=createFrameSupervisor({
 });
 engine.runRenderLoop(()=>renderSupervisor.tick());
 window.addEventListener('resize',()=>engine.resize());
-window.addEventListener('pagehide',()=>{panelToggle?.removeEventListener('click',togglePanel);heroAbort.abort();physicsAbort.abort();physicsRuntime?.dispose();media?.dispose();sharedActivities?.dispose();geography.dispose();engine.stopRenderLoop();scene.dispose();engine.dispose();},{once:true});
+window.addEventListener('pagehide',()=>{panelToggle?.removeEventListener('click',togglePanel);heroAbort.abort();physicsAbort.abort();physicsRuntime?.dispose();media?.dispose();sharedActivities?.dispose();scene.onBeforeRenderObservable.remove(lightingObserver);geography.dispose();engine.stopRenderLoop();scene.dispose();engine.dispose();},{once:true});
