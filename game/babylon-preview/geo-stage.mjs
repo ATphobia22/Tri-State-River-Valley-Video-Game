@@ -11,6 +11,7 @@ import {buildingMasses} from './building-masses.mjs';
 import {aerialPlane,geographicLines} from './geo-scene.mjs';
 import {buildRoadSurfaceGeometry,ROAD_ART_PROVENANCE} from './road-surfaces.mjs';
 import {buildStreetFurnitureGeometry,STREET_FURNITURE_PROVENANCE} from './street-furniture.mjs';
+import {buildMobilityFurnitureGeometry,MOBILITY_FURNITURE_PROVENANCE} from './mobility-furniture.mjs';
 import {mountStreetSignText} from './street-sign-text.mjs';
 import {mountTrafficSignals} from './traffic-signals.mjs';
 import {buildRoadDetailsGeometry,ROAD_DETAILS_PROVENANCE} from './road-details.mjs';
@@ -180,6 +181,12 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
  const streetSignMaterial=new PBRMaterial('mount-vernon-street-sign-green-enamel',scene);
  streetSignMaterial.albedoColor=new Color3(.025,.22,.105);
  streetSignMaterial.metallic=.08;streetSignMaterial.roughness=.5;streetSignMaterial.backFaceCulling=false;
+ const parkingMeterMaterial=new PBRMaterial('mount-vernon-parking-meter-painted-metal',scene);
+ parkingMeterMaterial.albedoColor=new Color3(.16,.19,.21);parkingMeterMaterial.metallic=.68;
+ parkingMeterMaterial.roughness=.48;parkingMeterMaterial.backFaceCulling=false;
+ const busStopMaterial=new PBRMaterial('mount-vernon-bus-shelter-metal-and-glass-frame',scene);
+ busStopMaterial.albedoColor=new Color3(.17,.23,.27);busStopMaterial.metallic=.52;
+ busStopMaterial.roughness=.42;busStopMaterial.backFaceCulling=false;
  const glass=new PBRMaterial('downtown-window-glass',scene);
  glass.albedoColor=new Color3(.12,.24,.32);glass.emissiveColor=new Color3(.018,.04,.055);
  glass.roughness=.24;glass.metallic=.08;glass.backFaceCulling=false;
@@ -356,8 +363,20 @@ function mountSurfaceBatches(prefix,batch,assignedMaterial,detailTier){
   mountFurnitureBatch('Mount-Vernon-3D-street-sign-frames',streetFurniture.batches.signFrames,roadMarkingMaterial,'3D-reflective-street-sign-frames');
   streetSignTextStage=mountStreetSignText(scene,streetFurniture.placements.streetSigns,terrain?.heightAtLocal??(()=>0),{maxSigns:24});
   streetMeshes.push(...streetSignTextStage.meshes);
+  const mobilityFurniture=buildMobilityFurnitureGeometry(streetFurniture.placements.streetSigns,
+   terrain?.heightAtLocal??(()=>0),{maxParkingMeters:48,maxBusStops:12,maxGeneratedVertices:12000});
+  mountFurnitureBatch('Mount-Vernon-3D-parking-meters',mobilityFurniture.batches.parkingMeters,parkingMeterMaterial,'3D-parking-meters');
+  mountFurnitureBatch('Mount-Vernon-3D-bus-shelters',mobilityFurniture.batches.busStops,busStopMaterial,'3D-accessible-bus-shelters');
   streetFurnitureMetadata=Object.freeze({
    ...streetFurniture.metadata,
+   parkingMeterCount:mobilityFurniture.metadata.parkingMeterCount,
+   busStopCount:mobilityFurniture.metadata.busStopCount,
+   busStopBenchCount:mobilityFurniture.metadata.busStopBenchCount,
+   busStopClearApproachWidthMeters:mobilityFurniture.metadata.clearApproachWidthMeters,
+   mobilityFurniture:mobilityFurniture.metadata,
+   parkingMeterMaterial:'project-original painted steel',
+   busStopMaterial:'project-original painted steel and glazing',
+   mobilityProvenance:MOBILITY_FURNITURE_PROVENANCE,
    streetlightMaterial:'project-original painted steel',
    lampLensMaterial:'project-original warm emissive glass',
    hydrantMaterial:'project-original red enamel',
@@ -496,7 +515,8 @@ function mountSurfaceBatches(prefix,batch,assignedMaterial,detailTier){
    facadeTextures.forEach(texture=>texture.dispose());
    for(const roof of Object.values(roofMaterials))roof.dispose();
    roadSurfaceMaterial.dispose();sidewalkMaterial.dispose();curbMaterial.dispose();roadMarkingMaterial.dispose();
-   streetlightMaterial.dispose();lampLensMaterial.dispose();hydrantMaterial.dispose();streetSignMaterial.dispose();tactileMaterial.dispose();
+   streetlightMaterial.dispose();lampLensMaterial.dispose();hydrantMaterial.dispose();streetSignMaterial.dispose();
+   parkingMeterMaterial.dispose();busStopMaterial.dispose();tactileMaterial.dispose();
    roadTextures.forEach(texture=>texture.dispose());
    roofDetailMaterial.dispose();
    glass.dispose();trim.dispose();doors.dispose();

@@ -98,6 +98,10 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert furniture.get("streetlightCount", 0) > 0, furniture
                 assert furniture.get("hydrantCount", 0) > 0, furniture
                 assert furniture.get("streetSignCount", 0) > 0, furniture
+                assert furniture.get("parkingMeterCount", 0) > 0, furniture
+                assert furniture.get("busStopCount", 0) > 0, furniture
+                assert furniture.get("busStopBenchCount") == furniture.get("busStopCount"), furniture
+                assert furniture.get("busStopClearApproachWidthMeters") == 1.5, furniture
                 assert furniture.get("meshBatchCount", 0) >= 4, furniture
                 assert furniture.get("generatedVertices", 24001) <= furniture.get("maxGeneratedVertices", 24000), furniture
                 assert furniture.get("dimensionsAreArtistic") is True and furniture.get("surveyAuthority") is False, furniture
