@@ -86,7 +86,9 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert external.get("state") == "loaded" and external.get("count", 0) > 0, external
                 assert external.get("materialsAvailable") == 4, external
                 town_interiors = geo.get("townInteriors") or {}
-                assert town_interiors.get("state") == "loaded", town_interiors
+                if town_interiors.get("state") != "loaded":
+                    print("Town interior diagnostics:", external.get("assets", []), external.get("errors", []))
+                assert town_interiors.get("state") == "loaded", {"townInteriors": town_interiors, "externalAssets": external.get("assets", []), "errors": external.get("errors", [])}
                 assert town_interiors.get("roomCount", 0) >= 3, town_interiors
                 assert town_interiors.get("enterableCount") == town_interiors.get("roomCount"), town_interiors
                 assert len(town_interiors.get("rooms", [])) == town_interiors.get("roomCount"), town_interiors
