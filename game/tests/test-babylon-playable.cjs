@@ -56,6 +56,7 @@ test('main Babylon entrypoint wires real game loop and controls',()=>{
  assert.match(html,/id="adventure-status"/);assert.match(html,/data-move="forward"/);
  const playable=fs.readFileSync(path.join(root,'babylon-preview/playable.mjs'),'utf8');
  assert.match(main,/installPlayable/);assert.match(playable,/qa\.playable/);
+ assert.match(playable,/transition\.action==='enter'\?game\.setInteriorPosition:game\.setPosition/);
 });
 
 const memory=()=>{let value=null;return {getItem:()=>value,setItem:(_key,next)=>{value=next;}};};
