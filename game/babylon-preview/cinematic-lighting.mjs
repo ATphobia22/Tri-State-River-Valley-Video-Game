@@ -1,11 +1,11 @@
 import {Color3,Color4,ImageProcessingConfiguration,Scene,Vector3} from '@babylonjs/core';
 
 const QUALITY=Object.freeze({
- low:Object.freeze({exposure:1.02,contrast:1.04,fogDensity:.00013,vignetteEnabled:false,vignetteWeight:0}),
- medium:Object.freeze({exposure:1.05,contrast:1.08,fogDensity:.00018,vignetteEnabled:false,vignetteWeight:0}),
- high:Object.freeze({exposure:1.08,contrast:1.10,fogDensity:.00021,vignetteEnabled:true,vignetteWeight:.24}),
- ultra:Object.freeze({exposure:1.10,contrast:1.12,fogDensity:.00024,vignetteEnabled:true,vignetteWeight:.30}),
- cinematic:Object.freeze({exposure:1.12,contrast:1.14,fogDensity:.00026,vignetteEnabled:true,vignetteWeight:.36})
+ low:Object.freeze({exposure:1.02,contrast:1.04,fogDensity:.00013,fogEnabled:false,vignetteEnabled:false,vignetteWeight:0}),
+ medium:Object.freeze({exposure:1.05,contrast:1.08,fogDensity:.00018,fogEnabled:false,vignetteEnabled:false,vignetteWeight:0}),
+ high:Object.freeze({exposure:1.08,contrast:1.10,fogDensity:.00021,fogEnabled:true,vignetteEnabled:true,vignetteWeight:.24}),
+ ultra:Object.freeze({exposure:1.10,contrast:1.12,fogDensity:.00024,fogEnabled:true,vignetteEnabled:true,vignetteWeight:.30}),
+ cinematic:Object.freeze({exposure:1.12,contrast:1.14,fogDensity:.00026,fogEnabled:true,vignetteEnabled:true,vignetteWeight:.36})
 });
 const NIGHT_SKY=new Color3(.018,.035,.075);
 const DAY_SKY=new Color3(.34,.57,.75);
@@ -91,7 +91,7 @@ export function createCinematicLighting(scene,{sun,ambient}={}){
    hour:h,mode:daylight<.08?'night':twilight>.35?'twilight':'day',
    daylight:Number(daylight.toFixed(4)),sunIntensity:Number(sun.intensity.toFixed(3)),
    ambientIntensity:Number(ambient.intensity.toFixed(3)),quality:qualityName,
-   toneMapping:'ACES',fog:'exponential-squared'
+   toneMapping:'ACES',fog:profile.fogEnabled?'exponential-squared':'disabled'
   });
   return lastState;
  }
@@ -100,7 +100,7 @@ export function createCinematicLighting(scene,{sun,ambient}={}){
   if(disposed)return Object.freeze({name:qualityName,...profile});
   qualityName=Object.hasOwn(QUALITY,name)?name:'medium';
   profile=QUALITY[qualityName];
-  scene.fogMode=Scene.FOGMODE_EXP2;
+  scene.fogMode=profile.fogEnabled?Scene.FOGMODE_EXP2:Scene.FOGMODE_NONE;
   scene.fogStart=120;
   scene.fogEnd=1100;
   scene.fogDensity=profile.fogDensity;
