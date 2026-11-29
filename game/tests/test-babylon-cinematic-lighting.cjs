@@ -12,6 +12,8 @@ test('Babylon cinematic lighting grades PBR scenes and tracks day/night state',a
  sun.position.set(50,90,35);
  const ambient=new core.HemisphericLight('test-ambient',new core.Vector3(0,1,0),scene);
  const originalFog=scene.fogMode;
+ const originalSun={direction:sun.direction.clone(),position:sun.position.clone(),intensity:sun.intensity,diffuse:sun.diffuse.clone(),specular:sun.specular.clone()};
+ const originalAmbient={intensity:ambient.intensity,diffuse:ambient.diffuse.clone(),groundColor:ambient.groundColor.clone()};
  try{
   const {createCinematicLighting}=await load;
   const lighting=createCinematicLighting(scene,{sun,ambient});
@@ -37,6 +39,14 @@ test('Babylon cinematic lighting grades PBR scenes and tracks day/night state',a
   lighting.dispose();
   assert.equal(scene.fogMode,originalFog);
   assert.equal(scene.imageProcessingConfiguration.toneMappingEnabled,false);
+  assert.ok(sun.direction.equals(originalSun.direction));
+  assert.ok(sun.position.equals(originalSun.position));
+  assert.equal(sun.intensity,originalSun.intensity);
+  assert.ok(sun.diffuse.equals(originalSun.diffuse));
+  assert.ok(sun.specular.equals(originalSun.specular));
+  assert.equal(ambient.intensity,originalAmbient.intensity);
+  assert.ok(ambient.diffuse.equals(originalAmbient.diffuse));
+  assert.ok(ambient.groundColor.equals(originalAmbient.groundColor));
  }finally{
   scene.dispose();
   engine.dispose();
