@@ -1,4 +1,4 @@
-"""Real Chromium smoke tests for WebGPU-first default and explicit WebGL2 preview paths."""
+"""Real Chromium smoke tests for WebGL2 production default and optional WebGPU opt-in."""
 import functools
 import io
 import wave
@@ -465,14 +465,8 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     print(json.dumps({"viewport": name, "screenshot": "skipped", "reason": str(screenshot_error)}))
                 print(json.dumps({"viewport": name, "context": version, "status": "render-smoke-passed"}))
                 context.close()
-            # Validate the default production route on a runner with WebGPU deliberately
-            # disabled. This proves automatic WebGL2 fallback without asking SwiftShader
-            # to create a WebGPU device after the heavier desktop/mobile acceptance runs.
-            browser.close()
-            browser = playwright.chromium.launch(headless=True, args=[
-                "--enable-webgl", "--use-gl=angle", "--use-angle=swiftshader",
-                "--ignore-gpu-blocklist", "--disable-webgpu", "--disable-dev-shm-usage"
-            ])
+            # The production route must choose WebGL2 with no renderer query override.
+            # WebGPU is available only through the explicit ?renderer=webgpu opt-in.
             default_page = browser.new_page(viewport={"width": 1280, "height": 800})
             default_errors = []
             default_page.on("pageerror", lambda err: default_errors.append(str(err)))
@@ -484,7 +478,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 """() => {
                   const q = window.__RIVER_BABYLON_QA__;
                   return q?.frames >= 5 && q.activeMeshes > 0 && q.playable === true &&
-                         (q.rendererBackend === 'webgpu' || q.rendererBackend === 'webgl2');
+                         q.rendererBackend === 'webgl2';
                 }""",
                 timeout=45000
             )
@@ -502,11 +496,8 @@ with Server(("127.0.0.1", 0), Handler) as server:
                   : null
               };
             }""")
-            assert default_backend["backend"] in ("webgpu", "webgl2"), default_backend
-            if default_backend["backend"] == "webgpu":
-                assert default_backend["webgpuAvailable"] is True, default_backend
-            else:
-                assert default_backend["webgl2Available"] is True, default_backend
+            assert default_backend["backend"] == "webgl2", default_backend
+            assert default_backend["webgl2Available"] is True, default_backend
             assert not default_errors, default_errors
             try:
                 default_page.screenshot(
