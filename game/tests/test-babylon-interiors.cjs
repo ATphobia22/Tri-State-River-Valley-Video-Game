@@ -36,7 +36,9 @@ test('courthouse portal contract enters, prompts, exits and handles saved interi
 
 test('courthouse room walls are collision-safe while the room interior remains walkable',async()=>{
  const {createAdventure,INTERIOR_WALL_COLLIDERS}=await import(pathToFileURL(path.join(root,'babylon-preview','gameplay.mjs')));
- assert.equal(INTERIOR_WALL_COLLIDERS.length,4);
+ const {TOWN_INTERIOR_WALL_COLLIDERS}=await import(pathToFileURL(path.join(root,'babylon-preview','town-interior-contract.mjs')));
+ assert.equal(TOWN_INTERIOR_WALL_COLLIDERS.length,20);
+ assert.equal(INTERIOR_WALL_COLLIDERS.length,4+TOWN_INTERIOR_WALL_COLLIDERS.length);
  const game=createAdventure();
  assert.equal(game.setPosition(0,-40),true);
  let position=game.move(1,0,1,true).position;
