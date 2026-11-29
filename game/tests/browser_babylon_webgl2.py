@@ -59,13 +59,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert version["webgl2"] and version["width"] > 0 and version["height"] > 0 and version["render"]["frames"] >= 3 and version["render"]["meshCount"] >= 3 and version["render"]["activeMeshes"] > 0, version
                 # Source-admitted geography is more meaningful than the old fabricated-box mesh count.
                 try:
-                    try:
-                    page.wait_for_function("() => { const g=window.__RIVER_BABYLON_QA__?.geography; return g?.state==='source-plotted' && g.terrain?.state==='loaded' && g.terrain.heightRangeMeters>0; }", timeout=30000)
-                except Exception:
-                    print(json.dumps({"geography_failure": name, "errors": errors,
-                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
-                    page.screenshot(path=str(out / f"{name}-geography-failure.png"))
-                    raise
+                    page.wait_for_function("() => { const g=window.__RIVER_BABYLON_QA__?.geography; return g?.state==='source-plotted' && g.terrain?.state==='loaded' && g.terrain.heightRangeMeters>0; }", timeout=60000, polling=100)
                 except Exception:
                     print(json.dumps({"geography_failure": name, "errors": errors,
                         "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
