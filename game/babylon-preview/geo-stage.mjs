@@ -165,6 +165,20 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier){
   get courthouse(){return courthouse;},get terrain(){return terrain;},
   setTerrainResolution(value){const result=terrain?.setResolution(value)??0;regional.setLod(value);vegetation?.setDensity(densityForResolution(value));return result;},
   get vegetation(){return vegetation;},
+  setLayerVisible(layer,visible){
+   if(typeof visible!=='boolean')throw new TypeError('layer visibility must be boolean');
+   let targets=[];
+   if(layer==='terrain')targets=[terrain?.mesh,terrain?.overlayMesh].filter(Boolean);
+   else if(layer==='buildings')targets=meshes.filter(mesh=>/LOD4|downtown-artistic-building|downtown-window|downtown-lod4/.test(mesh.name||''));
+   else if(layer==='river')targets=regional.riverMeshList||[];
+   else if(layer==='vegetation')targets=vegetation?.meshes||[];
+   else if(layer==='courthouse')targets=courthouse?.meshes||[];
+   else if(layer==='street-context')targets=meshes.filter(mesh=>/centerline-context|footprint-and-block-outline|courthouse-source-footprint/.test(mesh.name||''));
+   else if(layer==='tiles')return Object.freeze({visible:false,count:0,reason:'No admitted 3D Tiles layer is mounted in this scene'});
+   else throw new Error('unknown world layer: '+layer);
+   for(const mesh of targets)mesh.setEnabled(visible);
+   return Object.freeze({visible,count:targets.length});
+  },
   dispose(){
    controller.abort();
    for(const mesh of meshes)mesh.dispose();
