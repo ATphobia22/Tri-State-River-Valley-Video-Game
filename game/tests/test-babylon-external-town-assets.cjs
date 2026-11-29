@@ -14,7 +14,7 @@ test('external Mount Vernon buildings use the local CC0 import manifest and veri
  assert.match(source,/LOD4-external-exterior/);
  assert.match(source,/resolveAllowedModelPath/);
  assert.match(source,/resolveManifestPath/);
- assert.match(pathPolicy,/assets\\/external\\/imported\\/grab3d\\//);
+ assert.ok(pathPolicy.includes('assets/external/imported/grab3d/'));
  assert.doesNotMatch(source,/https:\/\/grab3d\.com\/dl|https:\/\/ambientcg\.com\/get/);
 });
 test('Babylon geographic stage excludes substituted footprints and preserves fallback massing',()=>{
