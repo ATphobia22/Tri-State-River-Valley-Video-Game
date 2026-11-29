@@ -93,6 +93,7 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
  const vite=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/vite.config.mjs'),'utf8');
  const main=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/main.js'),'utf8');
  const playable=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/playable.mjs'),'utf8');
+ const browser=fs.readFileSync(path.resolve(__dirname,'browser_babylon_webgl2.py'),'utf8');
  assert.ok(source.includes("from '@babylonjs/havok'"));
  assert.ok(source.includes('new HavokPlugin(true, havok)'));
  assert.ok(source.includes('PhysicsShapeType.MESH'));
@@ -122,6 +123,10 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
  const attachController=main.indexOf('physicsRuntime.createCharacterController',attachStart);
  assert.ok(attachStart>=0&&attachRegister>attachStart&&attachController>attachRegister,
   'world colliders must be registered before the live Havok player capsule is created');
+ assert.ok(browser.indexOf("g?.state==='source-plotted'")<browser.indexOf('physics_acceptance = page.evaluate'),
+  'production terrain and building colliders must be restored before the isolated Havok probe');
+ assert.ok(browser.indexOf('player_capsule_preflight_failure')<browser.indexOf('physics_acceptance = page.evaluate'),
+  'desktop/mobile acceptance must attach the live player capsule before replacing world colliders');
  assert.ok(playable.includes('performance.now()-lastPositionSave>=1500'),
   'physics movement must persist position at a bounded cadence, not every render frame');
  assert.ok(playable.includes('const finalPosition=game.snapshot().position;')&&
