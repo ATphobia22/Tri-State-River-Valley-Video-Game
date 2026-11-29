@@ -20,6 +20,16 @@ import {mountTownInteriors} from './town-interiors.mjs';
 import {isGamePositionWalkable} from './gameplay.mjs';
 import leafon2025Url from '../reference/mount-vernon/leafon-2025-overlay.png?url';
 import leafon2025Receipt from '../reference/mount-vernon/leafon-2025-receipt.json';
+import {FACADE_PBR_PROFILES,FACADE_PBR_SOURCE,worldAlignedUvs} from './facade-materials.mjs';
+import bricksColorUrl from '../assets/external/imported/ambientcg/Bricks097/Bricks097_1K-JPG_Color.jpg?url';
+import bricksNormalUrl from '../assets/external/imported/ambientcg/Bricks097/Bricks097_1K-JPG_NormalGL.jpg?url';
+import bricksRoughnessUrl from '../assets/external/imported/ambientcg/Bricks097/Bricks097_1K-JPG_Roughness.jpg?url';
+import concreteColorUrl from '../assets/external/imported/ambientcg/Concrete049/Concrete049_1K-JPG_Color.jpg?url';
+import concreteNormalUrl from '../assets/external/imported/ambientcg/Concrete049/Concrete049_1K-JPG_NormalGL.jpg?url';
+import concreteRoughnessUrl from '../assets/external/imported/ambientcg/Concrete049/Concrete049_1K-JPG_Roughness.jpg?url';
+import woodColorUrl from '../assets/external/imported/ambientcg/Wood099/Wood099_1K-JPG_Color.jpg?url';
+import woodNormalUrl from '../assets/external/imported/ambientcg/Wood099/Wood099_1K-JPG_NormalGL.jpg?url';
+import woodRoughnessUrl from '../assets/external/imported/ambientcg/Wood099/Wood099_1K-JPG_Roughness.jpg?url';
 
 function appendChunked(chunks,sourcePositions,sourceIndices,vertexLimit=50000){
  if(!sourcePositions?.length||!sourceIndices?.length)return;
@@ -48,17 +58,64 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
  const layerVisibility=new Map(layerNames.map(layer=>[layer,true]));
  let terrain=null,terrainError=null,interiors=null,townInteriors=null;
  const facadePalette={
-  'red-brick':new Color3(.43,.17,.13),
-  'warm-brick':new Color3(.62,.32,.22),
-  'limestone':new Color3(.63,.59,.50),
-  'cream-stucco':new Color3(.76,.70,.59),
-  'painted-siding':new Color3(.39,.48,.52)
+  'red-brick':new Color3(1,.9,.88),
+  'warm-brick':new Color3(1,.96,.91),
+  'limestone':new Color3(1,1,1),
+  'cream-stucco':new Color3(1,.98,.91),
+  'painted-siding':new Color3(.82,.91,.85)
  };
  const facadeMaterials=Object.fromEntries(Object.entries(facadePalette).map(([style,color])=>{
   const facade=new PBRMaterial('downtown-facade-'+style,scene);
   facade.albedoColor=color;facade.roughness=.91;facade.metallic=.015;facade.backFaceCulling=false;
   return [style,facade];
  }));
+ const facadeTextures=[];
+ const facadeTextureUrls=Object.freeze({
+  Bricks097:{color:bricksColorUrl,normal:bricksNormalUrl,roughness:bricksRoughnessUrl},
+  Concrete049:{color:concreteColorUrl,normal:concreteNormalUrl,roughness:concreteRoughnessUrl},
+  Wood099:{color:woodColorUrl,normal:woodNormalUrl,roughness:woodRoughnessUrl}
+ });
+ const facadeTextureSets=new Map();
+ function makeFacadeTexture(url,name,gammaSpace){
+  const texture=new Texture(url,scene,false,false,Texture.TRILINEAR_SAMPLINGMODE);
+  texture.name=name;texture.gammaSpace=gammaSpace;
+  texture.wrapU=Texture.WRAP_ADDRESSMODE;texture.wrapV=Texture.WRAP_ADDRESSMODE;
+  facadeTextures.push(texture);return texture;
+ }
+ for(const [style,profile] of Object.entries(FACADE_PBR_PROFILES)){
+  let maps=facadeTextureSets.get(profile.set);
+  if(!maps){
+   const urls=facadeTextureUrls[profile.set];
+   if(!urls)throw new Error('No bundled CC0 PBR texture set for '+profile.set);
+   maps=Object.freeze({
+    color:makeFacadeTexture(urls.color,profile.set+'-albedo',true),
+    normal:makeFacadeTexture(urls.normal,profile.set+'-normal-gl',false),
+    roughness:makeFacadeTexture(urls.roughness,profile.set+'-roughness',false)
+   });
+   facadeTextureSets.set(profile.set,maps);
+  }
+  const facade=facadeMaterials[style];
+  facade.albedoColor=new Color3(...profile.tint);
+  facade.albedoTexture=maps.color;
+  facade.bumpTexture=maps.normal;
+  facade.metallicTexture=maps.roughness;
+  facade.useRoughnessFromMetallicTextureGreen=true;
+  facade.useMetallnessFromMetallicTextureBlue=false;
+  facade.roughness=.91;facade.metallic=.015;
+  facade.metadata=Object.freeze({gameArt:true,publisher:FACADE_PBR_SOURCE.publisher,
+   materialSet:profile.set,license:FACADE_PBR_SOURCE.license,
+   tileMeters:profile.tileMeters,maps:FACADE_PBR_SOURCE.maps});
+ }
+ const facadeMaterialsMetadata=Object.freeze({
+  state:'configured',publisher:FACADE_PBR_SOURCE.publisher,license:FACADE_PBR_SOURCE.license,
+  uvProjection:'world-aligned-surface',
+  materialCount:Object.keys(facadeMaterials).length,textureSetCount:facadeTextureSets.size,
+  textureCount:facadeTextures.length,maps:FACADE_PBR_SOURCE.maps,
+  materialSets:FACADE_PBR_SOURCE.materialSets,
+  styles:Object.freeze(Object.fromEntries(Object.entries(FACADE_PBR_PROFILES).map(([style,profile])=>
+   [style,Object.freeze({materialSet:profile.set,tileMeters:profile.tileMeters})]))),
+  get readyTextureCount(){return facadeTextures.filter(texture=>texture.isReady()).length;}
+ });
  const glass=new PBRMaterial('downtown-window-glass',scene);
  glass.albedoColor=new Color3(.12,.24,.32);glass.emissiveColor=new Color3(.018,.04,.055);
  glass.roughness=.24;glass.metallic=.08;glass.backFaceCulling=false;
@@ -143,13 +200,16 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
   for(const [layer,visible] of layerVisibility)setLayerVisible(layer,visible);
  }
 
-function mountChunks(prefix,chunks,assignedMaterial,detailTier){
+function mountChunks(prefix,chunks,assignedMaterial,detailTier,uvOptions=null){
   for(let i=0;i<chunks.length;i++){
    const chunk=chunks[i],mesh=new Mesh(prefix+'-'+i,scene),data=new VertexData();
    data.positions=drapePositions(chunk.positions);data.indices=chunk.indices;data.normals=[];
-   VertexData.ComputeNormals(data.positions,data.indices,data.normals);data.applyToMesh(mesh);
+   VertexData.ComputeNormals(data.positions,data.indices,data.normals);
+   if(uvOptions)data.uvs=worldAlignedUvs(data.positions,data.normals,uvOptions);
+   data.applyToMesh(mesh);
    mesh.material=assignedMaterial;mesh.metadata={gameArt:true,detailTier,buildingCount:chunk.items,
-    vertexCount:chunk.positions.length/3,provenance:'artistic-estimated-height-and-generated-LOD4-detail'};
+    vertexCount:chunk.positions.length/3,uvProjection:uvOptions?'world-aligned-surface':'none',
+    provenance:'artistic-estimated-height-and-generated-LOD4-detail'};
    meshes.push(mesh);buildingMeshes.push(mesh);applyLayerVisibility();
   }
  }
@@ -221,8 +281,12 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier){
    for(const [feature,count] of Object.entries(mass.roof.features||{}))
     roofFeatureTypes[feature]=(roofFeatureTypes[feature]||0)+count;
   }
-  for(const [style,chunks] of facadeChunks)
-   mountChunks('downtown-artistic-building-'+style,chunks,facadeMaterials[style]||facadeMaterials['warm-brick'],'LOD4-exterior');
+  for(const [style,chunks] of facadeChunks){
+   const profile=FACADE_PBR_PROFILES[style];
+   mountChunks('downtown-artistic-building-'+style,chunks,
+    facadeMaterials[style]||facadeMaterials['warm-brick'],'LOD4-exterior',
+    profile?{tileMeters:profile.tileMeters}:null);
+  }
   mountChunks('downtown-window-detail-batch',windowChunks,glass,'LOD4-glazing');
   mountChunks('downtown-lod4-facade-trim',detailChunks,trim,'LOD4-cornices-pilasters-frames');
   mountChunks('downtown-lod4-entry-doors',doorChunks,doors,'LOD4-entry-doors');
@@ -242,6 +306,7 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier){
   }):Object.freeze({state:'fallback-extrusion',error:courthouseError||'asset-unavailable'});
   return Object.freeze({state:'source-plotted',roadSegments:roadLines.length,buildingOutlines:buildingLines.length,
    artisticBuildings:masses.length,estimatedFacadeWindows:windowCount,facadeDetailBoxes:detailBoxCount,
+   facadeMaterials:facadeMaterialsMetadata,
    entryDoors:entryDoorCount,facadeDrawBatches:[...facadeChunks.values()].reduce((sum,chunks)=>sum+chunks.length,0),
    roofAssemblies:roofAssemblyCount,roofFeatures:roofFeatureCount,roofStyles:Object.freeze({...roofStyleCounts}),
    roofFeatureTypes:Object.freeze({...roofFeatureTypes}),
@@ -275,6 +340,7 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier){
    for(const mesh of meshes)mesh.dispose();
    terrain?.dispose();regional.dispose();vegetation?.dispose();interiors?.dispose();townInteriors?.dispose();courthouseGrounds?.dispose();courthouse?.dispose();material.dispose();aerialTexture.dispose();
    for(const facade of Object.values(facadeMaterials))facade.dispose();
+   facadeTextures.forEach(texture=>texture.dispose());
    for(const roof of Object.values(roofMaterials))roof.dispose();
    roofDetailMaterial.dispose();
    glass.dispose();trim.dispose();doors.dispose();

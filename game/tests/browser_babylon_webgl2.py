@@ -65,8 +65,26 @@ with Server(("127.0.0.1", 0), Handler) as server:
                         "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
                     page.screenshot(path=str(out / f"{name}-geography-failure.png"))
                     raise
+                try:
+                    page.wait_for_function("""() => {
+                      const p=window.__RIVER_BABYLON_QA__?.geography?.facadeMaterials;
+                      return p?.state==='configured' && p.textureCount===9 &&
+                             p.materialCount===5 && p.readyTextureCount===9;
+                    }""", timeout=30000, polling=100)
+                except Exception:
+                    print(json.dumps({"facade_pbr_failure": name, "errors": errors,
+                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
+                    page.screenshot(path=str(out / f"{name}-facade-pbr-failure.png"))
+                    raise
                 geo = page.evaluate("window.__RIVER_BABYLON_QA__.geography")
                 assert geo["sourceImageryYear"] == 2023, geo
+                facade_pbr = geo.get("facadeMaterials") or {}
+                assert facade_pbr.get("state") == "configured", facade_pbr
+                assert facade_pbr.get("publisher") == "ambientCG" and facade_pbr.get("license") == "CC0-1.0", facade_pbr
+                assert facade_pbr.get("materialCount") == 5 and facade_pbr.get("textureSetCount") == 3, facade_pbr
+                assert facade_pbr.get("textureCount") == facade_pbr.get("readyTextureCount") == 9, facade_pbr
+                assert facade_pbr.get("uvProjection") == "world-aligned-surface", facade_pbr
+                assert facade_pbr.get("materialSets") == ["Bricks097", "Concrete049", "Wood099"], facade_pbr
                 interiors = geo.get("interiors") or {}
                 assert interiors.get("state") == "loaded" and interiors.get("enterable") is True, interiors
                 assert interiors.get("roomCount") == 1 and interiors.get("meshCount", 0) >= 75, interiors
