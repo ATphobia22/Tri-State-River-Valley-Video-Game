@@ -58,6 +58,8 @@ test('road surfaces sample the relative terrain at every band height',async()=>{
  assert.ok(Math.abs(result.sidewalk.chunks[0].positions[1]-3.155)<1e-6);
  assert.ok(Math.abs(result.curb.chunks[0].positions[1]-3.205)<1e-6);
  assert.equal(result.metadata.terrainDraped,true);
+ const flatFallback=buildRoadSurfaceGeometry(collection({st_postyp:'Street'}),origin,()=>0,{terrainDraped:false});
+ assert.equal(flatFallback.metadata.terrainDraped,false);
 });
 
 test('numbered state routes receive bounded dashed lane markings',async()=>{
