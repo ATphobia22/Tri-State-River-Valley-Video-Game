@@ -206,7 +206,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 }""", timeout=30000)
                 hero = page.evaluate("window.__RIVER_BABYLON_QA__")
                 assert hero["heroState"] == "rigged", hero
-                assert hero["waypointMarkerType"] == "ground-ring" and hero["waypointMarkerCount"] == 3, hero
+                assert hero["waypointMarkerType"] == "ground-ring" and hero["waypointMarkerCount"] == 6, hero
                 assert hero["terrainGroundFollow"] is True and hero["terrainGroundSampled"] is True and hero["playerGroundSampled"] is True, hero
                 assert abs(hero["playerPosition3D"]["y"] - hero["playerGroundY"]) < 1e-5, hero
                 assert abs(hero["heroGroundY"] - hero["playerGroundY"]) < 1e-3, hero
@@ -251,7 +251,11 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert activity_physics["bobber"]["position"]["y"] < 0.46, activity_physics
                 activities = page.evaluate("window.__RIVER_BABYLON_QA__.activities")
                 assert activities["wildlifeSpecies"] == 3 and activities["recipes"] == 6, activities
-                for control in ["fishing-cast", "fishing-reel", "farm-action", "cook-action", "hunting-track"]:
+                assert activities["questTotal"] == 6 and activities["saveSlot"] == 0, activities
+                assert activities["season"] == "summer" and activities["weather"] == "clear", activities
+                for control in ["save-slot", "world-season", "world-weather", "world-time", "county-region",
+                                "region-travel", "homestead-build", "pet-toggle",
+                                "fishing-cast", "fishing-reel", "farm-action", "cook-action", "hunting-track"]:
                     assert page.locator("#" + control).count() == 1, control
                 assert not errors, errors
                 panel = page.locator("#control-panel")
