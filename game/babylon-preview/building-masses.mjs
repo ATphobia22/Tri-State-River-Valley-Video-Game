@@ -127,6 +127,7 @@ function createRoofAssembly(points,height,area,properties){
  const axisSpan=Math.max(.2,maxAxis-minAxis),aspect=axisSpan/span,seed=roofSeed(points,area);
  const style=selectRoofStyle(properties,aspect,area,seed);
  const material=selectRoofMaterial(properties,style,seed);
+ const centerAxis=(minAxis+maxAxis)/2;
  const baseY=height+.14;
  const rise=style==='flat'||style==='parapet'?0:Math.min(3.6,Math.max(.65,halfSpan*(style==='shed'?.2:.28)));
  const roof={positions:[],indices:[],style,material,rise,details:{positions:[],indices:[],boxCount:0}};
@@ -157,11 +158,11 @@ function createRoofAssembly(points,height,area,properties){
   }
   if(area>120){
    for(const side of [-1,1]){
-    const equipment=point(center[0]+axis[0]*side*1.2,midNormal+normal[0]*0,baseY+.22);
+    const equipment=point(centerAxis+side*1.2,midNormal+side*halfSpan*.24,baseY+.22);
     pushFacadeBox(roof.details,{x:equipment[0],z:equipment[2],tx:axis[0],tz:axis[1],
      nx:normal[0],nz:normal[1],y:baseY+.22,halfWidth:.58,halfHeight:.31,halfDepth:.42,offset:0});
     features.vents++;
-    const skylight=point(center[0]-axis[0]*side*1.5,midNormal,baseY+.12);
+    const skylight=point(centerAxis-side*1.5,midNormal-side*halfSpan*.24,baseY+.12);
     pushFacadeBox(roof.details,{x:skylight[0],z:skylight[2],tx:axis[0],tz:axis[1],
      nx:normal[0],nz:normal[1],y:baseY+.12,halfWidth:.68,halfHeight:.055,halfDepth:.48,offset:0});
     features.skylights++;
