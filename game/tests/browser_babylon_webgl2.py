@@ -26,7 +26,7 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
 with Server(("127.0.0.1", 0), Handler) as server:
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
-    url = f"http://127.0.0.1:{server.server_port}/babylon-preview.html"
+    url = f"http://127.0.0.1:{server.server_port}/babylon-preview.html?qa=physics"
     out = Path(os.environ.get("BABYLON_QA_DIR", tempfile.gettempdir())) / "river-babylon-webgl2"
     out.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as playwright:
@@ -49,6 +49,20 @@ with Server(("127.0.0.1", 0), Handler) as server:
                         "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
                     page.screenshot(path=str(out / f"{name}-startup-failure.png"))
                     raise
+                page.wait_for_function(
+                    "window.__RIVER_BABYLON_QA__?.physics?.enabled === true && typeof window.__RIVER_BABYLON_QA__?.runPhysicsAcceptance === 'function'",
+                    timeout=30000, polling=100
+                )
+                physics_acceptance = page.evaluate("window.__RIVER_BABYLON_QA__.runPhysicsAcceptance()")
+                assert physics_acceptance.get("state") == "completed", physics_acceptance
+                assert physics_acceptance.get("backend") == "Havok Physics V2", physics_acceptance
+                assert physics_acceptance.get("slope", {}).get("passed") is True, physics_acceptance
+                assert physics_acceptance.get("curbStep", {}).get("passed") is True, physics_acceptance
+                assert physics_acceptance.get("tallWall", {}).get("passed") is True, physics_acceptance
+                assert physics_acceptance.get("wallSlide", {}).get("passed") is True, physics_acceptance
+                assert physics_acceptance.get("collisionRecovery", {}).get("passed") is True, physics_acceptance
+                assert physics_acceptance.get("allPassed") is True, physics_acceptance
+                print(json.dumps({"viewport": name, "physics_acceptance": physics_acceptance}, default=str))
                 version = page.evaluate("""() => {
                   const canvas = document.getElementById('babylon-world');
                   const gl = canvas.getContext('webgl2');
