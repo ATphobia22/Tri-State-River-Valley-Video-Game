@@ -14,6 +14,7 @@ import {mountTerrainStage} from './terrain-stage.mjs';
 import {mountRegionalWorld} from './regional-world.mjs';
 import {mountVegetationStage} from './vegetation-stage.mjs';
 import {mountExternalTownAssets} from './external-town-assets.mjs';
+import {mountCourthouseInterior} from './courthouse-interior.mjs';
 import leafon2025Url from '../reference/mount-vernon/leafon-2025-overlay.png?url';
 import leafon2025Receipt from '../reference/mount-vernon/leafon-2025-receipt.json';
 
@@ -40,9 +41,9 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
  material.albedoTexture=aerialTexture;material.unlit=true;material.backFaceCulling=false;ground.material=material;
  ground.position.y=-40;
  const meshes=[ground],streetMeshes=[],buildingMeshes=[];
- const layerNames=['terrain','buildings','river','vegetation','courthouse','street-context','tiles'];
+ const layerNames=['terrain','buildings','river','vegetation','courthouse','street-context','tiles','interiors'];
  const layerVisibility=new Map(layerNames.map(layer=>[layer,true]));
- let terrain=null,terrainError=null;
+ let terrain=null,terrainError=null,interiors=null;
  const facadePalette={
   'red-brick':new Color3(.43,.17,.13),
   'warm-brick':new Color3(.62,.32,.22),
@@ -117,6 +118,7 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
   if(layer==='courthouse')for(const mesh of courthouse?.meshes||[])selected.add(mesh);
   if(layer==='street-context')for(const mesh of streetMeshes)selected.add(mesh);
   if(layer==='tiles')for(const mesh of regional.tileMeshes||[])selected.add(mesh);
+  if(layer==='interiors')for(const mesh of interiors?.meshes||[])selected.add(mesh);
   return [...selected];
  }
  function setLayerVisible(layer,visible){
@@ -169,6 +171,8 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier){
    });
    applyLayerVisibility();
   }
+  interiors=mountCourthouseInterior(scene,{heightAtLocal:terrain?.heightAtLocal??(()=>0)});
+  applyLayerVisibility();
   externalStage=mountExternalTownAssets(scene,{
    features:buildings.features,origin,terrainHeightAtLocal:terrain?.heightAtLocal??(()=>0),
    signal:controller.signal,excludeObjectIds:courthouse?[anchors.courthouse.footprintObjectID]:[]
@@ -226,6 +230,7 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier){
    sourceImageryYear:2023,newestImageryYear:terrain?.metadata?.newestImageryYear??2023,
    leafon2025Overlay:terrain?.metadata?.leafon2025Overlay??null,regionalWorld:regionalInfo,
    vegetation:vegetation?.metadata??Object.freeze({state:'unavailable',treeCount:0,surveyAuthority:false}),courthouse:landmarkState,
+   interiors:interiors?.metadata??Object.freeze({state:'unavailable',enterable:false,surveyAuthority:false}),
    externalTownAssets,
    horizontalCRS:'EPSG:4326',verticalDatumVerified:false,registered3DTiles:0,
    terrain:terrain?.metadata||Object.freeze({state:'unavailable',error:terrainError||'heightmap-unavailable',surveyAuthority:false,verticalDatumVerified:false}),
@@ -235,14 +240,14 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier){
   ready,
   get courthouse(){return courthouse;},get terrain(){return terrain;},
   setTerrainResolution(value){const result=terrain?.setResolution(value)??0;regional.setLod(value);vegetation?.setDensity(densityForResolution(value));return result;},
-  get vegetation(){return vegetation;},
+  get vegetation(){return vegetation;},get interiors(){return interiors;},
   setLayerVisible,
   get layerVisibility(){return Object.fromEntries(layerVisibility);},
   dispose(){
    controller.abort();
    externalStage?.dispose();
    for(const mesh of meshes)mesh.dispose();
-   terrain?.dispose();regional.dispose();vegetation?.dispose();courthouse?.dispose();material.dispose();aerialTexture.dispose();
+   terrain?.dispose();regional.dispose();vegetation?.dispose();interiors?.dispose();courthouse?.dispose();material.dispose();aerialTexture.dispose();
    for(const facade of Object.values(facadeMaterials))facade.dispose();
    for(const roof of Object.values(roofMaterials))roof.dispose();
    roofDetailMaterial.dispose();
