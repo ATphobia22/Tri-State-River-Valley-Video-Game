@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
 
-URL = "https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/babylon/babylon-preview.html"
+URL = "https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/babylon/babylon-preview.html?renderer=webgl2"
 
 
 def validate_url(value):
