@@ -183,7 +183,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
   const moved=physicsCharacterController.getPosition();
   if(!moved){physicsCharacterController.dispose();physicsCharacterController=null;return false;}
   qa.characterController={state:'enabled',backend:'Babylon Physics V2 / Havok',
-   movement:'swept-capsule',capsuleHeight:3,capsuleRadius:.8};
+   movement:'swept-capsule',capsuleHeight:3,capsuleRadius:.8,maxSlopeDegrees:38,stepHeightMeters:.32};
   return true;
  }
  function attachHeroVisual(controller){
