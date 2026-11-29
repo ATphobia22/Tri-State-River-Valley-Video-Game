@@ -85,6 +85,14 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert facade_pbr.get("textureCount") == facade_pbr.get("readyTextureCount") == 9, facade_pbr
                 assert facade_pbr.get("uvProjection") == "world-aligned-surface", facade_pbr
                 assert facade_pbr.get("materialSets") == ["Bricks097", "Concrete049", "Wood099"], facade_pbr
+                roads = geo.get("roadSurfaces") or {}
+                assert roads.get("state") == "generated", roads
+                assert roads.get("roadQuads", 0) > 0 and roads.get("sidewalkQuads", 0) > 0, roads
+                assert roads.get("curbQuads", 0) > 0 and roads.get("generatedVertices", 90001) <= 90000, roads
+                assert roads.get("terrainDraped") is True and roads.get("surveyAuthority") is False, roads
+                assert roads.get("roadMaterial") == "ambientCG Asphalt033" and roads.get("roadLicense") == "CC0-1.0", roads
+                assert roads.get("asphaltTextureCount") == roads.get("asphaltReadyTextureCount") == 3, roads
+                assert roads.get("sidewalkMaterial") == "ambientCG Concrete049" and roads.get("sidewalkTextureReuse") is True, roads
                 interiors = geo.get("interiors") or {}
                 assert interiors.get("state") == "loaded" and interiors.get("enterable") is True, interiors
                 assert interiors.get("roomCount") == 1 and interiors.get("meshCount", 0) >= 75, interiors

@@ -43,3 +43,5 @@ The suite includes Node regression tests and repository CI browser tests. Verify
 
 No deleted issue is required or recreated. No survey authority, regulatory certification or geographic accuracy guarantee is claimed.
 - The downtown building-art pass now adds deterministic LOD4 roof assemblies (gable, hip, shed, flat and parapet), a closed local PBR roof-material palette, and bounded rooftop HVAC/chimney details. Roof form and height remain artistic game geometry, not building-record or survey claims.
+
+- Downtown street context is now rendered as bounded 3D terrain-draped asphalt corridors with class-based artistic widths, paired concrete sidewalks, raised curb/gutter edges and dashed markings on numbered routes. The road surface uses the locally bundled ambientCG Asphalt033 CC0 color/normal/roughness maps; sidewalks and curbs reuse the local Concrete049 maps. Source centerlines remain the alignment input and vegetation-clearance guide, but are no longer the visible street surface. Road widths are game-art estimates, not measured right-of-way or engineering dimensions.

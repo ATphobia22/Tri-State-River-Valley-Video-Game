@@ -9,6 +9,7 @@ import registration from '../reference/mount-vernon/registration.json';
 import anchors from '../reference/mount-vernon/landmark-anchors-receipt.json';
 import {buildingMasses} from './building-masses.mjs';
 import {aerialPlane,geographicLines} from './geo-scene.mjs';
+import {buildRoadSurfaceGeometry,ROAD_ART_PROVENANCE} from './road-surfaces.mjs';
 import {loadVerifiedCourthouse} from './landmark-asset.mjs';
 import {mountTerrainStage} from './terrain-stage.mjs';
 import {mountRegionalWorld} from './regional-world.mjs';
@@ -30,6 +31,9 @@ import concreteRoughnessUrl from '../assets/external/imported/ambientcg/Concrete
 import woodColorUrl from '../assets/external/imported/ambientcg/Wood099/Wood099_1K-JPG_Color.jpg?url';
 import woodNormalUrl from '../assets/external/imported/ambientcg/Wood099/Wood099_1K-JPG_NormalGL.jpg?url';
 import woodRoughnessUrl from '../assets/external/imported/ambientcg/Wood099/Wood099_1K-JPG_Roughness.jpg?url';
+import asphaltColorUrl from '../assets/external/imported/ambientcg/Asphalt033/Asphalt033_1K-JPG_Color.jpg?url';
+import asphaltNormalUrl from '../assets/external/imported/ambientcg/Asphalt033/Asphalt033_1K-JPG_NormalGL.jpg?url';
+import asphaltRoughnessUrl from '../assets/external/imported/ambientcg/Asphalt033/Asphalt033_1K-JPG_Roughness.jpg?url';
 
 function appendChunked(chunks,sourcePositions,sourceIndices,vertexLimit=50000){
  if(!sourcePositions?.length||!sourceIndices?.length)return;
@@ -116,6 +120,46 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
    [style,Object.freeze({materialSet:profile.set,tileMeters:profile.tileMeters})]))),
   get readyTextureCount(){return facadeTextures.filter(texture=>texture.isReady()).length;}
  });
+ const roadTextures=[];
+ function makeRoadTexture(url,name,gammaSpace){
+  const texture=new Texture(url,scene,false,false,Texture.TRILINEAR_SAMPLINGMODE);
+  texture.name=name;texture.gammaSpace=gammaSpace;
+  texture.wrapU=Texture.WRAP_ADDRESSMODE;texture.wrapV=Texture.WRAP_ADDRESSMODE;
+  roadTextures.push(texture);return texture;
+ }
+ const asphaltMaps={
+  color:makeRoadTexture(asphaltColorUrl,'ambientCG-Asphalt033-color',true),
+  normal:makeRoadTexture(asphaltNormalUrl,'ambientCG-Asphalt033-normalGL',false),
+  roughness:makeRoadTexture(asphaltRoughnessUrl,'ambientCG-Asphalt033-roughness',false)
+ };
+ const concreteMaps=facadeTextureSets.get('Concrete049');
+ const roadSurfaceMaterial=new PBRMaterial('mount-vernon-road-asphalt-pbr',scene);
+ roadSurfaceMaterial.albedoColor=new Color3(1,1,1);
+ roadSurfaceMaterial.albedoTexture=asphaltMaps.color;
+ roadSurfaceMaterial.bumpTexture=asphaltMaps.normal;
+ roadSurfaceMaterial.metallicTexture=asphaltMaps.roughness;
+ roadSurfaceMaterial.useRoughnessFromMetallicTextureGreen=true;
+ roadSurfaceMaterial.useMetallnessFromMetallicTextureBlue=false;
+ roadSurfaceMaterial.roughness=.94;roadSurfaceMaterial.metallic=0;roadSurfaceMaterial.backFaceCulling=false;
+ const sidewalkMaterial=new PBRMaterial('mount-vernon-sidewalk-concrete-pbr',scene);
+ sidewalkMaterial.albedoColor=new Color3(.9,.89,.86);
+ sidewalkMaterial.albedoTexture=concreteMaps.color;
+ sidewalkMaterial.bumpTexture=concreteMaps.normal;
+ sidewalkMaterial.metallicTexture=concreteMaps.roughness;
+ sidewalkMaterial.useRoughnessFromMetallicTextureGreen=true;
+ sidewalkMaterial.useMetallnessFromMetallicTextureBlue=false;
+ sidewalkMaterial.roughness=.88;sidewalkMaterial.metallic=0;sidewalkMaterial.backFaceCulling=false;
+ const curbMaterial=new PBRMaterial('mount-vernon-curb-concrete-pbr',scene);
+ curbMaterial.albedoColor=new Color3(1,1,1);
+ curbMaterial.albedoTexture=concreteMaps.color;
+ curbMaterial.bumpTexture=concreteMaps.normal;
+ curbMaterial.metallicTexture=concreteMaps.roughness;
+ curbMaterial.useRoughnessFromMetallicTextureGreen=true;
+ curbMaterial.useMetallnessFromMetallicTextureBlue=false;
+ curbMaterial.roughness=.84;curbMaterial.metallic=0;curbMaterial.backFaceCulling=false;
+ const roadMarkingMaterial=new PBRMaterial('mount-vernon-road-markings-pbr',scene);
+ roadMarkingMaterial.albedoColor=new Color3(.91,.88,.77);
+ roadMarkingMaterial.roughness=.9;roadMarkingMaterial.metallic=0;roadMarkingMaterial.backFaceCulling=false;
  const glass=new PBRMaterial('downtown-window-glass',scene);
  glass.albedoColor=new Color3(.12,.24,.32);glass.emissiveColor=new Color3(.018,.04,.055);
  glass.roughness=.24;glass.metallic=.08;glass.backFaceCulling=false;
@@ -200,7 +244,18 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
   for(const [layer,visible] of layerVisibility)setLayerVisible(layer,visible);
  }
 
-function mountChunks(prefix,chunks,assignedMaterial,detailTier,uvOptions=null){
+function mountSurfaceBatches(prefix,batch,assignedMaterial,detailTier){
+  for(let i=0;i<(batch?.chunks?.length||0);i++){
+   const chunk=batch.chunks[i],mesh=new Mesh(prefix+'-'+i,scene),data=new VertexData();
+   data.positions=chunk.positions;data.indices=chunk.indices;data.uvs=chunk.uvs;data.normals=[];
+   VertexData.ComputeNormals(data.positions,data.indices,data.normals);data.applyToMesh(mesh);
+   mesh.material=assignedMaterial;mesh.isPickable=false;mesh.receiveShadows=true;
+   mesh.metadata={gameArt:true,layer:'street-context',detailTier,quadCount:chunk.items,
+    vertexCount:chunk.positions.length/3,provenance:ROAD_ART_PROVENANCE};
+   meshes.push(mesh);streetMeshes.push(mesh);
+  }
+ }
+ function mountChunks(prefix,chunks,assignedMaterial,detailTier,uvOptions=null){
   for(let i=0;i<chunks.length;i++){
    const chunk=chunks[i],mesh=new Mesh(prefix+'-'+i,scene),data=new VertexData();
    data.positions=drapePositions(chunk.positions);data.indices=chunk.indices;data.normals=[];
@@ -233,7 +288,19 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier,uvOptions=null){
   }
   const roadLines=geographicLines(roads,origin,{radiusMeters:500,maxLines:250,maxVertices:9500});
   const buildingLines=geographicLines(buildings,origin,{radiusMeters:500,maxLines:500,maxVertices:14000});
-  addLines('Mount-Vernon-street-centerline-context',roadLines,'#8ac4e4',.25);
+  const roadSurfaces=buildRoadSurfaceGeometry(roads,origin,terrain?.heightAtLocal??(()=>0),{
+   radiusMeters:500,maxFeatures:180,maxCenterlineVertices:4200,maxGeneratedVertices:90000,terrainDraped:Boolean(terrain)
+  });
+  const roadSurfaceMetadata=Object.freeze({
+   ...roadSurfaces.metadata,roadMaterial:'ambientCG Asphalt033',roadLicense:'CC0-1.0',
+   asphaltTextureCount:roadTextures.length,
+   asphaltReadyTextureCount:roadTextures.filter(texture=>texture.isReady()).length,
+   sidewalkMaterial:'ambientCG Concrete049',sidewalkTextureReuse:true
+  });
+  mountSurfaceBatches('Mount-Vernon-3D-asphalt-road',roadSurfaces.road,roadSurfaceMaterial,'3D-terrain-draped-asphalt');
+  mountSurfaceBatches('Mount-Vernon-3D-concrete-sidewalk',roadSurfaces.sidewalk,sidewalkMaterial,'3D-raised-sidewalk');
+  mountSurfaceBatches('Mount-Vernon-3D-curb-and-gutter',roadSurfaces.curb,curbMaterial,'3D-curb-and-gutter');
+  mountSurfaceBatches('Mount-Vernon-3D-road-markings',roadSurfaces.markings,roadMarkingMaterial,'3D-road-markings');
   addLines('downtown-footprint-and-block-outline-context',buildingLines,'#bca28a',.32);
   if(terrain){
    vegetation=mountVegetationStage(scene,{
@@ -304,7 +371,7 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier,uvOptions=null){
    nominalMaxHeightMeters:courthouse.asset.nominalMaxHeightMeters,
    surveyAuthority:false
   }):Object.freeze({state:'fallback-extrusion',error:courthouseError||'asset-unavailable'});
-  return Object.freeze({state:'source-plotted',roadSegments:roadLines.length,buildingOutlines:buildingLines.length,
+  return Object.freeze({state:'source-plotted',roadSegments:roadLines.length,roadSurfaces:roadSurfaceMetadata,buildingOutlines:buildingLines.length,
    artisticBuildings:masses.length,estimatedFacadeWindows:windowCount,facadeDetailBoxes:detailBoxCount,
    facadeMaterials:facadeMaterialsMetadata,
    entryDoors:entryDoorCount,facadeDrawBatches:[...facadeChunks.values()].reduce((sum,chunks)=>sum+chunks.length,0),
@@ -342,6 +409,8 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier,uvOptions=null){
    for(const facade of Object.values(facadeMaterials))facade.dispose();
    facadeTextures.forEach(texture=>texture.dispose());
    for(const roof of Object.values(roofMaterials))roof.dispose();
+   roadSurfaceMaterial.dispose();sidewalkMaterial.dispose();curbMaterial.dispose();roadMarkingMaterial.dispose();
+   roadTextures.forEach(texture=>texture.dispose());
    roofDetailMaterial.dispose();
    glass.dispose();trim.dispose();doors.dispose();
   }
