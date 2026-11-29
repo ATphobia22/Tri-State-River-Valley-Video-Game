@@ -27,6 +27,7 @@ export function createTileController({loader,maxTiles=70}={}){
  }
  async function load(candidate,{asset,signal}={}){
   const item=validateCandidate(candidate);
+  if(item.type!=='3DTILES')throw Error('Babylon 3D Tiles controller only accepts 3DTILES assets');
   if(signal?.aborted)throw Error('aborted');
   if(!asset||asset.ionAssetId!==item.assetId)throw Error('game-art admission failed: ion asset identity mismatch');
   const admission=assessTilesetGameArt(asset);
@@ -61,7 +62,7 @@ export function createTileController({loader,maxTiles=70}={}){
    if(pending===session)pending=null;
    return Object.freeze({
     assetId:item.assetId,maxTiles,gameArtAdmitted:true,
-    productionEligible:true,surveyAuthority:false
+    surveyAuthority:false
    });
   }catch(error){
    if(pending===session)pending=null;
