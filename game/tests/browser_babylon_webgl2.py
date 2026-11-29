@@ -85,6 +85,8 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 external = geo.get("externalTownAssets") or {}
                 assert external.get("state") == "loaded" and external.get("count", 0) > 0, external
                 assert external.get("materialsAvailable") == 4, external
+                live_qa = page.evaluate("window.__RIVER_BABYLON_QA__")
+                assert live_qa.get("worldCollisionObstacleCount") == external.get("count"), live_qa
                 town_interiors = geo.get("townInteriors") or {}
                 if town_interiors.get("state") != "loaded":
                     print("Town interior diagnostics:", external.get("assets", []), external.get("errors", []))
