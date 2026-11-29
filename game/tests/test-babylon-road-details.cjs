@@ -95,8 +95,8 @@ test('intersection and generated-vertex budgets are enforced',async()=>{
   feature('Main',localLine([-120,0],[120,0])),
   feature('4th',localLine([0,-120],[0,120]))
  );
- const limited=buildRoadDetailsGeometry(roads,origin,()=>0,{maxGeneratedVertices:96});
- assert.ok(limited.metadata.generatedVertices<=96,limited.metadata);
+ const limited=buildRoadDetailsGeometry(roads,origin,()=>0,{maxGeneratedVertices:100});
+ assert.ok(limited.metadata.generatedVertices<=100,limited.metadata);
  assert.equal(limited.metadata.budgetExhausted,true,limited.metadata);
  for(const batch of Object.values(limited.batches))validateBatch(batch);
  assert.throws(()=>buildRoadDetailsGeometry(roads,origin,()=>0,{maxSegments:12001}),/budget/);
@@ -112,6 +112,6 @@ test('road-detail meshes are mounted in the Babylon street-context layer with no
  assert.match(stage,/Mount-Vernon-3D-curb-cut-ramps/);
  assert.match(stage,/Mount-Vernon-3D-tactile-warning-pads/);
  assert.match(stage,/roadDetails:roadDetailsMetadata/);
- assert.match(stage,/tactileMaterial\\.dispose\\(\\)/);
+ assert.match(stage,/tactileMaterial\.dispose\(\)/);
  assert.match(stage,/ROAD_DETAILS_PROVENANCE/);
 });
