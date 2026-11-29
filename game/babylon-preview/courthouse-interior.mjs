@@ -249,7 +249,7 @@ export function mountCourthouseInterior(scene,{heightAtLocal=()=>0}={}){
   portal:{outside:spec.outside,inside:spec.inside,exit:spec.exit},
   provenance:'project-original procedural interior game art',materialSources:['ambientCG Concrete049 CC0-1.0','ambientCG Wood099 CC0-1.0'],surveyAuthority:false
  });
- let disposed=false;
+ let disposed=false,visible=true;
  function dispose(){
   if(disposed)return;disposed=true;
   for(const light of lights)light.dispose();
@@ -262,12 +262,12 @@ export function mountCourthouseInterior(scene,{heightAtLocal=()=>0}={}){
   const inside=!!position&&Number.isFinite(position.x)&&Number.isFinite(position.z)&&
    position.x>=spec.bounds.minX&&position.x<=spec.bounds.maxX&&
    position.z>=spec.bounds.minZ&&position.z<=spec.bounds.maxZ;
-  root.setEnabled(inside);
+  root.setEnabled(visible&&inside);
   return courthouseInteriorPrompt(position);
  }
  function interact(position){
   const result=interactWithCourthouseInterior(position);
-  if(result.handled&&result.action==='enter')root.setEnabled(true);
+  if(result.handled&&result.action==='enter')root.setEnabled(visible);
   if(result.handled&&result.action==='exit')root.setEnabled(false);
   return result;
  }
@@ -276,6 +276,7 @@ export function mountCourthouseInterior(scene,{heightAtLocal=()=>0}={}){
   metadata,
   prompt,
   interact,
+  setVisible(value){visible=Boolean(value);if(!visible)root.setEnabled(false);},
   dispose
  });
 }
