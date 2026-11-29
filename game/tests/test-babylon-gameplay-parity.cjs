@@ -128,6 +128,9 @@ test('saved Scout state drives an animated Babylon companion in the live activit
  const ui=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/activities-ui.mjs'),'utf8');
  const companion=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/companion-stage.mjs'),'utf8');
  assert.match(ui,/mountCompanionStage/);
+ assert.match(ui,/mountRiverFishStage/);
+ assert.match(ui,/fishLife\.update\(now,s\.fishing,pos\)/);
+ assert.match(ui,/fishLife\.dispose\(\)/);
  assert.match(ui,/adventure\.scout\?\.root\?\.setEnabled\(false\)/,
   'the legacy playable dog must be hidden when the richer companion stage is mounted');
  assert.match(ui,/companion\.setEnabled\(Boolean\(session\.snapshot\(\)\.save\.pet\)\)/);
@@ -135,6 +138,7 @@ test('saved Scout state drives an animated Babylon companion in the live activit
  assert.match(ui,/companion\.dispose\(\)/);
  assert.match(companion,/scout-wagging-tail/);
  assert.match(companion,/scout-leg/);
+ assert.match(companion,/root\.dispose\(true,false\)/);
 });
 
 test('Babylon player position and discovered landmarks are isolated per selected save slot',async()=>{
