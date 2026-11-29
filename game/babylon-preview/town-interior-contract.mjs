@@ -52,8 +52,17 @@ export function findTownInteriorPortal(asset,{canStandAt=()=>true,used=[],blocke
 
 /** Build only rooms whose corresponding local GLB was loaded and has a safe exterior portal. */
 export function buildTownInteriorPlans(assets,{canStandAt=()=>true}={}){
- const bySlug=new Map((assets||[]).filter(asset=>asset&&typeof asset.slug==='string').map(asset=>[asset.slug,asset]));
- const plans=[],used=[],blockedAreas=TOWN_INTERIOR_SPECS.map(makeBounds);
+ const records=Array.isArray(assets)?assets:[];
+ const bySlug=new Map(records.filter(asset=>asset&&typeof asset.slug==='string').map(asset=>[asset.slug,asset]));
+ const assetBounds=records.filter(asset=>asset&&finite(asset.centerX)&&finite(asset.centerZ)&&
+  finite(asset.width)&&finite(asset.depth)&&asset.width>=2&&asset.depth>=2).map(asset=>{
+  const yaw=finite(asset.yaw)?asset.yaw:0,cos=Math.abs(Math.cos(yaw)),sin=Math.abs(Math.sin(yaw));
+  const halfWidth=cos*asset.width/2+sin*asset.depth/2+1.25;
+  const halfDepth=sin*asset.width/2+cos*asset.depth/2+1.25;
+  return Object.freeze({minX:asset.centerX-halfWidth,maxX:asset.centerX+halfWidth,
+   minZ:asset.centerZ-halfDepth,maxZ:asset.centerZ+halfDepth});
+ });
+ const plans=[],used=[],blockedAreas=[...TOWN_INTERIOR_SPECS.map(makeBounds),...assetBounds];
  for(const spec of TOWN_INTERIOR_SPECS){
   const asset=bySlug.get(spec.slug);
   if(!asset)continue;
