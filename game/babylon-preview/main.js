@@ -95,14 +95,13 @@ const physicsQaMode=new URLSearchParams(location.search).get('qa')==='physics';
 if(physicsQaMode){
  qa.runPhysicsAcceptance=async()=>{
   if(!physicsRuntime?.enabled)return Object.freeze({state:'fallback',reason:physicsRuntime?.snapshot?.().reason||'Havok is not initialized'});
-  const x=-480,z=-480,y=0,ids=[
+  // Isolated acceptance geometry lives outside the playable world bounds; never tear down live world colliders.
+  const x=-700,z=-700,y=0,ids=[
    'qa-acceptance-floor','qa-acceptance-ramp','qa-acceptance-step','qa-acceptance-wall'
   ];
   let slopeController=null,stepController=null,wallController=null,controlController=null;
   const finitePosition=p=>p&&[p.x,p.y,p.z].every(Number.isFinite);
   const afterFrame=()=>new Promise(resolve=>scene.onAfterRenderObservable.addOnce(()=>resolve()));
-  // Remove production terrain/building contacts for an isolated flat collision pad, then restore them.
-  physicsRuntime.registerWorld({terrainMesh:null,buildings:[],heightAtLocal:()=>0});
   try{
    const floor=physicsRuntime.addStaticBox(ids[0],{x,y:y-.1,z,width:40,height:.2,depth:40});
    const angle=20*Math.PI/180;
@@ -177,11 +176,6 @@ if(physicsQaMode){
   }finally{
    slopeController?.dispose();stepController?.dispose();wallController?.dispose();controlController?.dispose();
    for(const id of ids)physicsRuntime.removeBody(id);
-   physicsRuntime.registerWorld({
-    terrainMesh:geography?.terrain?.mesh||null,
-    buildings:geographyInfo?.externalTownAssets?.assets||[],
-    heightAtLocal:(px,pz)=>geography?.terrain?.heightAtLocal(px,pz)??0
-   });
   }
  };
 }
