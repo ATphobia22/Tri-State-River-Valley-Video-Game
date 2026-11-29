@@ -121,3 +121,17 @@ test('gameplay waypoints are ground-level rings and cannot occlude the player',(
  assert.match(source,/qa\.waypointMarkerType='ground-ring'/);
  assert.doesNotMatch(source,/CreateCylinder\('waypoint-/);
 });
+
+test('Babylon character, Scout and waypoint rings follow sampled terrain elevation',()=>{
+ const fs=require('node:fs');const root=path.resolve(__dirname,'../babylon-preview');
+ const playable=fs.readFileSync(path.join(root,'playable.mjs'),'utf8');
+ const hero=fs.readFileSync(path.join(root,'verified-hero.mjs'),'utf8');
+ const scout=fs.readFileSync(path.join(root,'scout-companion.mjs'),'utf8');
+ const main=fs.readFileSync(path.join(root,'main.js'),'utf8');
+ assert.match(playable,/getTerrainHeight/);
+ assert.match(playable,/qa\.playerGroundY=groundY/);
+ assert.match(playable,/player\.position\.set\(snapshot\.position\.x,groundY\+1\.5/);
+ assert.match(hero,/root\.position\.set\(position\.x,groundY-groundOffset/);
+ assert.match(scout,/root\.position\.y\+=/);
+ assert.match(main,/getTerrainHeight:\(x,z\)=>geography\?\.terrain\?\.heightAtLocal\(x,z\)/);
+});
