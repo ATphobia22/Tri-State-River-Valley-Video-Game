@@ -94,6 +94,9 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
  const main=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/main.js'),'utf8');
  const playable=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/playable.mjs'),'utf8');
  const browser=fs.readFileSync(path.resolve(__dirname,'browser_babylon_webgl2.py'),'utf8');
+ const probeStart=main.indexOf('qa.runPhysicsAcceptance');
+ const probeEnd=main.indexOf('function attachPhysicsRuntime',probeStart);
+ const probe=main.slice(probeStart,probeEnd);
  assert.ok(source.includes("from '@babylonjs/havok'"));
  assert.ok(source.includes('new HavokPlugin(true, havok)'));
  assert.ok(source.includes('PhysicsShapeType.MESH'));
@@ -114,6 +117,9 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
  assert.match(main,/if\(geographyInfo && adventure && !playerPhysicsAttached && sceneHasRendered &&\s*!playerPhysicsAttachScheduled/);
  assert.match(main,/scene\.onAfterRenderObservable\.addOnce\(\(\)=>\{\s*sceneHasRendered=true;\s*attachPhysicsRuntime\(\);\s*\}\)/);
  assert.match(main,/playerPhysicsAttachAttempts<3/);
+ assert.match(probe,/const x=-700,z=-700,y=0/);
+ assert.doesNotMatch(probe,/physicsRuntime\.registerWorld/,
+  'the QA-only collision fixture must not tear down and rebuild the live world collider set');
  const attachStart=main.indexOf('function attachPhysicsRuntime()');
  const attachRegister=main.indexOf('physicsRuntime.registerWorld',attachStart);
  const attachController=main.indexOf('physicsRuntime.createCharacterController',attachStart);
