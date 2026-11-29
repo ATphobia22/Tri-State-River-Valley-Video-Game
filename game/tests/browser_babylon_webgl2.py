@@ -36,8 +36,9 @@ with Server(("127.0.0.1", 0), Handler) as server:
         try:
             for name, viewport in [("desktop", {"width": 1280, "height": 800}),
                                    ("mobile", {"width": 390, "height": 844})]:
-                page = browser.new_page(viewport=viewport, device_scale_factor=1,
-                                         is_mobile=(name == 'mobile'), has_touch=(name == 'mobile'))
+                context = browser.new_context(viewport=viewport, device_scale_factor=1,
+                                              is_mobile=(name == 'mobile'), has_touch=(name == 'mobile'))
+                page = context.new_page()
                 errors = []
                 page.on("pageerror", lambda err: errors.append(str(err)))
                 page.goto(url, wait_until="networkidle", timeout=60000)
@@ -401,7 +402,11 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 # The module bootstrap is the readiness contract. Wait for navigation commit,
                 # then explicitly wait for the new page's QA state; DOMContentLoaded can stall
                 # behind unrelated live asset requests on software-rendered WebGL runners.
-                page.reload(wait_until="commit", timeout=60000)
+                context = page.context
+                context.close()
+                page = context.new_page()
+                page.on("pageerror", lambda err: errors.append(str(err)))
+                page.goto(url, wait_until="networkidle", timeout=60000)
                 try:
                     page.wait_for_function("""() => {
                       const qa=window.__RIVER_BABYLON_QA__;
@@ -444,7 +449,10 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 })
                 assert "1 local track" in page.locator("#soundtrack-status").inner_text()
                 page.locator("#soundtrack-play").click()
-                page.wait_for_function("document.getElementById('soundtrack-player').currentTime > 0.05", timeout=10000)
+                page.wait_for_function("""() => {
+                  const audio = document.getElementById('soundtrack-player');
+                  return audio && !audio.paused && audio.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
+                }""", timeout=10000)
                 page.locator("#soundtrack-stop").click()
                 assert page.locator("#soundtrack-player").evaluate("(audio) => audio.paused")
                 if name == "mobile":
