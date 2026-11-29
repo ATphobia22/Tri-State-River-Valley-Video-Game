@@ -66,3 +66,18 @@ test('WebGL1-only fallback is disposed and rejected instead of silently degradin
  await assert.rejects(()=>createProductionEngine({}, {WebGPUEngineClass:WebGPU,EngineClass:WebGL}),/WebGL2 is required/);
  assert.equal(disposed,true);
 });
+
+
+test('production entrypoint awaits backend selection before constructing a Scene',()=>{
+ const fs=require('node:fs');
+ const root=path.resolve(__dirname,'..');
+ const app=fs.readFileSync(path.join(root,'babylon-preview/main.js'),'utf8');
+ const bootstrap=fs.readFileSync(path.join(root,'babylon-preview/engine-bootstrap.mjs'),'utf8');
+ assert.ok(app.indexOf('await createProductionEngine(canvas')>=0);
+ assert.ok(app.indexOf('await createProductionEngine(canvas')<app.indexOf('new Scene(engine)'));
+ assert.match(bootstrap,/WebGPUEngineClass\.IsSupportedAsync/);
+ assert.match(bootstrap,/candidate\.initAsync\(\)/);
+ assert.match(bootstrap,/candidate\?\.dispose\(\)/);
+ assert.match(bootstrap,/disableWebGL1Support:true/);
+ assert.doesNotMatch(app,/getContext\('webgl2'/);
+});
