@@ -118,6 +118,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
   }
   player.position.set(snapshot.position.x,groundY+1.5,snapshot.position.z);
   scout.update(dt,new Vector3(snapshot.position.x,groundY,snapshot.position.z),heading,{moving:traveled>.0001});
+  qa.scoutGroundY=scout.root.position.y;
   lamp.position.set(snapshot.position.x,groundY+4,snapshot.position.z);
   lamp.intensity=snapshot.hour>=19?1.4:0;
   camera.setTarget(new Vector3(snapshot.position.x,groundY+1.5,snapshot.position.z));
