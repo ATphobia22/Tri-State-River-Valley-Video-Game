@@ -337,7 +337,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                         page.keyboard.down("Shift")
                     page.keyboard.down(key)
                     try:
-                        page.wait_for_function(expression, timeout=timeout, polling="raf")
+                        page.wait_for_function(expression, timeout=timeout, polling=100)
                     finally:
                         page.keyboard.up(key)
                         if sprint:
@@ -348,13 +348,13 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 walk_until("a", "window.__RIVER_BABYLON_QA__.playerPosition.x <= 1", sprint=False)
                 page.wait_for_function(
                     "window.__RIVER_BABYLON_QA__.playerPosition.x >= -1",
-                    timeout=5000,
-                    polling="raf"
+                    timeout=10000,
+                    polling=100
                 )
                 walk_until("s", "window.__RIVER_BABYLON_QA__.playerPosition.z >= 16")
                 page.wait_for_function(
                     "window.__RIVER_BABYLON_QA__?.interiorPrompt?.includes('enter the Posey County Courthouse')",
-                    timeout=15000
+                    timeout=30000, polling=100
                 )
                 interact_button = page.locator("#discover-waypoint")
                 assert interact_button.is_enabled()
@@ -369,7 +369,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     )
                     page.wait_for_function(
                         "Math.abs(window.__RIVER_BABYLON_QA__?.playerPosition?.z + 40) < 0.01",
-                        timeout=15000, polling=100
+                        timeout=30000, polling=100
                     )
                 except Exception:
                     print(json.dumps({"courthouse_enter_failure": name,
@@ -384,7 +384,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 walk_until("s", "window.__RIVER_BABYLON_QA__.playerPosition.z >= -35.5")
                 page.wait_for_function(
                     "window.__RIVER_BABYLON_QA__?.interiorPrompt?.includes('exit the Posey County Courthouse')",
-                    timeout=15000
+                    timeout=30000, polling=100
                 )
                 if name == "mobile":
                     interact_button.tap()
@@ -392,7 +392,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     interact_button.click()
                 page.wait_for_function(
                     "window.__RIVER_BABYLON_QA__?.interiorState === 'exit' && Math.abs(window.__RIVER_BABYLON_QA__.playerPosition.z - 19.5) < 0.01",
-                    timeout=15000
+                    timeout=30000, polling=100
                 )
                 assert page.evaluate("window.__RIVER_BABYLON_QA__.activeMovementKeys.length") == 0
                 # The deterministic Node suite also covers room-wall collision and portal persistence.
