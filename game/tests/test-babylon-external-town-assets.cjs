@@ -31,7 +31,7 @@ test('external asset tier remains separate from courthouse and project-original 
 });
 
 test('external GLB paths are confined to exact same-origin allowlisted files',async()=>{
- const {resolveAllowedModelPath}=await import('../babylon-preview/external-town-assets.mjs');
+ const {resolveAllowedModelPath}=await import('../babylon-preview/external-asset-paths.mjs');
  const base='https://game.example/river/game/babylon-preview.html';
  const resolved=resolveAllowedModelPath('assets/external/imported/grab3d/corner-shop.glb',base);
  assert.equal(resolved.href,'https://game.example/river/game/assets/external/imported/grab3d/corner-shop.glb');
