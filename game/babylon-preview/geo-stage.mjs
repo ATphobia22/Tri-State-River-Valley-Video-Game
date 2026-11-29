@@ -108,6 +108,7 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
  }
  const facadeMaterialsMetadata=Object.freeze({
   state:'configured',publisher:FACADE_PBR_SOURCE.publisher,license:FACADE_PBR_SOURCE.license,
+  uvProjection:'world-aligned-surface',
   materialCount:Object.keys(facadeMaterials).length,textureSetCount:facadeTextureSets.size,
   textureCount:facadeTextures.length,maps:FACADE_PBR_SOURCE.maps,
   materialSets:FACADE_PBR_SOURCE.materialSets,
