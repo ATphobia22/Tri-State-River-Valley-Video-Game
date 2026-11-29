@@ -43,6 +43,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
  const cycleButton=document.getElementById('cycle-time');
  function updateHUD(){
   const s=game.snapshot(),stop=game.nearby();
+  qa.hour=s.hour;
   // Keep browser QA state synchronized with immediate game-rule changes, not only the next render frame.
   qa.hour=s.hour;
   let portalCue=null;

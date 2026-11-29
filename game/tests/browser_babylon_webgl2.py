@@ -103,6 +103,18 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert furniture.get("dimensionsAreArtistic") is True and furniture.get("surveyAuthority") is False, furniture
                 assert furniture.get("source") == "Indiana-GIO-road-centerlines", furniture
                 assert furniture.get("provenance", {}).get("license") == "project-original procedural game art", furniture
+                sign_text = geo.get("streetSignText") or {}
+                assert sign_text.get("state") == "generated" and sign_text.get("signCount", 0) > 0, sign_text
+                assert sign_text.get("readableTextCount") == sign_text.get("signCount"), sign_text
+                assert all(isinstance(label, str) and label.strip() for label in sign_text.get("labels", [])), sign_text
+                assert sign_text.get("surveyAuthority") is False, sign_text
+                traffic = geo.get("trafficSignals") or {}
+                assert traffic.get("state") == "generated" and traffic.get("signalHeadCount", 0) > 0, traffic
+                assert traffic.get("lensCount") == traffic.get("signalHeadCount", 0) * 3, traffic
+                assert traffic.get("poleCount") == traffic.get("signalHeadCount"), traffic
+                assert traffic.get("meshBatchCount", 99) <= 9, traffic
+                assert traffic.get("activeAspectPolicy") == "opposed-red-green-static-game-art", traffic
+                assert traffic.get("surveyAuthority") is False, traffic
                 road_details = geo.get("roadDetails") or {}
                 assert road_details.get("state") == "generated", road_details
                 assert road_details.get("intersectionCount", 0) > 0, road_details
