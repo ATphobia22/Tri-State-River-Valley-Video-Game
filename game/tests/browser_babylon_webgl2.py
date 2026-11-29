@@ -411,6 +411,57 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 page.wait_for_function("document.getElementById('soundtrack-player').currentTime > 0.05", timeout=10000)
                 page.locator("#soundtrack-stop").click()
                 assert page.locator("#soundtrack-player").evaluate("(audio) => audio.paused")
+                # Seed the second canonical save slot, then exercise its environment,
+                # county travel, homestead construction and companion state in the live UI.
+                page.evaluate("""() => {
+                  const save=window.ValleyCore.freshSave('Family Explorer');
+                  save.coins=500;
+                  localStorage.setItem('river-family-adventure-v1-slot-1',JSON.stringify(save));
+                }""")
+                page.locator("#save-slot").select_option("1")
+                page.wait_for_function("window.__RIVER_BABYLON_QA__?.activities?.saveSlot === 1", timeout=10000)
+                page.locator("#world-season").select_option("autumn")
+                page.locator("#world-weather").select_option("rain")
+                page.locator("#world-time").evaluate("(el) => { el.value='21'; el.dispatchEvent(new Event('input',{bubbles:true})); }")
+                page.wait_for_function("""() => {
+                  const a=window.__RIVER_BABYLON_QA__?.activities;
+                  return a?.season==='autumn' && a?.weather==='rain' && a?.time===21;
+                }""", timeout=10000)
+                page.locator("#county-region").select_option("new-harmony")
+                page.locator("#region-travel").click()
+                page.wait_for_function("""() => {
+                  const qa=window.__RIVER_BABYLON_QA__;
+                  return qa?.activities?.region==='new-harmony' &&
+                    Math.abs(qa.playerPosition.x+360)<.01 && Math.abs(qa.playerPosition.z-260)<.01;
+                }""", timeout=15000)
+                page.locator("#homestead-build").click()
+                page.wait_for_function("window.__RIVER_BABYLON_QA__?.activities?.homestead === true", timeout=10000)
+                pet_before = page.evaluate("window.__RIVER_BABYLON_QA__.activities.pet")
+                page.locator("#pet-toggle").click()
+                page.wait_for_function(
+                    f"window.__RIVER_BABYLON_QA__?.activities?.pet === {str(not pet_before).lower()}",
+                    timeout=10000
+                )
+                pet_after = not pet_before
+                page.evaluate("""() => localStorage.setItem('river-babylon-webgl2-adventure-v1',
+                  JSON.stringify({version:1,discovered:[],hour:21,position:{x:-38,z:49}}))""")
+                page.reload(wait_until="domcontentloaded", timeout=60000)
+                if name == "mobile":
+                    page.locator("#panel-toggle").click()
+                    assert page.locator("#panel-content").is_visible()
+                page.locator("#save-slot").select_option("1")
+                page.wait_for_function("""() => {
+                  const a=window.__RIVER_BABYLON_QA__?.activities;
+                  return a?.saveSlot===1 && a?.season==='autumn' && a?.weather==='rain' &&
+                    a?.region==='new-harmony' && a?.homestead===true;
+                }""", timeout=15000)
+                assert page.evaluate("window.__RIVER_BABYLON_QA__.activities.pet") is pet_after
+                page.locator("#save-slot").select_option("0")
+                page.wait_for_function("""() => {
+                  const a=window.__RIVER_BABYLON_QA__?.activities;
+                  return a?.saveSlot===0 && a?.season==='summer' && a?.weather==='clear' &&
+                    a?.homestead===false;
+                }""", timeout=15000)
                 if name == "mobile":
                     page.locator("#panel-toggle").click()
                     assert page.locator("#panel-content").is_hidden()
