@@ -45,7 +45,7 @@ shadows.usePercentageCloserFiltering=true;
 const staticShadowCasters=new Set();
 const physicsAbort=new AbortController();
 let physicsRuntime=null,geographyInfo=null,worldPhysicsRegistered=false,activityPhysicsAttached=false;
-let sharedActivities=null,playerPhysicsAttached=false;
+let sharedActivities=null,playerPhysicsAttached=false,adventure=null;
 let geographicState='loading';
 let geography=null,qa=null;
 function applyQuality(name){
@@ -91,7 +91,7 @@ function attachPhysicsRuntime(){
    heightAtLocal:(x,z)=>geography?.terrain?.heightAtLocal(x,z)??0});
   worldPhysicsRegistered=true;
  }
- if(typeof adventure!=='undefined' && !playerPhysicsAttached){
+ if(geographyInfo && adventure && !playerPhysicsAttached){
   const position=adventure.snapshot().position;
   const ground=geography?.terrain?.heightAtLocal(position.x,position.z)??0;
   const character=physicsRuntime.createCharacterController({
@@ -150,7 +150,7 @@ void geography.ready.then(info=>{
  qa.vegetation=null;
  applyQuality(quality.value);
 });
-const adventure=installPlayable({
+adventure=installPlayable({
  scene,engine,camera,qa,onDiscover:id=>sharedActivities?.onDiscover(id),
  getTerrainHeight:(x,z)=>geography?.terrain?.heightAtLocal(x,z),
  getInteriorManager:()=>geography?.interiorManager
