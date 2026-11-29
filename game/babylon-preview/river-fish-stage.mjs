@@ -23,7 +23,7 @@ function triangle(name,parent,scene,positions,indices,material){
   return mesh;
 }
 function tube(name,parent,scene,path,radius,material){
-  const mesh=MeshBuilder.CreateTube(name,{path,radius,tessellation:5,cap:Mesh.CAP_ROUND},scene);
+  const mesh=MeshBuilder.CreateTube(name,{path,radius,tessellation:5,cap:Mesh.CAP_ALL},scene);
   mesh.parent=parent;mesh.material=material;mesh.isPickable=false;
   mesh.metadata={gameArt:true,kind:'procedural-fish-detail',surveyAuthority:false};
   return mesh;
