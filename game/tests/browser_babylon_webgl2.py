@@ -177,6 +177,10 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert reached_pier, {"device": name, "player": page.evaluate(
                     "window.__RIVER_BABYLON_QA__.playerPosition"), "activity": page.evaluate(
                     "window.__RIVER_BABYLON_QA__.activities")}
+                if name == "mobile":
+                    # The phone layout intentionally collapses the entire controls panel on reload.
+                    page.locator("#panel-toggle").click()
+                    assert page.locator("#panel-content").is_visible()
 
                 page.locator("#gameplay-panel").evaluate("(panel) => panel.open = true")
                 page.locator("#fishing-cast").click()
