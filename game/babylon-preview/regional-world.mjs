@@ -280,5 +280,8 @@ export function mountRegionalWorld(scene,{origin,signal,nearRadiusMeters=520}={}
   facadeMaterial.dispose(false,false);roofMaterial.dispose(false,false);
  }
  return Object.freeze({ready,setLod,dispose,get metadata(){return metadata;},
-  get riverMeshes(){return riverMeshes.length;},get riverMeshList(){return riverMeshes.slice();},get buildingProxyCount(){return proxyInfo.proxies.length;}});
+  get riverMeshes(){return riverMeshes.length;},get riverMeshList(){return riverMeshes.slice();},
+  get tileMeshes(){return [...countyMeshes,...downtownHighMeshes,...downtownLowMeshes];},
+  get buildingProxyMeshes(){return proxyMeshes.slice();},
+  get buildingProxyCount(){return proxyInfo.proxies.length;}});
 }
