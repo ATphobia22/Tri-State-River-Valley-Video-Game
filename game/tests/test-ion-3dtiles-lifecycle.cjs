@@ -4,7 +4,12 @@ const {pathToFileURL}=require('node:url');
 const path=require('node:path');
 const adapter=import(pathToFileURL(path.resolve(__dirname,'../babylon-preview/ion-3dtiles-adapter.mjs')).href);
 const candidate={assetId:6204792,type:'3DTILES',status:'ION_COMPLETE_METADATA_ONLY'};
-const asset={id:'ion-6204792-preview',ionAssetId:6204792,kind:'tileset',license:'CC0-1.0',\n source:'Cesium ion asset 6204792 source metadata',technicallyUsable:true,integrityVerified:true,\n assetSha256:'a'.repeat(64),verifiedFileCount:2,totalBytes:136,tileCount:1,\n surveyApproved:false,verticalDatum:'UNVERIFIED',controlPoints:0};
+const asset={
+ id:'ion-6204792-preview',ionAssetId:6204792,kind:'tileset',license:'CC0-1.0',
+ source:'Cesium ion asset 6204792 source metadata',technicallyUsable:true,integrityVerified:true,
+ assetSha256:'a'.repeat(64),verifiedFileCount:2,totalBytes:136,tileCount:1,
+ surveyApproved:false,verticalDatum:'UNVERIFIED',controlPoints:0
+};
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 
 test('superseded in-flight tiles cannot replace the newer active generation',async()=>{
@@ -13,7 +18,7 @@ test('superseded in-flight tiles cannot replace the newer active generation',asy
  const controller=createTileController({loader:(_item,{signal})=>new Promise(resolve=>requests.push({resolve,signal}))});
  const first=controller.load(candidate,{asset});
  await tick();
- const second=controller.load(candidate,{registration:admission});
+ const second=controller.load(candidate,{asset});
  await tick();
  assert.equal(requests.length,2);
  assert.equal(requests[0].signal.aborted,true);
@@ -30,7 +35,7 @@ test('unload aborts pending network work and disposes late result',async()=>{
  const {createTileController}=await adapter;
  const requests=[];let disposed=0;
  const controller=createTileController({loader:(_,{signal})=>new Promise(resolve=>requests.push({resolve,signal}))});
- const loading=controller.load(candidate,{registration:admission});
+ const loading=controller.load(candidate,{asset});
  await tick();
  await controller.unload();
  assert.equal(requests[0].signal.aborted,true);
