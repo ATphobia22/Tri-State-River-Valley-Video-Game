@@ -93,7 +93,10 @@ void geography.ready.then(info=>{
  applyQuality(quality.value);
 });
 let sharedActivities=null;
-const adventure=installPlayable({scene,engine,camera,qa,onDiscover:id=>sharedActivities?.onDiscover(id)});
+const adventure=installPlayable({
+ scene,engine,camera,qa,onDiscover:id=>sharedActivities?.onDiscover(id),
+ getTerrainHeight:(x,z)=>geography?.terrain?.heightAtLocal(x,z)??0
+});
 sharedActivities=installSharedActivities({scene,adventure,qa});
 // Checkpoint reconciliation: existing discovered waypoints earn canonical legacy
 // rewards exactly once, including saves created before the shared-rule migration.
