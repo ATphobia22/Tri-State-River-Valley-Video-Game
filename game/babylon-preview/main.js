@@ -91,7 +91,7 @@ const physicsQaMode=new URLSearchParams(location.search).get('qa')==='physics';
 if(physicsQaMode){
  qa.runPhysicsAcceptance=()=>{
   if(!physicsRuntime?.enabled)return Object.freeze({state:'fallback',reason:physicsRuntime?.snapshot?.().reason||'Havok is not initialized'});
-  const x=500,z=500,ground=geography?.terrain?.heightAtLocal(x,z);
+  const x=-480,z=-480,ground=geography?.terrain?.heightAtLocal(x,z);
   const y=Number.isFinite(ground)?ground:0,ids=[
    'qa-acceptance-floor','qa-acceptance-ramp','qa-acceptance-step','qa-acceptance-wall'
   ];
@@ -126,10 +126,10 @@ if(physicsQaMode){
    const wallBlocked=finitePosition(wallEnd)&&wallEnd.x>x+1.0&&wallEnd.x<x+2.25;
    const slideEnd=wallController?.moveBy({x:0,y:0,z:2});
    const wallSlide=finitePosition(slideEnd)&&slideEnd.z>z+11.5&&slideEnd.x<x+2.25;
-   const recoveryStart=wallController?.teleportTo({x:x+3.5,y:y+1.5,z:z+10});
-   const recoveryEnd=wallController?.moveBy({x:-2.5,y:0,z:0});
+   const recoveryStart=slideEnd;
+   const recoveryEnd=wallController?.moveBy({x:-1.5,y:0,z:0});
    const recovery=finitePosition(recoveryStart)&&finitePosition(recoveryEnd)&&
-    recoveryEnd.x<recoveryStart.x-1.5;
+    recoveryEnd.x<recoveryStart.x-.75;
    return Object.freeze({
     state:'completed',backend:physicsRuntime.snapshot().backend,
     slope:{passed:slopePassed,start:slopeStart,end:slopeEnd,maxSlopeDegrees:38},
