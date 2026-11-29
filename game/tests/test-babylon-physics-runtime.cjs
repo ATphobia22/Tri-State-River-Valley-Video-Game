@@ -127,3 +127,19 @@ test('physics movement updates transient position without writing localStorage e
  assert.equal(game.setPosition(2,2),true);
  assert.equal(writes,1,'portal and explicit position changes remain persisted');
 });
+
+test('Havok exposes bounded rotated static collision shapes and explicit body removal',async t=>{
+ const {NullEngine,Scene}=await import('@babylonjs/core');
+ const {createPhysicsRuntime}=await runtimePromise;
+ const engine=new NullEngine({renderWidth:64,renderHeight:64,textureSize:64});
+ const scene=new Scene(engine);
+ const runtime=await createPhysicsRuntime(scene);
+ if(!runtime.enabled){t.skip(runtime.snapshot().reason||'WebAssembly SIMD unavailable');scene.dispose();engine.dispose();return;}
+ try{
+  const ramp=runtime.addStaticBox('test-rotated-ramp',{x:0,y:1,z:0,width:8,height:.25,depth:4,roll:Math.PI/9});
+  assert.ok(ramp,'rotated static box is a real collision aggregate');
+  assert.equal(runtime.removeBody('test-rotated-ramp'),true);
+  assert.equal(runtime.removeBody('test-rotated-ramp'),false);
+  assert.equal(runtime.addStaticBox('invalid-rotation',{roll:Infinity}),null);
+ }finally{runtime.dispose();scene.dispose();engine.dispose();}
+});
