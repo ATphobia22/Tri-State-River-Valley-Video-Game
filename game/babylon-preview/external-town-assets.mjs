@@ -148,5 +148,6 @@ export function mountExternalTownAssets(scene,{
   for(const root of roots)try{root.dispose(false,true);}catch{}
   roots.length=0;imported.length=0;
  }
- return Object.freeze({ready,dispose,get metadata(){return metadata;}});
+ return Object.freeze({ready,dispose,get metadata(){return metadata;},
+  get meshes(){return roots.flatMap(root=>root.getChildMeshes?.(false)||[]);}});
 }
