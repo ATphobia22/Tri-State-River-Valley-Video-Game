@@ -106,6 +106,9 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 road_details = geo.get("roadDetails") or {}
                 assert road_details.get("state") == "generated", road_details
                 assert road_details.get("intersectionCount", 0) > 0, road_details
+                assert road_details.get("gridBudgetExhausted") is False, road_details
+                assert road_details.get("gridCellEntries", 0) <= road_details.get("maxGridCellEntries", 0), road_details
+                assert road_details.get("intersectionBudgetExhausted") is False, road_details
                 assert road_details.get("crosswalkCount", 0) > 0 and road_details.get("stripeCount", 0) > 0, road_details
                 assert road_details.get("curbRampCount", 0) > 0, road_details
                 assert road_details.get("tactilePadCount", 0) > 0 and road_details.get("tactileDotCount", 0) > 0, road_details
