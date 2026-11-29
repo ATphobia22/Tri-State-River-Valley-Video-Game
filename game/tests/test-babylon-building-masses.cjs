@@ -145,3 +145,13 @@ test('roof detail budgets remain finite and deterministic for irregular convex f
  assert.ok(first.details.boxCount<=40,first.details.boxCount);
  assert.ok(first.positions.length/3<1000,first.positions.length/3);
 });
+
+test('near-square hip footprints use a compact pyramidal cap instead of a false long ridge',async()=>{
+ const {buildingMasses}=await load;
+ const roof=buildingMasses(square({'roof:shape':'hip'}),origin)[0].roof;
+ assert.equal(roof.style,'hip');
+ assert.equal(roof.ridge,null);
+ assert.equal(roof.features.ridgeCapCount,0);
+ assert.ok(roof.positions.length>0&&roof.indices.length>0);
+ assert.ok(roof.positions.every(Number.isFinite));
+});
