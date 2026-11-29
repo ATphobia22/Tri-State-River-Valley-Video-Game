@@ -20,7 +20,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null}){
  const lamp=new PointLight('explorer-lamp',new Vector3(0,4,0),scene);
  lamp.diffuse=new Color3(1,.76,.42);lamp.intensity=0;lamp.range=14;
  const stateNode=document.getElementById('adventure-status');
- const keys=new Set();
+ const keys=new Set();qa.activeMovementKeys=[];
  const interactButton=document.getElementById('discover-waypoint');
  const cycleButton=document.getElementById('cycle-time');
  function updateHUD(){
@@ -79,7 +79,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null}){
   lamp.position.set(snapshot.position.x,4,snapshot.position.z);
   lamp.intensity=snapshot.hour>=19?1.4:0;
   camera.setTarget(new Vector3(snapshot.position.x,1.5,snapshot.position.z));
-  qa.playable=true;qa.playerPosition={...snapshot.position};qa.discoveredCount=snapshot.discovered.length;
+  qa.playable=true;qa.playerPosition={...snapshot.position};qa.activeMovementKeys=[...keys];qa.discoveredCount=snapshot.discovered.length;
   qa.nearby=snapshot.nearby;qa.hour=snapshot.hour;
   if(performance.now()-lastHUD>250){updateHUD();lastHUD=performance.now();}
  });
