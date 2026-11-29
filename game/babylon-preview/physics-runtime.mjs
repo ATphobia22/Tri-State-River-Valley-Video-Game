@@ -263,7 +263,7 @@ export async function createPhysicsRuntime(scene, {
         !finite(capsuleHeight) || capsuleHeight < 1.2 || capsuleHeight > 4 ||
         !finite(capsuleRadius) || capsuleRadius < 0.2 || capsuleRadius > 1.2 ||
         capsuleHeight < capsuleRadius * 2) return null;
-    const controller = new PhysicsCharacterController(vector(position), {
+    let controller = new PhysicsCharacterController(vector(position), {
       capsuleHeight, capsuleRadius
     }, scene);
     let controllerDisposed = false;
@@ -277,8 +277,18 @@ export async function createPhysicsRuntime(scene, {
       controller.moveWithCollisions(vector(target));
       return readPosition();
     };
+    const teleportTo = target => {
+      if (disposed || controllerDisposed ||
+          ![target?.x,target?.y,target?.z].every(finite)) return null;
+      controller.dispose();
+      controller = new PhysicsCharacterController(vector(target), {
+        capsuleHeight, capsuleRadius
+      }, scene);
+      return readPosition();
+    };
     const handle = Object.freeze({
       moveTo,
+      teleportTo,
       getPosition: readPosition,
       dispose() {
         if (controllerDisposed) return;
