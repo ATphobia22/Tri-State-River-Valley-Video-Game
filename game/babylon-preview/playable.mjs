@@ -140,7 +140,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
     snapshot=game.snapshot();
    }
    qa.characterController={state:'enabled',backend:'Babylon Physics V2 / Havok',
-    movement:'swept-capsule',capsuleHeight:3,capsuleRadius:.8};
+    movement:'swept-capsule',capsuleHeight:3,capsuleRadius:.8,maxSlopeDegrees:38,stepHeightMeters:.32};
   }else{
    snapshot=game.move(dx,dz,dt,sprint);
    if(!physicsCharacterController)qa.characterController={state:'deterministic-fallback',
