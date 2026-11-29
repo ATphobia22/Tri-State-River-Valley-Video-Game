@@ -137,8 +137,15 @@ function findIntersections(segments,{cellSize,maxCandidatePairs,maxIntersections
 function makeBatch(){return {positions:[],indices:[],items:0};}
 function appendQuad(batch,corners,budget){
  if(budget.exhausted||budget.vertices+4>budget.maxVertices){budget.exhausted=true;return false;}
+ // Every road-detail surface is viewed from above. Keep triangle normals upward even
+ // when a line's direction or sidewalk side reverses the generated corner order.
+ const a=corners[0],b=corners[1],c=corners[2];
+ const abx=b[0]-a[0],abz=b[2]-a[2],acx=c[0]-a[0],acz=c[2]-a[2];
+ const normalY=abz*acx-abx*acz;
+ if(!Number.isFinite(normalY)||Math.abs(normalY)<1e-9)return false;
+ const ordered=normalY<0?[corners[0],corners[3],corners[2],corners[1]]:corners;
  const base=batch.positions.length/3;
- for(const point of corners)batch.positions.push(point[0],point[1],point[2]);
+ for(const point of ordered)batch.positions.push(point[0],point[1],point[2]);
  batch.indices.push(base,base+1,base+2,base,base+2,base+3);
  batch.items++;budget.vertices+=4;return true;
 }
@@ -308,7 +315,7 @@ export function buildRoadDetailsGeometry(collection,origin,heightAtLocal=()=>0,{
   parkingStallCount:parking.stallCount,parkingSegmentCount:parking.segmentCount,
   meshBatchCount:Object.values(batches).filter(batch=>batch.indices.length>0).length,
   generatedVertices:budget.vertices,maxGeneratedVertices,budgetExhausted:budget.exhausted,
-  source:'Indiana-GIO-road-centerlines',dimensionsAreArtistic:true,
+  source:'Indiana-GIO-road-centerlines',dimensionsAreArtistic:true,windingPolicy:'upward-facing road-detail triangles',
   gameArt:true,surveyAuthority:false,verticalDatumVerified:false,
   provenance:ROAD_DETAILS_PROVENANCE
  });
