@@ -89,15 +89,16 @@ qa={frames:0,meshCount:scene.meshes.length,activeMeshes:0,renderState:'healthy',
  physics:{state:'loading',enabled:false,backend:'Havok Physics V2'}};
 const physicsQaMode=new URLSearchParams(location.search).get('qa')==='physics';
 if(physicsQaMode){
- qa.runPhysicsAcceptance=()=>{
+ qa.runPhysicsAcceptance=async()=>{
   if(!physicsRuntime?.enabled)return Object.freeze({state:'fallback',reason:physicsRuntime?.snapshot?.().reason||'Havok is not initialized'});
   const x=-480,z=-480,y=0,ids=[
    'qa-acceptance-floor','qa-acceptance-ramp','qa-acceptance-step','qa-acceptance-wall'
   ];
   let slopeController=null,stepController=null,wallController=null,controlController=null;
-  // Remove production terrain/building contacts for the isolated flat test pad, then restore them.
-  physicsRuntime.registerWorld({terrainMesh:null,buildings:[],heightAtLocal:()=>0});
   const finitePosition=p=>p&&[p.x,p.y,p.z].every(Number.isFinite);
+  const afterFrame=()=>new Promise(resolve=>scene.onAfterRenderObservable.addOnce(()=>resolve()));
+  // Remove production terrain/building contacts for an isolated flat collision pad, then restore them.
+  physicsRuntime.registerWorld({terrainMesh:null,buildings:[],heightAtLocal:()=>0});
   try{
    const floor=physicsRuntime.addStaticBox(ids[0],{x,y:y-.1,z,width:40,height:.2,depth:40});
    const angle=20*Math.PI/180;
@@ -106,40 +107,57 @@ if(physicsQaMode){
     width:8,height:.25,depth:4,roll:angle
    });
    const step=physicsRuntime.addStaticBox(ids[2],{
-    x:x+3,y:y+.14,z,width:.5,height:.28,depth:4
+    x:x-3.5,y:y+.14,z,width:.5,height:.28,depth:4
    });
    const wall=physicsRuntime.addStaticBox(ids[3],{
-    x:x+3,y:y+2.5,z:z+10,width:.2,height:5,depth:6
+    x:x+2.5,y:y+2.5,z:z+10,width:.2,height:5,depth:6
    });
    if(!floor||!ramp||!step||!wall)throw Error('QA collision geometry could not be created');
+   await afterFrame();await afterFrame();
    slopeController=physicsRuntime.createCharacterController({
     x:x-3,y:y+Math.sin(angle)+.25*Math.cos(angle)+1.5,z:z-10
    },{capsuleHeight:3,capsuleRadius:.8});
+   await afterFrame();
    const slopeStart=slopeController?.getPosition();
-   const slopeEnd=slopeController?.moveBy({x:6,y:6*Math.sin(angle),z:0});
+   slopeController?.moveBy({x:6,y:6*Math.sin(angle),z:0});
+   await afterFrame();
+   const slopeEnd=slopeController?.getPosition();
    const slopePassed=finitePosition(slopeStart)&&finitePosition(slopeEnd)&&
     slopeEnd.x>slopeStart.x+5&&slopeEnd.y>slopeStart.y+1.7;
    slopeController.dispose();slopeController=null;
-   stepController=physicsRuntime.createCharacterController({x:x-2,y:y+1.5,z},{capsuleHeight:3,capsuleRadius:.8});
-   const stepEnd=stepController?.moveBy({x:8,y:0,z:0});
-   const stepPassed=finitePosition(stepEnd)&&stepEnd.x>x+4.4;
+   stepController=physicsRuntime.createCharacterController({x:x-5,y:y+1.5,z},{capsuleHeight:3,capsuleRadius:.8});
+   await afterFrame();
+   stepController?.moveBy({x:3,y:0,z:0});
+   await afterFrame();
+   const stepEnd=stepController?.getPosition();
+   const stepPassed=finitePosition(stepEnd)&&stepEnd.x>x-2.5;
    stepController.dispose();stepController=null;
-   wallController=physicsRuntime.createCharacterController({x:x-2,y:y+1.5,z:z+10},{capsuleHeight:3,capsuleRadius:.8});
+   wallController=physicsRuntime.createCharacterController({x,y:y+1.5,z:z+10},{capsuleHeight:3,capsuleRadius:.8});
+   await afterFrame();
    const wallStart=wallController?.getPosition();
-   const wallEnd=wallController?.moveBy({x:8,y:0,z:0});
+   wallController?.moveBy({x:4,y:0,z:0});
+   await afterFrame();
+   const wallEnd=wallController?.getPosition();
    const wallBlocked=finitePosition(wallStart)&&finitePosition(wallEnd)&&
-    Math.abs(wallEnd.x-wallStart.x)<.15;
-   const slideEnd=wallController?.moveBy({x:0,y:0,z:2});
-   const wallSlide=finitePosition(slideEnd)&&slideEnd.z>z+11.5&&Math.abs(slideEnd.x-wallStart.x)<.15;
+    wallEnd.x>x+1&&wallEnd.x<x+2.1;
+   wallController?.moveBy({x:0,y:0,z:2});
+   await afterFrame();
+   const slideEnd=wallController?.getPosition();
+   const wallSlide=finitePosition(slideEnd)&&slideEnd.z>z+11.5&&Math.abs(slideEnd.x-wallEnd.x)<.2;
    const recoveryStart=slideEnd;
-   const recoveryEnd=wallController?.moveBy({x:-1.5,y:0,z:0});
+   wallController?.moveBy({x:-1.5,y:0,z:0});
+   await afterFrame();
+   const recoveryEnd=wallController?.getPosition();
    const recovery=finitePosition(recoveryStart)&&finitePosition(recoveryEnd)&&
     recoveryEnd.x<recoveryStart.x-.75;
    physicsRuntime.removeBody(ids[3]);
-   controlController=physicsRuntime.createCharacterController({x:x-2,y:y+1.5,z:z+10},{capsuleHeight:3,capsuleRadius:.8});
+   controlController=physicsRuntime.createCharacterController({x,y:y+1.5,z:z+10},{capsuleHeight:3,capsuleRadius:.8});
+   await afterFrame();
    const controlStart=controlController?.getPosition();
-   const controlEnd=controlController?.moveBy({x:8,y:0,z:0});
-   const clearLane=finitePosition(controlStart)&&finitePosition(controlEnd)&&controlEnd.x>controlStart.x+5;
+   controlController?.moveBy({x:4,y:0,z:0});
+   await afterFrame();
+   const controlEnd=controlController?.getPosition();
+   const clearLane=finitePosition(controlStart)&&finitePosition(controlEnd)&&controlEnd.x>controlStart.x+3.5;
    return Object.freeze({
     state:'completed',backend:physicsRuntime.snapshot().backend,
     slope:{passed:slopePassed,start:slopeStart,end:slopeEnd,maxSlopeDegrees:38},
