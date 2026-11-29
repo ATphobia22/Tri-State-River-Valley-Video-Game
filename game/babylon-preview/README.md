@@ -48,3 +48,10 @@ No deleted issue is required or recreated. No survey authority, regulatory certi
 - The downtown street pass now adds bounded project-original 3D streetlights with warm emissive lenses, red fire hydrants and green street-name sign assemblies along named Indiana GIO road corridors. Placement is clipped to the local game radius, sampled against the relative terrain surface, alternated across sidewalk sides and capped by explicit feature/vertex budgets. The dimensions and placement are artistic presentation estimates; no right-of-way or engineering claim is made.
 
 - Downtown intersections now receive bounded zebra-crosswalk geometry, sloped sidewalk curb cuts, raised tactile warning-pad dots and painted parallel-parking stall boundaries. Crosswalk placement is derived from intersecting local road centerlines with a spatial grid, deduplicated by intersection and limited to the nearest game-area intersections; parking is generated only on eligible named local streets. All dimensions remain artistic estimates, and geometry has explicit intersection, feature and vertex budgets.
+
+
+## Babylon Physics V2 — Havok
+
+The Babylon preview now initializes the pinned \`@babylonjs/havok@1.3.14\` MIT runtime from the npm bundle; it does not fetch a physics engine from a CDN. WebAssembly SIMD is feature-tested before initialization. Browsers without SIMD retain the existing deterministic game movement, collision and terrain-grounding path instead of failing to boot (Havok's web build requires SIMD; the documented iOS baseline is 16.4).
+
+The physics scene uses one static mesh collider for the relative-height terrain, a bounded set of low-poly static boxes for imported town-building footprints, and a dynamic rigid-body fishing bobber colliding with a small water-surface game-art proxy. These are gameplay collision approximations, not engineering or survey geometry. The player controller still uses the existing deterministic movement/collision rules; full physics-driven character-controller parity is a separate increment.

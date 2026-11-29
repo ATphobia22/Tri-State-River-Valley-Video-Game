@@ -1,0 +1,72 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {pathToFileURL}=require('node:url');
+const runtimePromise=import(pathToFileURL(path.resolve(__dirname,'../babylon-preview/physics-runtime.mjs')).href);
+
+test('Havok Physics V2 dependency is exactly pinned with MIT package and SIMD fallback',async()=>{
+ const pkg=require('../package.json');
+ const lock=require('../package-lock.json');
+ const {supportsWasmSimd,HAVOK_RUNTIME_POLICY}=await runtimePromise;
+ assert.equal(pkg.dependencies['@babylonjs/havok'],'1.3.14');
+ assert.equal(lock.packages['node_modules/@babylonjs/havok'].version,'1.3.14');
+ assert.equal(lock.packages['node_modules/@babylonjs/havok'].license,'MIT');
+ assert.equal(HAVOK_RUNTIME_POLICY.license,'MIT');
+ assert.equal(HAVOK_RUNTIME_POLICY.simdRequired,true);
+ assert.equal(HAVOK_RUNTIME_POLICY.iosMinimumForWasmSimd,'16.4');
+ assert.equal(supportsWasmSimd({validate:()=>false}),false);
+ assert.equal(supportsWasmSimd({validate:()=>true}),true);
+ assert.equal(typeof supportsWasmSimd(),'boolean');
+});
+
+test('Havok creates real static and dynamic bodies and reports bounded world colliders',async t=>{
+ const {NullEngine,Scene,MeshBuilder}=await import('@babylonjs/core');
+ const {createPhysicsRuntime}=await runtimePromise;
+ const engine=new NullEngine({renderWidth:64,renderHeight:64,textureSize:64});
+ const scene=new Scene(engine);
+ const runtime=await createPhysicsRuntime(scene,{maxBuildingColliders:8});
+ if(!runtime.enabled){
+  t.skip(runtime.snapshot().reason||'WebAssembly SIMD unavailable');
+  scene.dispose();engine.dispose();return;
+ }
+ try{
+  const ground=runtime.addStaticBox('test-ground',{x:0,y:0,z:0,width:12,height:.2,depth:12});
+  assert.ok(ground,'static ground aggregate is created');
+  const ball=MeshBuilder.CreateSphere('test-dynamic-ball',{diameter:.5,segments:12},scene);
+  ball.position.set(0,3,0);
+  const dynamic=runtime.addDynamicSphere('test-dynamic-ball',ball,{mass:1,friction:.4,restitution:.05});
+  assert.ok(dynamic,'dynamic sphere aggregate is created');
+  assert.equal(runtime.setLinearVelocity('test-dynamic-ball',{x:0,y:2,z:0}),true);
+  assert.ok(runtime.getBodyState('test-dynamic-ball').velocity.y>1.9);
+  const world=runtime.registerWorld({
+   terrainMesh:null,
+   buildings:[{slug:'test-store',centerX:4,centerZ:5,width:8,depth:6,scale:1,
+    dimensionsMeters:[8,7,6],yaw:.1}],
+   heightAtLocal:()=>0
+  });
+  assert.equal(world.buildingColliderCount,1,world);
+  assert.ok(world.staticColliderCount>=2,world);
+  assert.equal(world.dynamicBodyCount,1,world);
+  for(let i=0;i<30;i++)scene.render();
+  const state=runtime.getBodyState('test-dynamic-ball');
+  assert.ok(Number.isFinite(state.position.y)&&Number.isFinite(state.velocity.y),state);
+  assert.equal(runtime.snapshot().backend,'Havok Physics V2');
+ }finally{
+  runtime.dispose();
+  scene.dispose();
+  engine.dispose();
+ }
+});
+
+test('Havok runtime uses local npm WASM and does not add a CDN or runtime network request',()=>{
+ const source=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/physics-runtime.mjs'),'utf8');
+ const vite=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/vite.config.mjs'),'utf8');
+ assert.match(source,/from '@babylonjs\\/havok'/);
+ assert.match(source,/new HavokPlugin\\(true, havok\\)/);
+ assert.match(source,/PhysicsShapeType\\.MESH/);
+ assert.match(source,/maxBuildingColliders/);
+ assert.doesNotMatch(source,/cdn\\.babylonjs\\.com|https?:\\/\\//i);
+ assert.match(vite,/assetsInclude/);
+});
