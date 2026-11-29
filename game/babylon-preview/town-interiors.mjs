@@ -250,10 +250,15 @@ export function mountTownInteriors(scene,{
   else if(result.handled)sync(position);
   return result;
  }
- function setVisible(value){visible=Boolean(value);if(!visible)for(const root of roots.values())root.setEnabled(false);}
+ function setVisible(value){
+  visible=Boolean(value);
+  if(!visible){
+   for(const plan of plans){roots.get(plan.id)?.setEnabled(false);externalStage?.setExteriorVisible?.(plan.slug,true);}
+  }
+ }
  function dispose(){
   if(disposed)return;disposed=true;
-  for(const root of roots.values())root.dispose(false,true);
+  for(const root of roots.values())root.dispose(false,false);
   roots.clear();
   for(const mesh of meshes)if(mesh.metadata?.kind==='interior-portal')try{mesh.dispose(false,false);}catch{}
   for(const light of lights)light.dispose();
