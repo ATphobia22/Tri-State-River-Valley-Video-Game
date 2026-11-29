@@ -6,7 +6,7 @@ import {createScoutCompanion} from './scout-companion.mjs';
 export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerrainHeight=()=>0,getInteriorManager=()=>null}){
  const game=createAdventure({storage:getBrowserStorage(window)});
  const player=MeshBuilder.CreateCapsule('playable-explorer',{height:3,radius:.8},scene);
- let heroVisual=null,heading=0;
+ let heroVisual=null,heading=0,physicsCharacterController=null;
  const scout=createScoutCompanion(scene);
  const outfit=new PBRMaterial('explorer-cloth',scene);outfit.albedoColor=new Color3(.89,.65,.31);outfit.roughness=.92;player.material=outfit;
  const markers=new Map();
@@ -61,6 +61,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
    if(transition.position&&!game.setPosition(transition.position.x,transition.position.z)){
     qa.interiorError='courthouse portal destination was blocked by the game collision map';
    }else{
+    physicsCharacterController?.moveTo({x:transition.position.x,y:groundAt(transition.position.x,transition.position.z)+1.5,z:transition.position.z});
     qa.interiorState=transition.action;
     qa.interiorId=transition.interiorId||'posey-county-courthouse-lobby';
     qa.interiorTitle=transition.title||'Posey County Courthouse';
@@ -123,7 +124,26 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
            Number(keys.has('w')||keys.has('arrowup')||keys.has('forward'));
   const before=game.snapshot().position;
   const sprint=keys.has('shift')||keys.has('sprint');
-  const snapshot=game.move(dx,dz,dt,sprint);
+  let snapshot;
+  if(physicsCharacterController && Math.hypot(dx,dz)>1e-8){
+   const magnitude=Math.hypot(dx,dz),speed=sprint?15:9;
+   const targetX=before.x+(dx/magnitude)*speed*dt;
+   const targetZ=before.z+(dz/magnitude)*speed*dt;
+   const targetGround=groundSample(targetX,targetZ).height;
+   const moved=physicsCharacterController.moveTo({x:targetX,y:targetGround+1.5,z:targetZ});
+   if(moved && game.setPosition(moved.x,moved.z)){
+    snapshot=game.snapshot();
+   }else{
+    physicsCharacterController.moveTo({x:before.x,y:groundAt(before.x,before.z)+1.5,z:before.z});
+    snapshot=game.snapshot();
+   }
+   qa.characterController={state:'enabled',backend:'Babylon Physics V2 / Havok',
+    movement:'swept-capsule',capsuleHeight:3,capsuleRadius:.8};
+  }else{
+   snapshot=game.move(dx,dz,dt,sprint);
+   if(!physicsCharacterController)qa.characterController={state:'deterministic-fallback',
+    backend:'existing-gameplay-collision'};
+  }
   const traveled=Math.hypot(snapshot.position.x-before.x,snapshot.position.z-before.z);
   if(traveled>0.0001)heading=Math.atan2(snapshot.position.x-before.x,snapshot.position.z-before.z);
   const playerGround=groundSample(snapshot.position.x,snapshot.position.z);
@@ -151,6 +171,19 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
   qa.nearby=snapshot.nearby;qa.hour=snapshot.hour;
   if(performance.now()-lastHUD>250){updateHUD();lastHUD=performance.now();}
  });
+ function attachPhysicsController(controller){
+  if(!controller||typeof controller.moveTo!=='function'||
+     typeof controller.getPosition!=='function'||typeof controller.dispose!=='function')
+   throw Error('a disposable Havok capsule controller is required');
+  if(physicsCharacterController)physicsCharacterController.dispose();
+  physicsCharacterController=controller;
+  const position=game.snapshot().position;
+  const moved=physicsCharacterController.moveTo({x:position.x,y:groundAt(position.x,position.z)+1.5,z:position.z});
+  if(!moved){physicsCharacterController.dispose();physicsCharacterController=null;return false;}
+  qa.characterController={state:'enabled',backend:'Babylon Physics V2 / Havok',
+   movement:'swept-capsule',capsuleHeight:3,capsuleRadius:.8};
+  return true;
+ }
  function attachHeroVisual(controller){
   if(!controller||typeof controller.setPose!=='function'||typeof controller.dispose!=='function')
    throw Error('a disposable skinned hero controller is required');
@@ -162,6 +195,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
   return true;
  }
  function stop(){
+  physicsCharacterController?.dispose();physicsCharacterController=null;
   scout.dispose();
   if(heroVisual){heroVisual.dispose();heroVisual=null;}
   scene.onBeforeRenderObservable.remove(observer);
@@ -173,5 +207,5 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
   interactButton?.removeEventListener('click',handleInteraction);cycleButton?.removeEventListener('click',cycleTime);
  }
  window.addEventListener('pagehide',stop,{once:true});
- return Object.freeze({snapshot:game.snapshot,stop,attachHeroVisual,setWorldObstacles:game.setWorldObstacles,scout});
+ return Object.freeze({snapshot:game.snapshot,stop,attachHeroVisual,attachPhysicsController,setWorldObstacles:game.setWorldObstacles,scout});
 }
