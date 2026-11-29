@@ -120,7 +120,8 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert abs(start_position["x"] - 30) < .01 and abs(start_position["z"]) < .01, start_position
                 start_x = start_position["x"]
                 if name == "desktop":
-                    page.locator("#babylon-world").click(position={"x": 700, "y": 500})
+                    page.locator("#babylon-world").focus()
+                    assert page.evaluate("document.activeElement?.id") == "babylon-world"
                     page.keyboard.down("a")
                     page.wait_for_timeout(1300)
                     page.keyboard.up("a")
