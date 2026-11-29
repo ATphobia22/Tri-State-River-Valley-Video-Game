@@ -113,3 +113,11 @@ test('collision-safe downtown dogleg reaches the river pier without teleporting'
  assert.ok(Math.hypot(position.x-pier.x,position.z-pier.z)<=8,position);
  assert.equal(game.nearby()?.id,'pier');
 });
+
+test('gameplay waypoints are ground-level rings and cannot occlude the player',()=>{
+ const fs=require('node:fs');const source=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/playable.mjs'),'utf8');
+ assert.match(source,/MeshBuilder\.CreateTorus\('waypoint-/);
+ assert.match(source,/occludesPlayer:false/);
+ assert.match(source,/qa\.waypointMarkerType='ground-ring'/);
+ assert.doesNotMatch(source,/CreateCylinder\('waypoint-/);
+});
