@@ -110,7 +110,7 @@ function appendBox(batch,item,center,size,yaw=0,budget) {
  }
  for(let face=0;face<6;face++) {
   const b=base+face*4;
-  batch.indices.push(b,b+1,b+2,b,b+2,b+3);
+  batch.indices.push(b,b+2,b+1,b,b+3,b+2);
  }
  budget.vertices+=24;batch.items++;
  return true;
@@ -128,13 +128,13 @@ function appendCylinder(batch,item,center,radius,height,segments=12,budget) {
  }
  for(let i=0;i<segments;i++) {
   const a=base+i,b=a+1,d=base+segments+1+i,c=d+1;
-  batch.indices.push(a,b,c,a,c,d);
+  batch.indices.push(a,c,b,a,d,c);
  }
  const bottom=base+(segments+1)*2,top=bottom+1;
  batch.positions.push(item.x+cx,item.y+cy-half,item.z+cz,item.x+cx,item.y+cy+half,item.z+cz);
  for(let i=0;i<segments;i++) {
   const a=base+i,b=a+1,c=base+segments+1+i,d=c+1;
-  batch.indices.push(bottom,b,a,top,c,d);
+  batch.indices.push(bottom,a,b,top,d,c);
  }
  budget.vertices+=vertices;batch.items++;
  return true;
