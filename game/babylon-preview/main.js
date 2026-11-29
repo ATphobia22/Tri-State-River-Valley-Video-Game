@@ -9,6 +9,7 @@ import {installLocalMedia} from './local-media.mjs';
 import {installSharedActivities} from './activities-ui.mjs';
 import {createFrameSupervisor} from './frame-supervisor.mjs';
 import {mountGeographicStage} from './geo-stage.mjs';
+import {createPhysicsRuntime} from './physics-runtime.mjs';
 import {detectBrowserCapabilities,chooseComputeProfile} from './runtime-capabilities.mjs';
 const canvas=document.getElementById('babylon-world');
 const status=document.getElementById('status');
@@ -42,6 +43,9 @@ sun.position=new Vector3(50,90,35);sun.intensity=2;
 let shadows=new ShadowGenerator(1024,sun);
 shadows.usePercentageCloserFiltering=true;
 const staticShadowCasters=new Set();
+const physicsAbort=new AbortController();
+let physicsRuntime=null,geographyInfo=null,worldPhysicsRegistered=false,activityPhysicsAttached=false;
+let sharedActivities=null,playerPhysicsAttached=false,adventure=null;
 let geographicState='loading';
 let geography=null,qa=null;
 function applyQuality(name){
@@ -58,6 +62,7 @@ function applyQuality(name){
   if(!Array.isArray(renderList)||!renderList.includes(caster))shadows.addShadowCaster(caster,false);
  }
  const terrainResolution=geography?.setTerrainResolution(p.terrainResolution);
+ if(terrainResolution&&physicsRuntime?.enabled){physicsRuntime.replaceTerrain(geography?.terrain?.mesh);qa.physics=physicsRuntime.snapshot();}
  if(qa&&terrainResolution){qa.terrainResolution=terrainResolution;qa.meshCount=scene.meshes.length;qa.vegetation=geography?.vegetation?.metadata??qa.vegetation??null;}
  const terrainState=geography?.terrain?.metadata?.state||'loading';
  status.textContent='Babylon.js WebGL'+engine.webGLVersion+' · '+p.name+
@@ -76,7 +81,41 @@ const browserCapabilities=detectBrowserCapabilities({
  hardwareConcurrency:navigator.hardwareConcurrency
 });
 qa={frames:0,meshCount:scene.meshes.length,activeMeshes:0,renderState:'healthy',renderFaults:0,heroState:'loading',
- browserCapabilities,computePolicy:chooseComputeProfile(browserCapabilities)};
+ browserCapabilities,computePolicy:chooseComputeProfile(browserCapabilities),
+ physics:{state:'loading',enabled:false,backend:'Havok Physics V2'}};
+function attachPhysicsRuntime(){
+ if(!physicsRuntime?.enabled)return;
+ if(geographyInfo&&!worldPhysicsRegistered){
+  physicsRuntime.registerWorld({terrainMesh:geography?.terrain?.mesh,
+   buildings:geographyInfo.externalTownAssets?.assets||[],
+   heightAtLocal:(x,z)=>geography?.terrain?.heightAtLocal(x,z)??0});
+  worldPhysicsRegistered=true;
+ }
+ if(geographyInfo && adventure && !playerPhysicsAttached){
+  const position=adventure.snapshot().position;
+  const ground=geography?.terrain?.heightAtLocal(position.x,position.z)??0;
+  const character=physicsRuntime.createCharacterController({
+   x:position.x,y:ground+1.5,z:position.z
+  },{capsuleHeight:3,capsuleRadius:.8});
+  if(character){
+   playerPhysicsAttached=adventure.attachPhysicsController(character);
+   qa.physicsCharacter=playerPhysicsAttached?'havok-swept-capsule':'deterministic-fallback';
+  }else{
+   qa.physicsCharacter='deterministic-fallback';
+  }
+ }
+ if(sharedActivities&&!activityPhysicsAttached){
+  sharedActivities.setPhysicsRuntime(physicsRuntime);
+  activityPhysicsAttached=true;
+ }
+ qa.physics=physicsRuntime.snapshot();
+}
+void createPhysicsRuntime(scene,{signal:physicsAbort.signal}).then(runtime=>{
+ physicsRuntime=runtime;qa.physics=runtime.snapshot();attachPhysicsRuntime();
+}).catch(error=>{
+ qa.physics={state:'fallback',enabled:false,backend:'deterministic-gameplay-collision',
+  reason:String(error?.message||error)};
+});
 geography=mountGeographicStage(scene,{getTerrainResolution:()=>resolve(quality.value).terrainResolution});
 const layerControls=[...document.querySelectorAll('[data-world-layer]')];
 const layerVisibility=new Map(layerControls.map(control=>[control.dataset.worldLayer,true]));
@@ -93,6 +132,7 @@ for(const control of layerControls){
 }
 
 void geography.ready.then(info=>{
+ geographyInfo=info;
  geographicState=info.state==='source-plotted'?'source-plotted':'unavailable';
  qa.terrainResolution=geography.setTerrainResolution(resolve(quality.value).terrainResolution);
  qa.geography=info;
@@ -103,19 +143,20 @@ void geography.ready.then(info=>{
  for(const mesh of geography.courthouse?.meshes||[])staticShadowCasters.add(mesh);
  qa.meshCount=scene.meshes.length;
  applyQuality(quality.value);
+ attachPhysicsRuntime();
 }).catch(error=>{
  geographicState='unavailable';
  qa.geography={state:'unavailable',error:String(error?.message||error)};
  qa.vegetation=null;
  applyQuality(quality.value);
 });
-let sharedActivities=null;
-const adventure=installPlayable({
+adventure=installPlayable({
  scene,engine,camera,qa,onDiscover:id=>sharedActivities?.onDiscover(id),
  getTerrainHeight:(x,z)=>geography?.terrain?.heightAtLocal(x,z),
  getInteriorManager:()=>geography?.interiorManager
 });
 sharedActivities=installSharedActivities({scene,adventure,qa});
+attachPhysicsRuntime();
 // Checkpoint reconciliation: existing discovered waypoints earn canonical legacy
 // rewards exactly once, including saves created before the shared-rule migration.
 for(const id of adventure.snapshot().discovered)sharedActivities.onDiscover(id);
@@ -154,4 +195,4 @@ const renderSupervisor=createFrameSupervisor({
 });
 engine.runRenderLoop(()=>renderSupervisor.tick());
 window.addEventListener('resize',()=>engine.resize());
-window.addEventListener('pagehide',()=>{panelToggle?.removeEventListener('click',togglePanel);heroAbort.abort();media?.dispose();sharedActivities?.dispose();geography.dispose();engine.stopRenderLoop();scene.dispose();engine.dispose();},{once:true});
+window.addEventListener('pagehide',()=>{panelToggle?.removeEventListener('click',togglePanel);heroAbort.abort();physicsAbort.abort();physicsRuntime?.dispose();media?.dispose();sharedActivities?.dispose();geography.dispose();engine.stopRenderLoop();scene.dispose();engine.dispose();},{once:true});

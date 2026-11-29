@@ -202,6 +202,37 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert hero["heroRootNodeCount"] >= 1, hero
                 # Babylon now runs the canonical family game rules, not a separate scoring demo.
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.activities?.rules === 'canonical-ValleyCore'", timeout=10000)
+                page.wait_for_function("""() => {
+                  const qa=window.__RIVER_BABYLON_QA__;
+                  const physics=qa?.physics;
+                  const activity=qa?.activities?.physics;
+                  const bobber=activity?.bobber;
+                  return physics?.state==='enabled' && physics.simdSupported===true &&
+                    physics.staticColliderCount>0 && physics.buildingColliderCount>0 &&
+                    physics.dynamicBodyCount>0 && activity?.state==='havok' &&
+                    activity.bobberDynamic===true && bobber?.position?.y<0.46 &&
+                    bobber?.position?.y>0.2;
+                }""", timeout=45000, polling=100)
+                page.wait_for_function("""() => {
+                  const qa=window.__RIVER_BABYLON_QA__;
+                  return qa?.physicsCharacter==='havok-swept-capsule' &&
+                    qa?.physics?.characterControllerCount===1;
+                }""", timeout=30000, polling=100)
+                physics = page.evaluate("window.__RIVER_BABYLON_QA__.physics")
+                assert physics["characterControllerCount"] == 1, physics
+                capsule = physics.get("characterCapsule") or {}
+                assert capsule.get("height") == 3 and capsule.get("radius") == 0.8, capsule
+                assert capsule.get("maxSlopeDegrees") == 38 and capsule.get("stepHeightMeters") == 0.32, capsule
+                character = page.evaluate("window.__RIVER_BABYLON_QA__.characterController")
+                assert character.get("state") == "enabled" and character.get("movement") == "swept-capsule", character
+                assert character.get("stepHeightMeters") == 0.32 and character.get("maxSlopeDegrees") == 38, character
+                assert physics["backend"] == "Havok Physics V2" and physics["version"] == "1.3.14", physics
+                assert physics["license"] == "MIT" and physics["simdSupported"] is True, physics
+                assert physics["staticColliderCount"] >= 1 and physics["buildingColliderCount"] > 0, physics
+                assert physics["dynamicBodyCount"] >= 1 and physics["gravityY"] == -9.81, physics
+                activity_physics = page.evaluate("window.__RIVER_BABYLON_QA__.activities.physics")
+                assert activity_physics["state"] == "havok" and activity_physics["bobberDynamic"] is True, activity_physics
+                assert activity_physics["bobber"]["position"]["y"] < 0.46, activity_physics
                 activities = page.evaluate("window.__RIVER_BABYLON_QA__.activities")
                 assert activities["wildlifeSpecies"] == 3 and activities["recipes"] == 6, activities
                 for control in ["fishing-cast", "fishing-reel", "farm-action", "cook-action", "hunting-track"]:
@@ -321,7 +352,8 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 # The deterministic Node suite also covers room-wall collision and portal persistence.
                 page.evaluate("""() => localStorage.setItem('river-babylon-webgl2-adventure-v1',
                   JSON.stringify({version:1,discovered:[],hour:16,position:{x:-38,z:49}}))""")
-                page.reload(wait_until="networkidle", timeout=60000)
+                # A live 3D scene may keep async asset/physics requests active; DOM readiness plus the saved-state assertion below is the real gate.
+                page.reload(wait_until="domcontentloaded", timeout=60000)
                 page.wait_for_function("""() => {
                   const qa=window.__RIVER_BABYLON_QA__;
                   return qa?.playable===true && qa.playerPosition?.x===-38 && qa.playerPosition?.z===49;

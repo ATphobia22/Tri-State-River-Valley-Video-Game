@@ -1,0 +1,129 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {pathToFileURL}=require('node:url');
+const runtimePromise=import(pathToFileURL(path.resolve(__dirname,'../babylon-preview/physics-runtime.mjs')).href);
+
+test('Havok Physics V2 dependency is exactly pinned with MIT package and SIMD fallback',async()=>{
+ const pkg=require('../package.json');
+ const lock=require('../package-lock.json');
+ const {supportsWasmSimd,HAVOK_RUNTIME_POLICY}=await runtimePromise;
+ assert.equal(pkg.dependencies['@babylonjs/havok'],'1.3.14');
+ assert.equal(lock.packages['node_modules/@babylonjs/havok'].version,'1.3.14');
+ assert.equal(lock.packages['node_modules/@babylonjs/havok'].license,'MIT');
+ assert.equal(HAVOK_RUNTIME_POLICY.license,'MIT');
+ assert.equal(HAVOK_RUNTIME_POLICY.simdRequired,true);
+ assert.equal(HAVOK_RUNTIME_POLICY.iosMinimumForWasmSimd,'16.4');
+ assert.equal(supportsWasmSimd({validate:()=>false}),false);
+ assert.equal(supportsWasmSimd({validate:()=>true}),true);
+ assert.equal(typeof supportsWasmSimd(),'boolean');
+});
+
+test('Havok creates real static and dynamic bodies and reports bounded world colliders',async t=>{
+ const {NullEngine,Scene,MeshBuilder}=await import('@babylonjs/core');
+ const {createPhysicsRuntime}=await runtimePromise;
+ const engine=new NullEngine({renderWidth:64,renderHeight:64,textureSize:64});
+ const scene=new Scene(engine);
+ const runtime=await createPhysicsRuntime(scene,{maxBuildingColliders:8});
+ if(!runtime.enabled){
+  t.skip(runtime.snapshot().reason||'WebAssembly SIMD unavailable');
+  scene.dispose();engine.dispose();return;
+ }
+ try{
+  const ground=runtime.addStaticBox('test-ground',{x:0,y:0,z:0,width:12,height:.2,depth:12});
+  assert.ok(ground,'static ground aggregate is created');
+  const ball=MeshBuilder.CreateSphere('test-dynamic-ball',{diameter:.5,segments:12},scene);
+  ball.position.set(0,3,0);
+  const dynamic=runtime.addDynamicSphere('test-dynamic-ball',ball,{mass:1,friction:.4,restitution:.05});
+  assert.ok(dynamic,'dynamic sphere aggregate is created');
+  assert.equal(runtime.setLinearVelocity('test-dynamic-ball',{x:0,y:2,z:0}),true);
+  assert.ok(runtime.getBodyState('test-dynamic-ball').velocity.y>1.9);
+  const world=runtime.registerWorld({
+   terrainMesh:null,
+   buildings:[{slug:'test-store',centerX:4,centerZ:5,width:8,depth:6,scale:1,
+    dimensionsMeters:[8,7,6],yaw:.1}],
+   heightAtLocal:()=>0
+  });
+  assert.equal(world.buildingColliderCount,1,world);
+  assert.ok(world.staticColliderCount>=2,world);
+  assert.equal(world.dynamicBodyCount,1,world);
+  for(let i=0;i<30;i++)scene.render();
+  const state=runtime.getBodyState('test-dynamic-ball');
+  assert.ok(Number.isFinite(state.position.y)&&Number.isFinite(state.velocity.y),state);
+  assert.ok(runtime.addStaticBox('test-step-obstacle',{x:-3.5,y:.14,z:0,width:.5,height:.28,depth:2}));
+  const character=runtime.createCharacterController({x:-5,y:1.7,z:0},{capsuleHeight:3,capsuleRadius:.8});
+  assert.ok(character,'Babylon Physics V2 creates a capsule character controller');
+  const initial=character.getPosition();
+  assert.ok(Number.isFinite(initial.x)&&Number.isFinite(initial.y)&&Number.isFinite(initial.z),initial);
+  const capsule=runtime.snapshot().characterCapsule;
+  assert.equal(capsule.height,3);
+  assert.equal(capsule.radius,.8);
+  assert.equal(capsule.maxSlopeDegrees,38);
+  assert.equal(capsule.stepHeightMeters,.32);
+  const steppedCharacter=character.moveBy({x:3,y:0,z:0});
+  assert.ok(steppedCharacter && steppedCharacter.x>-2.5,
+   {steppedCharacter,expected:'capsule clears the 0.28 m game-art curb step'});
+  const reset=character.teleportTo({x:0,y:1.7,z:0});
+  assert.ok(reset && Math.abs(reset.x)<.05,reset);
+  const wall=runtime.addStaticBox('test-character-wall',{x:2.5,y:2.5,z:0,width:.2,height:5,depth:6});
+  assert.ok(wall,'static wall aggregate is created');
+  const movedCharacter=character.moveBy({x:4,y:0,z:0});
+  assert.ok(movedCharacter && movedCharacter.x>1 && movedCharacter.x<2.1,
+   {movedCharacter,expected:'capsule stops before wall near x=1.6'});
+  const slidCharacter=character.moveBy({x:0,y:0,z:2});
+  assert.ok(slidCharacter && slidCharacter.z>1,
+   {slidCharacter,expected:'capsule continues sliding parallel to wall'});
+  const teleported=character.teleportTo({x:4,y:1.7,z:0});
+  assert.ok(teleported && Math.abs(teleported.x-4)<.05,teleported);
+  assert.equal(runtime.snapshot().characterControllerCount,1);
+  character.dispose();
+  assert.equal(runtime.snapshot().characterControllerCount,0);
+  assert.equal(runtime.snapshot().backend,'Havok Physics V2');
+ }finally{
+  runtime.dispose();
+  scene.dispose();
+  engine.dispose();
+ }
+});
+
+test('Havok runtime uses local npm WASM and does not add a CDN or runtime network request',()=>{
+ const source=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/physics-runtime.mjs'),'utf8');
+ const vite=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/vite.config.mjs'),'utf8');
+ const main=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/main.js'),'utf8');
+ const playable=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/playable.mjs'),'utf8');
+ assert.ok(source.includes("from '@babylonjs/havok'"));
+ assert.ok(source.includes('new HavokPlugin(true, havok)'));
+ assert.ok(source.includes('PhysicsShapeType.MESH'));
+ assert.ok(source.includes('maxBuildingColliders'));
+ assert.ok(source.includes('PhysicsCharacterController'));
+ assert.ok(source.includes('moveWithCollisions'));
+ assert.ok(source.includes('moveBy'));
+ assert.ok(source.includes('setPosition(vector(target))'));
+ assert.ok(source.includes('stepHeight = 0.32'));
+ assert.ok(source.includes('maxSlopeCosine = Math.cos(38 * Math.PI / 180)'));
+ assert.ok(!source.includes('cdn.babylonjs.com')&&!source.includes('https://'));
+ assert.ok(vite.includes('assetsInclude'));
+ assert.ok(main.includes('let sharedActivities=null,playerPhysicsAttached=false,adventure=null;'));
+ assert.ok(main.includes('if(geographyInfo && adventure && !playerPhysicsAttached)'));
+ assert.ok(main.indexOf('physicsRuntime.registerWorld')<main.indexOf('physicsRuntime.createCharacterController'),
+  'world colliders must be registered before the Havok player capsule is created');
+ assert.ok(playable.includes('performance.now()-lastPositionSave>=1500'),
+  'physics movement must persist position at a bounded cadence, not every render frame');
+ assert.ok(playable.includes('const finalPosition=game.snapshot().position;')&&
+  playable.includes('lastPersistedPosition')&&playable.includes('game.setPosition(finalPosition.x,finalPosition.z,true)'),
+  'pagehide must flush unsaved player movement without overwriting a newer external save');
+ assert.ok(playable.includes('Math.hypot(finalPosition.x-lastPersistedPosition.x,finalPosition.z-lastPersistedPosition.z)>.01'));
+});
+
+test('physics movement updates transient position without writing localStorage every frame',async()=>{
+ const {createAdventure}=await import(pathToFileURL(path.resolve(__dirname,'../babylon-preview/gameplay.mjs')).href);
+ let writes=0;
+ const storage={getItem:()=>null,setItem:()=>{writes++;}};
+ const game=createAdventure({storage});
+ assert.equal(game.setPosition(1,1,false),true);
+ assert.equal(writes,0,'frame movement must not serialize localStorage');
+ assert.equal(game.setPosition(2,2),true);
+ assert.equal(writes,1,'portal and explicit position changes remain persisted');
+});

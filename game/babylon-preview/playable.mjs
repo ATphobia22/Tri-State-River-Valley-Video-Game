@@ -5,8 +5,10 @@ import {createScoutCompanion} from './scout-companion.mjs';
 /** Illustrative world gameplay; never reports unsurveyed locations as authoritative geography. */
 export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerrainHeight=()=>0,getInteriorManager=()=>null}){
  const game=createAdventure({storage:getBrowserStorage(window)});
+ let lastPersistedPosition={...game.snapshot().position};
+ const markPositionPersisted=()=>{lastPersistedPosition={...game.snapshot().position};};
  const player=MeshBuilder.CreateCapsule('playable-explorer',{height:3,radius:.8},scene);
- let heroVisual=null,heading=0;
+ let heroVisual=null,heading=0,physicsCharacterController=null;
  const scout=createScoutCompanion(scene);
  const outfit=new PBRMaterial('explorer-cloth',scene);outfit.albedoColor=new Color3(.89,.65,.31);outfit.roughness=.92;player.material=outfit;
  const markers=new Map();
@@ -41,6 +43,8 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
  const cycleButton=document.getElementById('cycle-time');
  function updateHUD(){
   const s=game.snapshot(),stop=game.nearby();
+  // Keep browser QA state synchronized with immediate game-rule changes, not only the next render frame.
+  qa.hour=s.hour;
   let portalCue=null;
   try{portalCue=getInteriorManager()?.prompt?.(s.position)||null;}catch{/* Interior stage may be unloading. */}
   qa.interiorPrompt=portalCue;
@@ -50,7 +54,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
   for(const [id,marker] of markers)marker.material.emissiveColor=s.discovered.includes(id)?new Color3(.45,.28,.04):new Color3(.08,.2,.16);
   if(interactButton)interactButton.disabled=!(portalCue||(stop&&!s.discovered.includes(stop.id)));
  }
- function interact(){const stop=game.nearby();if(!stop)return;const result=game.discover(stop.id);if(result.ok)onDiscover?.(stop.id);updateHUD();}
+ function interact(){const stop=game.nearby();if(!stop)return;const result=game.discover(stop.id);if(result.ok){markPositionPersisted();onDiscover?.(stop.id);}updateHUD();}
  function handleInteraction(){
   let transition=null;
   try{transition=getInteriorManager()?.interact?.(game.snapshot().position)||null;}
@@ -59,6 +63,22 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
    if(transition.position&&!game.setPosition(transition.position.x,transition.position.z)){
     qa.interiorError='courthouse portal destination was blocked by the game collision map';
    }else{
+    if(transition.position&&physicsCharacterController){
+     const target={x:transition.position.x,y:groundAt(transition.position.x,transition.position.z)+1.5,z:transition.position.z};
+     try{
+      const teleported=physicsCharacterController.teleportTo(target);
+      if(!teleported||Math.hypot(teleported.x-target.x,teleported.z-target.z)>.05)
+       throw Error('Havok capsule did not accept the interior portal destination');
+     }catch(error){
+      // A renderer/physics backend failure must never strand the player outside an interior.
+      qa.physicsPortalFallback=String(error?.message||error);
+      try{physicsCharacterController.dispose();}catch{}
+      physicsCharacterController=null;
+      qa.characterController={state:'deterministic-fallback',backend:'existing-gameplay-collision',
+       reason:'portal-teleport-fallback'};
+     }
+    }
+    if(transition.position)markPositionPersisted();
     qa.interiorState=transition.action;
     qa.interiorId=transition.interiorId||'posey-county-courthouse-lobby';
     qa.interiorTitle=transition.title||'Posey County Courthouse';
@@ -68,7 +88,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
   }
   interact();
  }
- function cycleTime(){game.setTime(game.snapshot().hour===16?21:16);updateHUD();}
+ function cycleTime(){if(game.setTime(game.snapshot().hour===16?21:16))markPositionPersisted();updateHUD();}
  function onKeyDown(event){
   const tag=event.target?.tagName?.toLowerCase();if(tag==='select'||tag==='input')return;
   const key=event.key.toLowerCase();
@@ -112,7 +132,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
  window.addEventListener('pointercancel',releasePointer,true);
  interactButton?.addEventListener('click',handleInteraction);cycleButton?.addEventListener('click',cycleTime);
  updateHUD();
- let lastHUD=0;
+ let lastHUD=0,lastPositionSave=performance.now();
  const observer=scene.onBeforeRenderObservable.add(()=>{
   const dt=frameDeltaSeconds(engine.getDeltaTime());
   const dx=Number(keys.has('d')||keys.has('arrowright')||keys.has('right'))-
@@ -121,9 +141,35 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
            Number(keys.has('w')||keys.has('arrowup')||keys.has('forward'));
   const before=game.snapshot().position;
   const sprint=keys.has('shift')||keys.has('sprint');
-  const snapshot=game.move(dx,dz,dt,sprint);
+  let snapshot;
+  if(physicsCharacterController && Math.hypot(dx,dz)>1e-8){
+   const magnitude=Math.hypot(dx,dz),speed=sprint?15:9;
+   const targetX=before.x+(dx/magnitude)*speed*dt;
+   const targetZ=before.z+(dz/magnitude)*speed*dt;
+   const targetGround=groundSample(targetX,targetZ).height;
+   const currentPhysics=physicsCharacterController.getPosition();
+   const moved=physicsCharacterController.moveBy({x:targetX-before.x,
+    y:targetGround+1.5-currentPhysics.y,z:targetZ-before.z});
+   if(moved && game.setPosition(moved.x,moved.z,false)){
+    snapshot=game.snapshot();
+   }else{
+    physicsCharacterController.teleportTo({x:before.x,y:groundAt(before.x,before.z)+1.5,z:before.z});
+    snapshot=game.snapshot();
+   }
+   qa.characterController={state:'enabled',backend:'Babylon Physics V2 / Havok',
+    movement:'swept-capsule',capsuleHeight:3,capsuleRadius:.8,maxSlopeDegrees:38,stepHeightMeters:.32};
+  }else{
+   snapshot=game.move(dx,dz,dt,sprint);
+   if(!physicsCharacterController)qa.characterController={state:'deterministic-fallback',
+    backend:'existing-gameplay-collision'};
+  }
   const traveled=Math.hypot(snapshot.position.x-before.x,snapshot.position.z-before.z);
   if(traveled>0.0001)heading=Math.atan2(snapshot.position.x-before.x,snapshot.position.z-before.z);
+  // Persist at a bounded cadence instead of writing localStorage on every render frame.
+  if(traveled>0.0001&&performance.now()-lastPositionSave>=1500&&
+     game.setPosition(snapshot.position.x,snapshot.position.z,true)){
+   lastPositionSave=performance.now();markPositionPersisted();snapshot=game.snapshot();
+  }
   const playerGround=groundSample(snapshot.position.x,snapshot.position.z);
   const groundY=playerGround.height;
   qa.playerGroundSampled=playerGround.sampled;
@@ -149,6 +195,19 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
   qa.nearby=snapshot.nearby;qa.hour=snapshot.hour;
   if(performance.now()-lastHUD>250){updateHUD();lastHUD=performance.now();}
  });
+ function attachPhysicsController(controller){
+  if(!controller||typeof controller.moveBy!=='function'||
+     typeof controller.getPosition!=='function'||typeof controller.teleportTo!=='function'||typeof controller.dispose!=='function')
+   throw Error('a disposable Havok capsule controller is required');
+  if(physicsCharacterController)physicsCharacterController.dispose();
+  physicsCharacterController=controller;
+  const position=game.snapshot().position;
+  const moved=physicsCharacterController.getPosition();
+  if(!moved){physicsCharacterController.dispose();physicsCharacterController=null;return false;}
+  qa.characterController={state:'enabled',backend:'Babylon Physics V2 / Havok',
+   movement:'swept-capsule',capsuleHeight:3,capsuleRadius:.8,maxSlopeDegrees:38,stepHeightMeters:.32};
+  return true;
+ }
  function attachHeroVisual(controller){
   if(!controller||typeof controller.setPose!=='function'||typeof controller.dispose!=='function')
    throw Error('a disposable skinned hero controller is required');
@@ -160,6 +219,11 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
   return true;
  }
  function stop(){
+  const finalPosition=game.snapshot().position;
+  // Do not overwrite a newer externally supplied save when this session has no unsaved movement.
+  if(Math.hypot(finalPosition.x-lastPersistedPosition.x,finalPosition.z-lastPersistedPosition.z)>.01&&
+     game.setPosition(finalPosition.x,finalPosition.z,true))markPositionPersisted();
+  physicsCharacterController?.dispose();physicsCharacterController=null;
   scout.dispose();
   if(heroVisual){heroVisual.dispose();heroVisual=null;}
   scene.onBeforeRenderObservable.remove(observer);
@@ -171,5 +235,5 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
   interactButton?.removeEventListener('click',handleInteraction);cycleButton?.removeEventListener('click',cycleTime);
  }
  window.addEventListener('pagehide',stop,{once:true});
- return Object.freeze({snapshot:game.snapshot,stop,attachHeroVisual,setWorldObstacles:game.setWorldObstacles,scout});
+ return Object.freeze({snapshot:game.snapshot,stop,attachHeroVisual,attachPhysicsController,setWorldObstacles:game.setWorldObstacles,scout});
 }
