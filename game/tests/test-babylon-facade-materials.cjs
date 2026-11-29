@@ -29,7 +29,7 @@ test('world-aligned UVs project Z-facing walls across X/Y',async()=>{
  const positions=[0,0,0, 4,0,0, 4,3,0, 0,3,0];
  const normals=[0,0,1, 0,0,1, 0,0,1, 0,0,1];
  assert.deepEqual(Array.from(worldAlignedUvs(positions,normals,{tileMeters:2})),
-  [0,0,2,0,2,1,0,1]);
+  [0,0,2,0,2,1.5,0,1.5]);
 });
 
 test('world-aligned UVs project X-facing walls across Z/Y',async()=>{
