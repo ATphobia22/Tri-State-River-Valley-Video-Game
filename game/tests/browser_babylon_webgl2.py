@@ -146,23 +146,27 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 # increments and observe actual game position, not elapsed wall time.
                 # The downtown spawn reaches the river pier by a collision-safe dogleg:
                 # west of the proxy blocks, north to the riverfront, then east to the pier.
-                def hold_key(key, duration=600):
-                    page.keyboard.down(key)
+                def hold_control(name, duration=600):
+                    control = page.locator(f'[data-move="{name}"]')
+                    control.scroll_into_view_if_needed()
+                    bounds = control.bounding_box()
+                    page.mouse.move(bounds["x"] + bounds["width"]/2, bounds["y"] + bounds["height"]/2)
+                    page.mouse.down()
                     page.wait_for_timeout(duration)
-                    page.keyboard.up(key)
+                    page.mouse.up()
                     page.wait_for_timeout(200)
                 for _ in range(16):
                     if page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x") <= -52:
                         break
-                    hold_key("a")
+                    hold_control("left")
                 for _ in range(10):
                     if page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.z") >= 48:
                         break
-                    hold_key("s")
+                    hold_control("back")
                 for _ in range(4):
                     if page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x") >= -45:
                         break
-                    hold_key("d")
+                    hold_control("right")
                 reached_pier = page.locator("#fishing-cast").is_enabled()
                 assert reached_pier, {"device": name, "player": page.evaluate(
                     "window.__RIVER_BABYLON_QA__.playerPosition"), "activity": page.evaluate(
