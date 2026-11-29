@@ -6,14 +6,14 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
 
-URL = "https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/babylon/babylon-preview.html"
+URL = "https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/babylon/babylon-preview.html?renderer=webgl2"
 
 
 def validate_url(value):
     parsed = urlsplit(value)
     expected = urlsplit(URL)
     if (parsed.scheme, parsed.netloc, parsed.path, parsed.query, parsed.fragment) != (
-        expected.scheme, expected.netloc, expected.path, "", ""
+        expected.scheme, expected.netloc, expected.path, expected.query, ""
     ):
         raise ValueError("QA target must be the known public Babylon Pages URL")
     return value
