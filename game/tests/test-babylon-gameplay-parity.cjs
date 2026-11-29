@@ -101,6 +101,18 @@ test('Babylon playable map exposes six canonical landmark quests with walkable g
  assert.equal(adventure.snapshot().total,6);
 });
 
+test('Babylon save-slot parity preserves the dedicated courthouse interior transition and delayed Havok capsule readiness',()=>{
+ const fs=require('node:fs'),root=path.resolve(__dirname,'../babylon-preview');
+ const gameplay=fs.readFileSync(path.join(root,'gameplay.mjs'),'utf8');
+ const playable=fs.readFileSync(path.join(root,'playable.mjs'),'utf8');
+ assert.match(gameplay,/function setInteriorPosition\(nx,nz,persist=true\)/);
+ assert.match(gameplay,/setInteriorPosition,setWorldObstacles/);
+ assert.match(playable,/const setPortalPosition=transition\.action==='enter'\?game\.setInteriorPosition:game\.setPosition/);
+ assert.match(playable,/if\(currentPhysics && Number\.isFinite\(currentPhysics\.y\)\)/);
+ assert.match(playable,/first Havok step can publish the capsule position one frame after creation/);
+ assert.doesNotMatch(playable,/const moved=physicsCharacterController\.getPosition\(\);\s*if\(!moved\)\{physicsCharacterController\.dispose\(\)/);
+});
+
 test('Babylon UI wires save-slot, season, weather, regional travel and homestead controls',()=>{
  const html=fs.readFileSync(path.resolve(__dirname,'../babylon-preview.html'),'utf8');
  const ui=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/activities-ui.mjs'),'utf8');
