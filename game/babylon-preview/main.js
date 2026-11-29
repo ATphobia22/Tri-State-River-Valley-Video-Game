@@ -13,6 +13,17 @@ import {detectBrowserCapabilities,chooseComputeProfile} from './runtime-capabili
 const canvas=document.getElementById('babylon-world');
 const status=document.getElementById('status');
 const quality=document.getElementById('quality');
+const controlPanel=document.getElementById('control-panel');
+const panelToggle=document.getElementById('panel-toggle');
+function setPanelCollapsed(collapsed){
+ if(!controlPanel||!panelToggle)return;
+ controlPanel.classList.toggle('collapsed',collapsed);
+ panelToggle.setAttribute('aria-expanded',String(!collapsed));
+ panelToggle.textContent=collapsed?'Show controls':'Hide controls';
+}
+const togglePanel=()=>setPanelCollapsed(!controlPanel?.classList.contains('collapsed'));
+if(window.matchMedia?.('(max-width: 600px)').matches)setPanelCollapsed(true);
+panelToggle?.addEventListener('click',togglePanel);
 const gl=canvas.getContext('webgl2',{antialias:true,alpha:false});
 if(!gl) {
  status.textContent='WebGL2 unavailable — this preview does not silently downgrade to WebGL1.';
@@ -98,7 +109,10 @@ void geography.ready.then(info=>{
  applyQuality(quality.value);
 });
 let sharedActivities=null;
-const adventure=installPlayable({scene,engine,camera,qa,onDiscover:id=>sharedActivities?.onDiscover(id)});
+const adventure=installPlayable({
+ scene,engine,camera,qa,onDiscover:id=>sharedActivities?.onDiscover(id),
+ getTerrainHeight:(x,z)=>geography?.terrain?.heightAtLocal(x,z)
+});
 sharedActivities=installSharedActivities({scene,adventure,qa});
 // Checkpoint reconciliation: existing discovered waypoints earn canonical legacy
 // rewards exactly once, including saves created before the shared-rule migration.
@@ -138,4 +152,4 @@ const renderSupervisor=createFrameSupervisor({
 });
 engine.runRenderLoop(()=>renderSupervisor.tick());
 window.addEventListener('resize',()=>engine.resize());
-window.addEventListener('pagehide',()=>{heroAbort.abort();media?.dispose();sharedActivities?.dispose();geography.dispose();engine.stopRenderLoop();scene.dispose();engine.dispose();},{once:true});
+window.addEventListener('pagehide',()=>{panelToggle?.removeEventListener('click',togglePanel);heroAbort.abort();media?.dispose();sharedActivities?.dispose();geography.dispose();engine.stopRenderLoop();scene.dispose();engine.dispose();},{once:true});
