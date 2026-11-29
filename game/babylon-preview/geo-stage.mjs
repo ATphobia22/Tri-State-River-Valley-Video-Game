@@ -16,6 +16,8 @@ import {mountVegetationStage} from './vegetation-stage.mjs';
 import {mountExternalTownAssets} from './external-town-assets.mjs';
 import {mountCourthouseInterior} from './courthouse-interior.mjs';
 import {mountCourthouseGrounds} from './courthouse-grounds.mjs';
+import {mountTownInteriors} from './town-interiors.mjs';
+import {isGamePositionWalkable} from './gameplay.mjs';
 import leafon2025Url from '../reference/mount-vernon/leafon-2025-overlay.png?url';
 import leafon2025Receipt from '../reference/mount-vernon/leafon-2025-receipt.json';
 
@@ -44,7 +46,7 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
  const meshes=[ground],streetMeshes=[],buildingMeshes=[];
  const layerNames=['terrain','buildings','river','vegetation','courthouse','street-context','tiles','interiors'];
  const layerVisibility=new Map(layerNames.map(layer=>[layer,true]));
- let terrain=null,terrainError=null,interiors=null;
+ let terrain=null,terrainError=null,interiors=null,townInteriors=null;
  const facadePalette={
   'red-brick':new Color3(.43,.17,.13),
   'warm-brick':new Color3(.62,.32,.22),
@@ -122,14 +124,19 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
   }
   if(layer==='street-context')for(const mesh of streetMeshes)selected.add(mesh);
   if(layer==='tiles')for(const mesh of regional.tileMeshes||[])selected.add(mesh);
-  if(layer==='interiors')for(const mesh of interiors?.meshes||[])selected.add(mesh);
+  if(layer==='interiors'){
+   for(const mesh of interiors?.meshes||[])selected.add(mesh);
+   for(const mesh of townInteriors?.meshes||[])selected.add(mesh);
+  }
   return [...selected];
  }
  function setLayerVisible(layer,visible){
   if(!layerVisibility.has(layer))return {reason:'unknown world layer',count:0};
   const state=Boolean(visible);layerVisibility.set(layer,state);
   const selected=collectLayerMeshes(layer);
-  for(const mesh of selected)mesh.setEnabled(state);
+  if(layer==='interiors'){
+   interiors?.setVisible?.(state);townInteriors?.setVisible?.(state);
+  }else for(const mesh of selected)mesh.setEnabled(state);
   return {count:selected.length,visible:state};
  }
  function applyLayerVisibility(){
@@ -183,6 +190,10 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier){
    signal:controller.signal,excludeObjectIds:courthouse?[anchors.courthouse.footprintObjectID]:[]
   });
   const externalTownAssets=await externalStage.ready;
+  townInteriors=mountTownInteriors(scene,{
+   assets:externalTownAssets.assets||[],externalStage,
+   heightAtLocal:terrain?.heightAtLocal??(()=>0),canStandAt:isGamePositionWalkable
+  });
   applyLayerVisibility();
   const masses=buildingMasses(buildings,origin,{
    excludeObjectIds:[...(courthouse?[anchors.courthouse.footprintObjectID]:[]),...(externalTownAssets.footprintObjectIds||[])]
@@ -240,6 +251,7 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier){
    vegetation:vegetation?.metadata??Object.freeze({state:'unavailable',treeCount:0,surveyAuthority:false}),courthouse:landmarkState,
    interiors:interiors?.metadata??Object.freeze({state:'unavailable',enterable:false,surveyAuthority:false}),
    courthouseGrounds:courthouseGrounds?.metadata??Object.freeze({state:'unavailable',surveyAuthority:false}),
+   townInteriors:townInteriors?.metadata??Object.freeze({state:'unavailable',roomCount:0,enterableCount:0,surveyAuthority:false}),
    externalTownAssets,
    horizontalCRS:'EPSG:4326',verticalDatumVerified:false,registered3DTiles:0,
    terrain:terrain?.metadata||Object.freeze({state:'unavailable',error:terrainError||'heightmap-unavailable',surveyAuthority:false,verticalDatumVerified:false}),
@@ -249,14 +261,19 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier){
   ready,
   get courthouse(){return courthouse;},get terrain(){return terrain;},
   setTerrainResolution(value){const result=terrain?.setResolution(value)??0;regional.setLod(value);vegetation?.setDensity(densityForResolution(value));return result;},
-  get vegetation(){return vegetation;},get interiors(){return interiors;},get courthouseGrounds(){return courthouseGrounds;},
+  get vegetation(){return vegetation;},get interiors(){return interiors;},get townInteriors(){return townInteriors;},
+  get interiorManager(){return Object.freeze({
+   prompt(position){return townInteriors?.prompt(position)||interiors?.prompt(position)||null;},
+   interact(position){const town=townInteriors?.interact(position);return town?.handled?town:(interiors?.interact(position)||Object.freeze({handled:false}));},
+   setVisible(value){interiors?.setVisible?.(value);townInteriors?.setVisible?.(value);}
+  });},get courthouseGrounds(){return courthouseGrounds;},
   setLayerVisible,
   get layerVisibility(){return Object.fromEntries(layerVisibility);},
   dispose(){
    controller.abort();
    externalStage?.dispose();
    for(const mesh of meshes)mesh.dispose();
-   terrain?.dispose();regional.dispose();vegetation?.dispose();interiors?.dispose();courthouseGrounds?.dispose();courthouse?.dispose();material.dispose();aerialTexture.dispose();
+   terrain?.dispose();regional.dispose();vegetation?.dispose();interiors?.dispose();townInteriors?.dispose();courthouseGrounds?.dispose();courthouse?.dispose();material.dispose();aerialTexture.dispose();
    for(const facade of Object.values(facadeMaterials))facade.dispose();
    for(const roof of Object.values(roofMaterials))roof.dispose();
    roofDetailMaterial.dispose();

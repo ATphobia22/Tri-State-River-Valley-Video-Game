@@ -77,6 +77,7 @@ export function mountExternalTownAssets(scene,{
  let disposed=false;
  const imported=[];
  const roots=[];
+ const rootBySlug=new Map();
  let metadata=Object.freeze({state:'loading',count:0,footprintObjectIds:[],errors:[]});
  const ready=(async()=>{
   try{
@@ -136,9 +137,11 @@ export function mountExternalTownAssets(scene,{
       mesh.metadata={...(mesh.metadata||{}),gameArt:true,detailTier:'LOD4-external-exterior',assetId:slug};
      }
      if(placement.sourceId!==null)usedIds.add(String(placement.sourceId));
-     imported.push(result);roots.push(root);
+     imported.push(result);roots.push(root);rootBySlug.set(slug,root);
      loaded.push({slug,sourceFootprintId:placement.sourceId,scale:placement.scale,
-      meshCount:renderable.length,sha256:file.sha256});
+      centerX:placement.centerX,centerZ:placement.centerZ,yaw:placement.yaw,
+      width:placement.width,depth:placement.depth,dimensionsMeters:Object.freeze([...asset.dimensionsMeters]),
+      sourcePage:asset.sourcePage,license:asset.license,meshCount:renderable.length,sha256:file.sha256});
     }catch(error){errors.push({slug,error:String(error?.message||error)});}
    }
    if(disposed)throw new Error('external town-art load cancelled');
@@ -160,8 +163,12 @@ export function mountExternalTownAssets(scene,{
    for(const skeleton of result.skeletons||[])try{skeleton.dispose();}catch{}
   }
   for(const root of roots)try{root.dispose(false,true);}catch{}
-  roots.length=0;imported.length=0;
+  roots.length=0;rootBySlug.clear();imported.length=0;
  }
- return Object.freeze({ready,dispose,get metadata(){return metadata;},
+ function setExteriorVisible(slug,visible){
+  const root=rootBySlug.get(slug);if(!root)return false;
+  root.setEnabled(Boolean(visible));return true;
+ }
+ return Object.freeze({ready,dispose,setExteriorVisible,get metadata(){return metadata;},
   get meshes(){return roots.flatMap(root=>root.getChildMeshes?.(false)||[]);}});
 }

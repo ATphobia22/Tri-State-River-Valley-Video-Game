@@ -1,13 +1,16 @@
 /** Deterministic playable Babylon game state. All geometry here is illustrative, not surveyed. */
+import {TOWN_INTERIOR_WALL_COLLIDERS} from './town-interior-contract.mjs';
 const KEY='river-babylon-webgl2-adventure-v1';
-const BOUNDS=57,SPEED=9,MAX_FRAME_DELTA_SECONDS=.15;
+export const PLAYABLE_WORLD_BOUNDS=560;
+const SPEED=9,MAX_FRAME_DELTA_SECONDS=.15,WORLD_COLLISION_PADDING=1.25;
 // Static collision shell for the separate courthouse interior instance at (0,-40).
 // A small extra padding keeps the player capsule from clipping through generated walls.
 export const INTERIOR_WALL_COLLIDERS=Object.freeze([
  Object.freeze({id:'courthouse-west-wall',x:-6.1,z:-40,width:.5,depth:16,padding:.65}),
  Object.freeze({id:'courthouse-east-wall',x:6.1,z:-40,width:.5,depth:16,padding:.65}),
  Object.freeze({id:'courthouse-north-wall',x:0,z:-48,width:12,depth:.5,padding:.65}),
- Object.freeze({id:'courthouse-south-wall',x:0,z:-32,width:12,depth:.5,padding:.65})
+ Object.freeze({id:'courthouse-south-wall',x:0,z:-32,width:12,depth:.5,padding:.65}),
+ ...TOWN_INTERIOR_WALL_COLLIDERS
 ]);
 /** Convert renderer milliseconds to bounded simulation seconds.
  * Larger stalls still advance gameplay, while movement subdivides distance for collision safety.
@@ -26,25 +29,66 @@ export const STOPS=Object.freeze([
 ]);
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
-const collision=(x,z)=>BUILDINGS.some(b=>Math.abs(x-b.x)<b.width/2+2.5&&Math.abs(z-b.z)<b.depth/2+2.5)||
+function normalizeWorldObstacles(records){
+ return Object.freeze((Array.isArray(records)?records:[]).filter(asset=>
+  asset&&finite(asset.centerX)&&finite(asset.centerZ)&&finite(asset.width)&&finite(asset.depth)&&
+  asset.width>=2&&asset.depth>=2&&asset.width<=120&&asset.depth<=120
+ ).map(asset=>{
+  const yaw=finite(asset.yaw)?asset.yaw:0,cos=Math.abs(Math.cos(yaw)),sin=Math.abs(Math.sin(yaw));
+  return Object.freeze({
+   id:String(asset.slug||asset.sourceFootprintId||'world-building'),
+   x:asset.centerX,z:asset.centerZ,
+   halfWidth:cos*asset.width/2+sin*asset.depth/2+WORLD_COLLISION_PADDING,
+   halfDepth:sin*asset.width/2+cos*asset.depth/2+WORLD_COLLISION_PADDING
+  });
+ }));
+}
+const insideWorldObstacle=(x,z,obstacle)=>
+ Math.abs(x-obstacle.x)<obstacle.halfWidth&&Math.abs(z-obstacle.z)<obstacle.halfDepth;
+const staticCollision=(x,z)=>BUILDINGS.some(b=>Math.abs(x-b.x)<b.width/2+2.5&&Math.abs(z-b.z)<b.depth/2+2.5)||
  INTERIOR_WALL_COLLIDERS.some(w=>Math.abs(x-w.x)<w.width/2+w.padding&&Math.abs(z-w.z)<w.depth/2+w.padding);
-const validPosition=(x,z)=>finite(x)&&finite(z)&&Math.abs(x)<=BOUNDS&&Math.abs(z)<=BOUNDS&&!collision(x,z);
+const collision=(x,z,worldObstacles=[])=>staticCollision(x,z)||
+ worldObstacles.some(obstacle=>insideWorldObstacle(x,z,obstacle));
+const validPosition=(x,z,worldObstacles=[])=>finite(x)&&finite(z)&&
+ Math.abs(x)<=PLAYABLE_WORLD_BOUNDS&&Math.abs(z)<=PLAYABLE_WORLD_BOUNDS&&!collision(x,z,worldObstacles);
+function worldObstacleBlocksMove(fromX,fromZ,toX,toZ,obstacles){
+ for(const obstacle of obstacles){
+  const fromInside=insideWorldObstacle(fromX,fromZ,obstacle);
+  const toInside=insideWorldObstacle(toX,toZ,obstacle);
+  if(!toInside)continue;
+  if(!fromInside)return true;
+  // Preserve older saves that happen to load inside a newly registered exterior:
+  // permit only radial movement toward the nearest outside, never deeper into it.
+  const before=((fromX-obstacle.x)/obstacle.halfWidth)**2+
+   ((fromZ-obstacle.z)/obstacle.halfDepth)**2;
+  const after=((toX-obstacle.x)/obstacle.halfWidth)**2+
+   ((toZ-obstacle.z)/obstacle.halfDepth)**2;
+  if(after<=before+1e-8)return true;
+ }
+ return false;
+}
+export function isGamePositionWalkable(x,z,obstacles=[]){
+ return validPosition(x,z,normalizeWorldObstacles(obstacles));
+}
 export function getBrowserStorage(host){try{return host?.localStorage??null;}catch{return null;}}
 export function createAdventure({storage=null}={}){
  let persisted={};
  try{persisted=JSON.parse(storage?.getItem(KEY)||'{}')||{};}catch{/* unavailable or damaged storage */}
  const ids=new Set(STOPS.map(s=>s.id));
  const discovered=new Set(Array.isArray(persisted.discovered)?persisted.discovered.filter(id=>ids.has(id)):[]);
+ let worldObstacles=Object.freeze([]);
  let x=30,z=0,hour=finite(persisted.hour)&&persisted.hour>=0&&persisted.hour<24?persisted.hour:16;
- if(validPosition(persisted.position?.x,persisted.position?.z)){x=persisted.position.x;z=persisted.position.z;}
+ if(validPosition(persisted.position?.x,persisted.position?.z,worldObstacles)){x=persisted.position.x;z=persisted.position.z;}
  const save=()=>{try{storage?.setItem(KEY,JSON.stringify({version:1,discovered:[...discovered],hour,position:{x,z}}));}catch{/* no persistence permission */}};
  function move(dx,dz,dt,sprint=false){
   if(!finite(dx)||!finite(dz)||!finite(dt)||dt<=0)return snapshot();
   const n=Math.hypot(dx,dz);if(n<1e-9)return snapshot();
   const distance=Math.min(dt,1)*(sprint?15:SPEED),ux=dx/n,uz=dz/n,steps=Math.ceil(distance/1.25);
   for(let i=0;i<steps;i++){
-   const nx=clamp(x+ux*distance/steps,-BOUNDS,BOUNDS);if(!collision(nx,z))x=nx;
-   const nz=clamp(z+uz*distance/steps,-BOUNDS,BOUNDS);if(!collision(x,nz))z=nz;
+   const nx=clamp(x+ux*distance/steps,-PLAYABLE_WORLD_BOUNDS,PLAYABLE_WORLD_BOUNDS);
+   if(!staticCollision(nx,z)&&!worldObstacleBlocksMove(x,z,nx,z,worldObstacles))x=nx;
+   const nz=clamp(z+uz*distance/steps,-PLAYABLE_WORLD_BOUNDS,PLAYABLE_WORLD_BOUNDS);
+   if(!staticCollision(x,nz)&&!worldObstacleBlocksMove(x,z,x,nz,worldObstacles))z=nz;
   }
   return snapshot();
  }
@@ -54,7 +98,9 @@ export function createAdventure({storage=null}={}){
   discovered.add(id);save();return {ok:true,title:stop.title};
  }
  function setTime(t){if(!finite(t)||t<0||t>=24)return false;hour=t;save();return true;}
- function setPosition(nx,nz){if(!validPosition(nx,nz))return false;x=nx;z=nz;save();return true;}
- function snapshot(){return {position:{x,z},hour,discovered:[...discovered],total:STOPS.length,nearby:nearby()?.id||null};}
- return Object.freeze({move,nearby,discover,setTime,setPosition,snapshot});
+ function setWorldObstacles(records){worldObstacles=normalizeWorldObstacles(records);return worldObstacles.length;}
+ function setPosition(nx,nz){if(!validPosition(nx,nz,worldObstacles))return false;x=nx;z=nz;save();return true;}
+ function snapshot(){return {position:{x,z},hour,discovered:[...discovered],total:STOPS.length,nearby:nearby()?.id||null,
+  worldObstacleCount:worldObstacles.length};}
+ return Object.freeze({move,nearby,discover,setTime,setPosition,setWorldObstacles,snapshot});
 }

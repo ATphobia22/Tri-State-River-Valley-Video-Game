@@ -40,6 +40,7 @@ def verify(page, device, output):
         return { webgl2: gl instanceof WebGL2RenderingContext, frames: q.frames,
           activeMeshes: q.activeMeshes, meshCount: q.meshCount,
           playerPosition: q.playerPosition, geography: q.geography,
+          worldCollisionObstacleCount: q.worldCollisionObstacleCount,
           status: document.getElementById('status')?.textContent };
     }""")
     assert data["webgl2"] and data["meshCount"] >= 3, (device, data)
@@ -56,6 +57,13 @@ def verify(page, device, output):
     grounds = geo.get("courthouseGrounds") or {}
     assert grounds.get("state") == "loaded" and grounds.get("paverCount") == 72, (device, grounds)
     assert grounds.get("accessibleRampCount") == 1 and grounds.get("surveyAuthority") is False, (device, grounds)
+    external = geo.get("externalTownAssets") or {}
+    assert data["worldCollisionObstacleCount"] == external.get("count", 0), (device, data, external)
+    town_interiors = geo.get("townInteriors") or {}
+    assert town_interiors.get("state") == "loaded" and town_interiors.get("roomCount", 0) >= 3, (device, town_interiors)
+    assert town_interiors.get("enterableCount") == town_interiors.get("roomCount"), (device, town_interiors)
+    assert all(room.get("license") == "CC0-1.0" and room.get("surveyAuthority") is False
+               for room in town_interiors.get("rooms", [])), (device, town_interiors)
     terrain = geo["terrain"]
     assert terrain["state"] == "loaded" and terrain["heightRangeMeters"] > 0, (device, terrain)
     assert terrain["imageryReady"] is True, (device, terrain)
