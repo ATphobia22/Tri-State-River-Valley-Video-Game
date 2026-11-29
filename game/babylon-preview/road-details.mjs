@@ -329,5 +329,10 @@ export function buildRoadDetailsGeometry(collection,origin,heightAtLocal=()=>0,{
   gameArt:true,surveyAuthority:false,verticalDatumVerified:false,
   provenance:ROAD_DETAILS_PROVENANCE
  });
- return Object.freeze({batches:frozen,metadata});
+ const intersectionPoints=Object.freeze(intersections.clusters.map(cluster=>Object.freeze({
+  x:cluster.x,z:cluster.z,axes:Object.freeze(cluster.axes.slice(0,2).map(axis=>Object.freeze({
+   dx:axis.dx,dz:axis.dz,width:axis.width,name:axis.name
+  })))
+ })));
+ return Object.freeze({batches:frozen,metadata,intersections:intersectionPoints});
 }

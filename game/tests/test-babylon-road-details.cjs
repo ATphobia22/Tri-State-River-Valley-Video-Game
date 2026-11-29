@@ -83,6 +83,8 @@ test('all generated batches have finite vertices and valid triangle indices',asy
  assert.ok(result.batches.parking.positions.length>0);
  assert.ok(result.batches.curbRamps.positions.length>0);
  assert.ok(result.batches.tactile.positions.length>0);
+ assert.equal(result.intersections.length,2,result.intersections);
+ assert.ok(result.intersections.every(item=>Number.isFinite(item.x)&&Number.isFinite(item.z)&&item.axes.length>=2));
  const ramp=bounds(result.batches.curbRamps);
  assert.ok(ramp.min[1]>=4.101 && ramp.max[1]<=4.156,ramp);
  const crossing=bounds(result.batches.crosswalks);
