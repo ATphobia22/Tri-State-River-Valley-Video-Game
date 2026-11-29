@@ -47,8 +47,11 @@ export async function loadVerifiedHero({scene,qa,signal,fetchImpl=globalThis.fet
   if(disposed)throw Error('hero is disposed');
   if(!position||!Number.isFinite(position.x)||!Number.isFinite(position.z)||!Number.isFinite(heading))
    throw Error('invalid hero pose');
-  root.position.set(position.x,-groundOffset,position.z);
+  const groundY=Number.isFinite(position.y)?position.y:0;
+  root.position.set(position.x,groundY-groundOffset,position.z);
   root.rotation.y=heading;
+  qa.heroGroundY=groundY;
+  qa.heroWorldY=root.position.y;
   const next=clips.has(action)?action:'Idle';
   if(next!==active){
    if(active)clips.get(active)?.stop();
