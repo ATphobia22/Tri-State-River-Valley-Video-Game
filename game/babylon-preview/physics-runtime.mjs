@@ -271,23 +271,20 @@ export async function createPhysicsRuntime(scene, {
       const p = controller.getPosition();
       return Object.freeze({x:p.x,y:p.y,z:p.z});
     };
-    const moveTo = target => {
+    const moveBy = displacement => {
       if (disposed || controllerDisposed ||
-          ![target?.x,target?.y,target?.z].every(finite)) return null;
-      controller.moveWithCollisions(vector(target));
+          ![displacement?.x,displacement?.y,displacement?.z].every(finite)) return null;
+      controller.moveWithCollisions(vector(displacement));
       return readPosition();
     };
     const teleportTo = target => {
       if (disposed || controllerDisposed ||
           ![target?.x,target?.y,target?.z].every(finite)) return null;
-      controller.dispose();
-      controller = new PhysicsCharacterController(vector(target), {
-        capsuleHeight, capsuleRadius
-      }, scene);
+      controller.setPosition(vector(target));
       return readPosition();
     };
     const handle = Object.freeze({
-      moveTo,
+      moveBy,
       teleportTo,
       getPosition: readPosition,
       dispose() {
