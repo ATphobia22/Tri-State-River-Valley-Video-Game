@@ -3,6 +3,7 @@ import {Vector3} from '@babylonjs/core/Maths/math.vector.js';
 import {MeshBuilder} from '@babylonjs/core/Meshes/meshBuilder.js';
 import {HavokPlugin} from '@babylonjs/core/Physics/v2/Plugins/havokPlugin.js';
 import {PhysicsAggregate} from '@babylonjs/core/Physics/v2/physicsAggregate.js';
+import {PhysicsCharacterController} from '@babylonjs/core/Physics/v2/characterController.js';
 import {PhysicsShapeType} from '@babylonjs/core/Physics/v2/IPhysicsEnginePlugin.js';
 
 const SIMD_PROBE = new Uint8Array([
@@ -64,6 +65,7 @@ function disabledRuntime(reason) {
     setLinearVelocity: () => false,
     applyImpulse: () => false,
     getBodyState: () => null,
+    createCharacterController: () => null,
     dispose() {}
   });
 }
@@ -104,6 +106,7 @@ export async function createPhysicsRuntime(scene, {
   }
 
   const records = new Map();
+  const characterControllers = new Set();
   let disposed = false;
   let buildingColliderCount = 0;
 
@@ -251,6 +254,43 @@ export async function createPhysicsRuntime(scene, {
     });
   }
 
+  /** Create Babylon's swept-capsule Physics V2 controller. Positions are capsule-center world coordinates. */
+  function createCharacterController(position, {
+    capsuleHeight = 3,
+    capsuleRadius = 0.8
+  } = {}) {
+    if (disposed || ![position?.x,position?.y,position?.z].every(finite) ||
+        !finite(capsuleHeight) || capsuleHeight < 1.2 || capsuleHeight > 4 ||
+        !finite(capsuleRadius) || capsuleRadius < 0.2 || capsuleRadius > 1.2 ||
+        capsuleHeight < capsuleRadius * 2) return null;
+    const controller = new PhysicsCharacterController(vector(position), {
+      capsuleHeight, capsuleRadius
+    }, scene);
+    let controllerDisposed = false;
+    const readPosition = () => {
+      const p = controller.getPosition();
+      return Object.freeze({x:p.x,y:p.y,z:p.z});
+    };
+    const moveTo = target => {
+      if (disposed || controllerDisposed ||
+          ![target?.x,target?.y,target?.z].every(finite)) return null;
+      controller.moveWithCollisions(vector(target));
+      return readPosition();
+    };
+    const handle = Object.freeze({
+      moveTo,
+      getPosition: readPosition,
+      dispose() {
+        if (controllerDisposed) return;
+        controllerDisposed = true;
+        characterControllers.delete(handle);
+        controller.dispose();
+      }
+    });
+    characterControllers.add(handle);
+    return handle;
+  }
+
   function snapshot() {
     let staticColliderCount = 0, dynamicBodyCount = 0;
     for (const record of records.values()) {
@@ -270,6 +310,7 @@ export async function createPhysicsRuntime(scene, {
       staticColliderCount,
       buildingColliderCount,
       dynamicBodyCount,
+      characterControllerCount:characterControllers.size,
       worldColliderPolicy:HAVOK_RUNTIME_POLICY.worldColliderPolicy,
       fallback:HAVOK_RUNTIME_POLICY.fallback
     });
@@ -278,6 +319,7 @@ export async function createPhysicsRuntime(scene, {
   function dispose() {
     if (disposed) return;
     disposed = true;
+    for (const controller of [...characterControllers]) controller.dispose();
     for (const id of [...records.keys()]) remove(id);
     try { scene.disablePhysicsEngine?.(); } catch {}
   }
@@ -292,6 +334,7 @@ export async function createPhysicsRuntime(scene, {
     setLinearVelocity,
     applyImpulse,
     getBodyState,
+    createCharacterController,
     dispose
   });
 }
