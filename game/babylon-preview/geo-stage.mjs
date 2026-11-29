@@ -35,7 +35,7 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
  const ground=new Mesh('Mount-Vernon-2023-aerial-game-reference',scene),vertices=new VertexData();
  vertices.positions=geometry.positions;vertices.indices=geometry.indices;vertices.uvs=geometry.uvs;
  vertices.normals=[0,1,0,0,1,0,0,1,0,0,1,0];vertices.applyToMesh(ground);
- const aerialTexture=new Texture(aerialUrl,scene);
+ const aerialTexture=new Texture(aerialUrl,scene);aerialTexture.updateSamplingMode(Texture.TRILINEAR_SAMPLINGMODE);aerialTexture.anisotropicFilteringLevel=16;
  const material=new PBRMaterial('aerial-reference-material',scene);
  material.albedoTexture=aerialTexture;material.unlit=true;material.backFaceCulling=false;ground.material=material;
  ground.position.y=-40;
@@ -83,7 +83,7 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
  const regional=mountRegionalWorld(scene,{origin,signal:controller.signal,nearRadiusMeters:520});
  let courthouse=null,courthouseError=null;
  const courthouseReady=loadVerifiedCourthouse({scene,signal:controller.signal})
-  .then(asset=>{courthouse=asset;applyLayerVisibility();return asset;})
+  .then(asset=>{courthouse=asset;for(const mesh of asset.meshes||[]){mesh.receiveShadows=true;shadowGenerator?.addShadowCaster(mesh); }applyLayerVisibility();return asset;})
   .catch(error=>{courthouseError=String(error?.message||error);return null;});
  const terrainReady=mountTerrainStage(scene,{origin,textureBounds:registration.bboxReturnedWGS84,aerialTexture,
   aerialOverlayUrl:leafon2025Url,aerialOverlayReceipt:leafon2025Receipt,
