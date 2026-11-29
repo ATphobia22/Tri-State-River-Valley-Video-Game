@@ -11,8 +11,14 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
  const outfit=new PBRMaterial('explorer-cloth',scene);outfit.albedoColor=new Color3(.89,.65,.31);outfit.roughness=.92;player.material=outfit;
  const markers=new Map();
  function groundAt(x,z){
-  try{const height=getTerrainHeight(x,z);return Number.isFinite(height)?height:0;}
-  catch{return 0;}
+  try{
+   const height=getTerrainHeight(x,z),sampled=Number.isFinite(height);
+   qa.terrainGroundSampled=sampled;
+   return sampled?height:0;
+  }catch{
+   qa.terrainGroundSampled=false;
+   return 0;
+  }
  }
  for(const stop of STOPS){
   // Ground-level rings mark destinations without placing a tall opaque beacon over the player.
