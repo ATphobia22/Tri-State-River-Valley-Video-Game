@@ -61,6 +61,15 @@ label{display:block;margin:8px 0}select{background:#153b40;color:white;padding:5
 <section><strong>Camp Cooking</strong><label>Recipe <select id="cook-recipe" aria-label="Choose recipe"></select></label>
 <button type="button" id="cook-action">Cook from Pantry</button></section>
 <output id="activity-result" aria-live="polite" role="status">Walk to the corresponding activity station to play.</output>
+</details>
+<details id="world-layers"><summary>World layer controls</summary>
+<label><input type="checkbox" data-world-layer="terrain" checked> Terrain</label>
+<label><input type="checkbox" data-world-layer="buildings" checked> Downtown buildings and façades</label>
+<label><input type="checkbox" data-world-layer="courthouse" checked> Courthouse landmark</label>
+<label><input type="checkbox" data-world-layer="river" checked> Ohio River and water</label>
+<label><input type="checkbox" data-world-layer="vegetation" checked> Trees and vegetation</label>
+<label><input type="checkbox" data-world-layer="street-context" checked> Streets and block context</label>
+<output id="world-layer-status" aria-live="polite">All available world layers enabled. 3D Tiles layer will appear when a distributable tileset is mounted.</output>
 </details></aside>
 <div id="intro-overlay" hidden><video id="intro-player" controls playsinline preload="none" aria-label="Selected local game introduction"></video><button id="intro-skip" type="button">Skip Intro</button></div>
 <div id="actions" aria-label="Mobile game controls"><button data-move="left" aria-label="Walk left">◀</button><button data-move="forward" aria-label="Walk forward">▲</button><button data-move="back" aria-label="Walk backward">▼</button><button data-move="right" aria-label="Walk right">▶</button><button data-move="sprint" aria-label="Sprint">Run</button><button id="discover-waypoint">Discover</button><button id="cycle-time">Day/Night</button></div>
