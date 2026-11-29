@@ -168,7 +168,7 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier){
   setLayerVisible(layer,visible){
    if(typeof visible!=='boolean')throw new TypeError('layer visibility must be boolean');
    let targets=[];
-   if(layer==='terrain')targets=[terrain?.mesh,terrain?.overlayMesh].filter(Boolean);
+   if(layer==='terrain')targets=[ground,terrain?.mesh,terrain?.overlayMesh].filter(Boolean);
    else if(layer==='buildings')targets=meshes.filter(mesh=>/LOD4|downtown-artistic-building|downtown-window|downtown-lod4/.test(mesh.name||''));
    else if(layer==='river')targets=regional.riverMeshList||[];
    else if(layer==='vegetation')targets=vegetation?.meshes||[];
