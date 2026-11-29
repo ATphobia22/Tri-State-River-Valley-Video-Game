@@ -194,7 +194,10 @@ function attachPhysicsRuntime(){
  }
  if(geographyInfo && adventure && !playerPhysicsAttached){
   const position=adventure.snapshot().position;
-  const ground=geography?.terrain?.heightAtLocal(position.x,position.z)??0;
+  const sampledGround=geography?.terrain?.heightAtLocal(position.x,position.z);
+  // The initial spawn can sit outside the current terrain tile extent. Match the
+  // playable's ground sampler: only finite terrain samples are valid elevations.
+  const ground=Number.isFinite(sampledGround)?sampledGround:0;
   const character=physicsRuntime.createCharacterController({
    x:position.x,y:ground+1.5,z:position.z
   },{capsuleHeight:3,capsuleRadius:.8});
