@@ -87,6 +87,66 @@ const browserCapabilities=detectBrowserCapabilities({
 qa={frames:0,meshCount:scene.meshes.length,activeMeshes:0,renderState:'healthy',renderFaults:0,heroState:'loading',
  browserCapabilities,computePolicy:chooseComputeProfile(browserCapabilities),
  physics:{state:'loading',enabled:false,backend:'Havok Physics V2'}};
+const physicsQaMode=new URLSearchParams(location.search).get('qa')==='physics';
+if(physicsQaMode){
+ qa.runPhysicsAcceptance=()=>{
+  if(!physicsRuntime?.enabled)return Object.freeze({state:'fallback',reason:physicsRuntime?.snapshot?.().reason||'Havok is not initialized'});
+  const x=500,z=500,ground=geography?.terrain?.heightAtLocal(x,z);
+  const y=Number.isFinite(ground)?ground:0,ids=[
+   'qa-acceptance-floor','qa-acceptance-ramp','qa-acceptance-step','qa-acceptance-wall'
+  ];
+  let slopeController=null,stepController=null,wallController=null;
+  const finitePosition=p=>p&&[p.x,p.y,p.z].every(Number.isFinite);
+  try{
+   const floor=physicsRuntime.addStaticBox(ids[0],{x,y:y-.1,z,width:40,height:.2,depth:40});
+   const angle=20*Math.PI/180;
+   const ramp=physicsRuntime.addStaticBox(ids[1],{
+    x,y:y+4*Math.sin(angle)+.125*Math.cos(angle),z:z-10,
+    width:8,height:.25,depth:4,roll:angle
+   });
+   const step=physicsRuntime.addStaticBox(ids[2],{
+    x:x+3,y:y+.14,z,width:.5,height:.28,depth:4
+   });
+   const wall=physicsRuntime.addStaticBox(ids[3],{
+    x:x+3,y:y+2.5,z:z+10,width:.2,height:5,depth:6
+   });
+   if(!floor||!ramp||!step||!wall)throw Error('QA collision geometry could not be created');
+   slopeController=physicsRuntime.createCharacterController({
+    x:x-3,y:y+Math.sin(angle)+.25*Math.cos(angle)+1.5,z:z-10
+   },{capsuleHeight:3,capsuleRadius:.8});
+   const slopeStart=slopeController?.getPosition();
+   const slopeEnd=slopeController?.moveBy({x:6,y:6*Math.sin(angle),z:0});
+   const slopePassed=finitePosition(slopeStart)&&finitePosition(slopeEnd)&&
+    slopeEnd.x>slopeStart.x+5&&slopeEnd.y>slopeStart.y+1.7;
+   stepController=physicsRuntime.createCharacterController({x:x-2,y:y+1.5,z},{capsuleHeight:3,capsuleRadius:.8});
+   const stepEnd=stepController?.moveBy({x:8,y:0,z:0});
+   const stepPassed=finitePosition(stepEnd)&&stepEnd.x>x+4.4;
+   wallController=physicsRuntime.createCharacterController({x:x-2,y:y+1.5,z:z+10},{capsuleHeight:3,capsuleRadius:.8});
+   const wallEnd=wallController?.moveBy({x:8,y:0,z:0});
+   const wallBlocked=finitePosition(wallEnd)&&wallEnd.x>x+1.0&&wallEnd.x<x+2.25;
+   const slideEnd=wallController?.moveBy({x:0,y:0,z:2});
+   const wallSlide=finitePosition(slideEnd)&&slideEnd.z>z+11.5&&slideEnd.x<x+2.25;
+   const recoveryStart=wallController?.teleportTo({x:x+3.5,y:y+1.5,z:z+10});
+   const recoveryEnd=wallController?.moveBy({x:-2.5,y:0,z:0});
+   const recovery=finitePosition(recoveryStart)&&finitePosition(recoveryEnd)&&
+    recoveryEnd.x<recoveryStart.x-1.5;
+   return Object.freeze({
+    state:'completed',backend:physicsRuntime.snapshot().backend,
+    slope:{passed:slopePassed,start:slopeStart,end:slopeEnd,maxSlopeDegrees:38},
+    curbStep:{passed:stepPassed,heightMeters:.28,stepAssistMeters:.32,position:stepEnd},
+    tallWall:{passed:wallBlocked,position:wallEnd},
+    wallSlide:{passed:wallSlide,position:slideEnd},
+    collisionRecovery:{passed:recovery,start:recoveryStart,end:recoveryEnd},
+    allPassed:slopePassed&&stepPassed&&wallBlocked&&wallSlide&&recovery
+   });
+  }catch(error){
+   return Object.freeze({state:'error',reason:String(error?.message||error)});
+  }finally{
+   slopeController?.dispose();stepController?.dispose();wallController?.dispose();
+   for(const id of ids)physicsRuntime.removeBody(id);
+  }
+ };
+}
 function attachPhysicsRuntime(){
  if(!physicsRuntime?.enabled)return;
  if(geographyInfo&&!worldPhysicsRegistered){
