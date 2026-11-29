@@ -1,11 +1,13 @@
 {
   "name": "river-valley-family-adventure",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "private": true,
-  "description": "Online-first family 3D river valley adventure — Babylon.js WebGL2 production runtime",
+  "description": "Online-first family 3D river valley adventure — Babylon.js WebGPU/WebGL2 production runtime",
   "scripts": {
     "build": "npm run build:babylon && python3 build_hosted.py && python3 build_offline.py",
     "build:babylon": "vite build --config babylon-preview/vite.config.mjs",
+    "build:babylon-runtime": "vite build --config babylon-runtime/vite.config.ts",
+    "typecheck:babylon-runtime": "tsc -p babylon-runtime/tsconfig.json --noEmit",
     "build:legacy-three": "python3 build_hosted.py && python3 build_offline.py",
     "build:babylon-preview": "npm run build:babylon",
     "pretest": "python3 tools/build_character_lods.py",
@@ -20,6 +22,7 @@
   "license": "UNLICENSED",
   "dependencies": {
     "@babylonjs/core": "9.37.2",
+    "@babylonjs/gui": "9.37.2",
     "@babylonjs/havok": "1.3.14",
     "@babylonjs/loaders": "9.37.2",
     "3d-tiles-renderer": "0.5.4",
@@ -27,6 +30,7 @@
     "h3-js": "4.5.0"
   },
   "devDependencies": {
+    "typescript": "5.9.3",
     "vite": "8.3.8"
   }
 }
