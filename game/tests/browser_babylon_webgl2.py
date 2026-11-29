@@ -72,6 +72,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     print(json.dumps({"player_capsule_preflight_failure": name,
                         "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
                     raise
+                preflight_qa = page.evaluate("window.__RIVER_BABYLON_QA__ || null")
                 try:
                     physics_acceptance = page.evaluate("""async () => await Promise.race([
                       window.__RIVER_BABYLON_QA__.runPhysicsAcceptance(),
@@ -80,12 +81,8 @@ with Server(("127.0.0.1", 0), Handler) as server:
                       ))
                     ])""")
                 except Exception as probe_error:
-                    try:
-                        timeout_qa = page.evaluate("window.__RIVER_BABYLON_QA__ || null")
-                    except Exception as diagnostic_error:
-                        timeout_qa = {"diagnosticError": str(diagnostic_error)}
                     print(json.dumps({"physics_acceptance_timeout": name,
-                        "error": str(probe_error), "qa": timeout_qa}, default=str))
+                        "error": str(probe_error), "qa": preflight_qa}, default=str))
                     raise
                 assert physics_acceptance.get("state") == "completed", physics_acceptance
                 assert physics_acceptance.get("backend") == "Havok Physics V2", physics_acceptance
