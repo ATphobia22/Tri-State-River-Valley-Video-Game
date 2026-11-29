@@ -99,7 +99,7 @@ export function createAdventure({storage=null}={}){
  }
  function setTime(t){if(!finite(t)||t<0||t>=24)return false;hour=t;save();return true;}
  function setWorldObstacles(records){worldObstacles=normalizeWorldObstacles(records);return worldObstacles.length;}
- function setPosition(nx,nz){if(!validPosition(nx,nz,worldObstacles))return false;x=nx;z=nz;save();return true;}
+ function setPosition(nx,nz,persist=true){if(!validPosition(nx,nz,worldObstacles))return false;x=nx;z=nz;if(persist)save();return true;}
  function snapshot(){return {position:{x,z},hour,discovered:[...discovered],total:STOPS.length,nearby:nearby()?.id||null,
   worldObstacleCount:worldObstacles.length};}
  return Object.freeze({move,nearby,discover,setTime,setPosition,setWorldObstacles,snapshot});
