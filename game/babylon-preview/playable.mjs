@@ -130,11 +130,13 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
    const targetX=before.x+(dx/magnitude)*speed*dt;
    const targetZ=before.z+(dz/magnitude)*speed*dt;
    const targetGround=groundSample(targetX,targetZ).height;
-   const moved=physicsCharacterController.moveTo({x:targetX,y:targetGround+1.5,z:targetZ});
+   const currentPhysics=physicsCharacterController.getPosition();
+   const moved=physicsCharacterController.moveBy({x:targetX-before.x,
+    y:targetGround+1.5-currentPhysics.y,z:targetZ-before.z});
    if(moved && game.setPosition(moved.x,moved.z)){
     snapshot=game.snapshot();
    }else{
-    physicsCharacterController.moveTo({x:before.x,y:groundAt(before.x,before.z)+1.5,z:before.z});
+    physicsCharacterController.teleportTo({x:before.x,y:groundAt(before.x,before.z)+1.5,z:before.z});
     snapshot=game.snapshot();
    }
    qa.characterController={state:'enabled',backend:'Babylon Physics V2 / Havok',
@@ -172,7 +174,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
   if(performance.now()-lastHUD>250){updateHUD();lastHUD=performance.now();}
  });
  function attachPhysicsController(controller){
-  if(!controller||typeof controller.moveTo!=='function'||
+  if(!controller||typeof controller.moveBy!=='function'||
      typeof controller.getPosition!=='function'||typeof controller.teleportTo!=='function'||typeof controller.dispose!=='function')
    throw Error('a disposable Havok capsule controller is required');
   if(physicsCharacterController)physicsCharacterController.dispose();
