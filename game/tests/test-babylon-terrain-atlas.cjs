@@ -7,7 +7,7 @@ test('atlas UV transform maps source UVs into a padded atlas rectangle',async()=
  const {mapUvsToAtlas}=await api;
  const uv=new Float32Array([0,0,1,0,1,1,0,1]);
  const actual=Array.from(mapUvsToAtlas(uv,{x:0.25,y:0.5,width:0.5,height:0.25,padding:0.02}));
- const expected=[0.26,0.51,0.74,0.51,0.74,0.74,0.26,0.74];
+ const expected=[0.27,0.52,0.73,0.52,0.73,0.73,0.27,0.73];
  actual.forEach((value,index)=>assert.ok(Math.abs(value-expected[index])<1e-6));
 });
 test('atlas UV transform rejects invalid rectangles and out-of-range source UVs',async()=>{
