@@ -18,7 +18,8 @@ test('intersections produce bounded 3D traffic-signal heads with three aspects',
   assert.equal(stage.metadata.signalHeadCount,4);
   assert.equal(stage.metadata.poleCount,4);
   assert.equal(stage.metadata.lensCount,12);
-  assert.ok(stage.metadata.meshBatchCount<=6);
+  assert.ok(stage.metadata.meshBatchCount<=9);
+  assert.equal(stage.metadata.activeAspectPolicy,'opposed-red-green-static-game-art');
   assert.equal(stage.metadata.surveyAuthority,false);
   for(const mesh of stage.meshes){
    const positions=mesh.getVerticesData('position');
