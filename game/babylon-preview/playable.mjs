@@ -3,17 +3,21 @@ import {createAdventure,STOPS,getBrowserStorage,frameDeltaSeconds} from './gamep
 import {chooseHeroAction} from './hero-contract.mjs';
 import {createScoutCompanion} from './scout-companion.mjs';
 /** Illustrative world gameplay; never reports unsurveyed locations as authoritative geography. */
-export function installPlayable({scene,engine,camera,qa,onDiscover=null}){
+export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerrainHeight=()=>0}){
  const game=createAdventure({storage:getBrowserStorage(window)});
  const player=MeshBuilder.CreateCapsule('playable-explorer',{height:3,radius:.8},scene);
  let heroVisual=null,heading=0;
  const scout=createScoutCompanion(scene);
  const outfit=new PBRMaterial('explorer-cloth',scene);outfit.albedoColor=new Color3(.89,.65,.31);outfit.roughness=.92;player.material=outfit;
  const markers=new Map();
+ function groundAt(x,z){
+  try{const height=getTerrainHeight(x,z);return Number.isFinite(height)?height:0;}
+  catch{return 0;}
+ }
  for(const stop of STOPS){
   // Ground-level rings mark destinations without placing a tall opaque beacon over the player.
   const marker=MeshBuilder.CreateTorus('waypoint-'+stop.id,{diameter:2.6,thickness:.11,tessellation:32},scene);
-  marker.position.set(stop.x,.09,stop.z);
+  marker.position.set(stop.x,groundAt(stop.x,stop.z)+.09,stop.z);
   marker.isPickable=false;
   marker.metadata={kind:'gameplay-waypoint-ring',id:stop.id,occludesPlayer:false};
   const mat=new PBRMaterial('waypoint-color-'+stop.id,scene);
@@ -22,6 +26,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null}){
  }
  qa.waypointMarkerType='ground-ring';
  qa.waypointMarkerCount=markers.size;
+ qa.terrainGroundFollow=true;
  const lamp=new PointLight('explorer-lamp',new Vector3(0,4,0),scene);
  lamp.diffuse=new Color3(1,.76,.42);lamp.intensity=0;lamp.range=14;
  const stateNode=document.getElementById('adventure-status');
@@ -94,27 +99,32 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null}){
   const snapshot=game.move(dx,dz,dt,sprint);
   const traveled=Math.hypot(snapshot.position.x-before.x,snapshot.position.z-before.z);
   if(traveled>0.0001)heading=Math.atan2(snapshot.position.x-before.x,snapshot.position.z-before.z);
+  const groundY=groundAt(snapshot.position.x,snapshot.position.z);
+  const worldPosition={...snapshot.position,y:groundY};
+  for(const stop of STOPS){const marker=markers.get(stop.id);if(marker)marker.position.y=groundAt(stop.x,stop.z)+.09;}
   if(heroVisual){
-   try{heroVisual.setPose({position:snapshot.position,heading,action:chooseHeroAction(traveled,dt,sprint)});}
+   try{heroVisual.setPose({position:worldPosition,heading,action:chooseHeroAction(traveled,dt,sprint)});}
    catch(error){
     qa.heroState='fallback';qa.heroError=String(error?.message||error);
     try{heroVisual.dispose();}catch(disposeError){console.error('hero disposal failed',disposeError);}
     heroVisual=null;player.setEnabled(true);
    }
   }
-  player.position.set(snapshot.position.x,1.5,snapshot.position.z);
-  scout.update(dt,new Vector3(snapshot.position.x,0,snapshot.position.z),heading,{moving:traveled>.0001});
-  lamp.position.set(snapshot.position.x,4,snapshot.position.z);
+  player.position.set(snapshot.position.x,groundY+1.5,snapshot.position.z);
+  scout.update(dt,new Vector3(snapshot.position.x,groundY,snapshot.position.z),heading,{moving:traveled>.0001});
+  lamp.position.set(snapshot.position.x,groundY+4,snapshot.position.z);
   lamp.intensity=snapshot.hour>=19?1.4:0;
-  camera.setTarget(new Vector3(snapshot.position.x,1.5,snapshot.position.z));
-  qa.playable=true;qa.playerPosition={...snapshot.position};syncMovementKeys();qa.discoveredCount=snapshot.discovered.length;
+  camera.setTarget(new Vector3(snapshot.position.x,groundY+1.5,snapshot.position.z));
+  qa.playable=true;qa.playerPosition={...snapshot.position};qa.playerPosition3D={...worldPosition};qa.playerGroundY=groundY;
+  syncMovementKeys();qa.discoveredCount=snapshot.discovered.length;
   qa.nearby=snapshot.nearby;qa.hour=snapshot.hour;
   if(performance.now()-lastHUD>250){updateHUD();lastHUD=performance.now();}
  });
  function attachHeroVisual(controller){
   if(!controller||typeof controller.setPose!=='function'||typeof controller.dispose!=='function')
    throw Error('a disposable skinned hero controller is required');
-  controller.setPose({position:game.snapshot().position,heading,action:'Idle'});
+  const position=game.snapshot().position;
+  controller.setPose({position:{...position,y:groundAt(position.x,position.z)},heading,action:'Idle'});
   if(heroVisual)heroVisual.dispose();
   heroVisual=controller;
   player.setEnabled(false);
