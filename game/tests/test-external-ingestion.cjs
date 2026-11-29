@@ -59,12 +59,12 @@ test('ingestAll honors a caller-supplied root and counts publisher license bytes
   limits:{modelBytesEach:1024,materialArchiveBytesEach:1024,totalDownloadBytes:1024,modelCount:0,materialCount:0}
  };
  fs.writeFileSync(path.join(externalRoot,'ingestion-plan.json'),JSON.stringify(plan));
- const fetchImpl=async()=>new Response('CC0-1.0',{status:200,headers:{'content-length':'6'}});
+ const fetchImpl=async()=>new Response('CC0-1.0',{status:200,headers:{'content-length':'7'}});
  try{
   const manifest=await ingestAll({root:gameRoot,fetchImpl});
   const output=path.join(externalRoot,'imported');
-  assert.equal(manifest.totalDownloadBytes,6);
-  assert.equal(manifest.materialLicenseFile.bytes,6);
+  assert.equal(manifest.totalDownloadBytes,7);
+  assert.equal(manifest.materialLicenseFile.bytes,7);
   assert.ok(fs.existsSync(path.join(output,'manifest.json')));
   assert.ok(fs.existsSync(path.join(output,'ambientcg','SOURCE-LICENSE.html')));
   assert.equal(fs.readFileSync(path.join(output,'ambientcg','SOURCE-LICENSE.html'),'utf8'),'CC0-1.0');
