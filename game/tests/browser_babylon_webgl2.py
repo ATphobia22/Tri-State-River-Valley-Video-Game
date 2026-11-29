@@ -68,6 +68,11 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert geo["artisticBuildings"] > 0 and geo["facadeDetailBoxes"] > 0, geo
                 assert geo["entryDoors"] > 0 and 0 < geo["facadeDrawBatches"] <= 15, geo
                 assert geo["roadSegments"] > 0 and geo["buildingOutlines"] > 0, geo
+                external = geo.get("externalTownAssets") or {}
+                assert external.get("state") == "loaded" and external.get("count", 0) > 0, external
+                assert external.get("materialsAvailable") == 4, external
+                assert all(asset.get("meshCount", 0) > 0 and len(asset.get("sha256", "")) == 64
+                           for asset in external.get("assets", [])), external
                 roof_styles = geo.get("roofStyles") or {}
                 assert geo.get("roofAssemblies") == geo["artisticBuildings"], geo
                 assert geo.get("roofDrawBatches", 0) > 0 and geo.get("roofFeatures", 0) > 0, geo
