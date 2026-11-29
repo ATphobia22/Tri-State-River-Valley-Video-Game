@@ -133,7 +133,7 @@ function appendCylinder(batch,item,center,radius,height,segments=12,budget) {
  const bottom=base+(segments+1)*2,top=bottom+1;
  batch.positions.push(item.x+cx,item.y+cy-half,item.z+cz,item.x+cx,item.y+cy+half,item.z+cz);
  for(let i=0;i<segments;i++) {
-  const a=base+i,b=a+1,c=base+segments+2+i,d=c+1;
+  const a=base+i,b=a+1,c=base+segments+1+i,d=c+1;
   batch.indices.push(bottom,b,a,top,c,d);
  }
  budget.vertices+=vertices;batch.items++;
