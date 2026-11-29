@@ -5,9 +5,9 @@ const {pathToFileURL}=require('node:url');
 const load=import(pathToFileURL(path.resolve(__dirname,'../babylon-preview/gameplay.mjs')));
 test('movement is normalized bounded and collision-safe',async()=>{
  const {createAdventure,BUILDINGS}=await load;const g=createAdventure();
- assert.deepEqual(g.snapshot().position,{x:0,z:49});
- g.move(1,1,1);const p=g.snapshot().position;
- assert.ok(Math.abs(Math.hypot(p.x,p.z-49)-9)<1e-6);
+ assert.deepEqual(g.snapshot().position,{x:30,z:0});
+ g.move(-1,0,1);const p=g.snapshot().position;
+ assert.ok(Math.abs(Math.hypot(p.x-30,p.z)-9)<1e-6);
  g.move(0,-1,5);const q=g.snapshot().position;
  for(const b of BUILDINGS)assert.ok(!(Math.abs(q.x-b.x)<6.5&&Math.abs(q.z-b.z)<7));
  g.move(10000,0,1000,true);assert.ok(g.snapshot().position.x<=57);
@@ -57,7 +57,7 @@ test('invalid saved positions fall back to safe spawn without losing progress',a
  for(const position of [{x:100,z:49},{x:-37.5,z:-27},{x:'0',z:49},null]){
   const storage={getItem:()=>JSON.stringify({version:1,position,discovered:['pier'],hour:21})};
   const resumed=createAdventure({storage}).snapshot();
-  assert.deepEqual(resumed.position,{x:0,z:49});assert.deepEqual(resumed.discovered,['pier']);assert.equal(resumed.hour,21);
+  assert.deepEqual(resumed.position,{x:30,z:0});assert.deepEqual(resumed.discovered,['pier']);assert.equal(resumed.hour,21);
  }
 });
 test('browser storage getter denial is safe',async()=>{
@@ -68,7 +68,7 @@ test('browser storage getter denial is safe',async()=>{
 test('legacy saves without positions remain compatible',async()=>{
  const {createAdventure}=await load;
  const storage={getItem:()=>JSON.stringify({version:1,discovered:['grove'],hour:16})};
- assert.deepEqual(createAdventure({storage}).snapshot().position,{x:0,z:49});
+ assert.deepEqual(createAdventure({storage}).snapshot().position,{x:30,z:0});
 });
 
 test('Babylon gameplay owns and updates the Scout companion lifecycle',()=>{
@@ -92,4 +92,48 @@ test('Babylon pointer and quality changes restore keyboard focus to the canvas',
  const main=fs.readFileSync(path.join(root,'babylon-preview/main.js'),'utf8');
  assert.match(main,/canvas\.addEventListener\('pointerdown',\(\)=>canvas\.focus\(\{preventScroll:true\}\)\)/);
  assert.match(main,/quality\.addEventListener\('change',\(\)=>\{applyQuality\(quality\.value\);canvas\.focus\(\{preventScroll:true\}\);\}\)/);
+});
+
+test('collision-safe downtown dogleg reaches the river pier without teleporting',async()=>{
+ const {createAdventure,BUILDINGS,STOPS}=await load;const game=createAdventure();
+ let position=game.snapshot().position,steps=0;
+ const move=(dx,dz)=>{
+  const before=position;
+  position=game.move(dx,dz,.25,true).position;
+  assert.ok(Math.hypot(position.x-before.x,position.z-before.z)<=3.750001);
+  for(const building of BUILDINGS)
+   assert.ok(!(Math.abs(position.x-building.x)<6.5&&Math.abs(position.z-building.z)<7),
+    {position,building:building.id});
+  assert.ok(++steps<200,'route must remain bounded');
+ };
+ while(position.x>-52)move(-1,0);
+ while(position.z<48)move(0,1);
+ while(position.x<-45)move(1,0);
+ const pier=STOPS.find(stop=>stop.id==='pier');
+ assert.ok(Math.hypot(position.x-pier.x,position.z-pier.z)<=8,position);
+ assert.equal(game.nearby()?.id,'pier');
+});
+
+test('gameplay waypoints are ground-level rings and cannot occlude the player',()=>{
+ const fs=require('node:fs');const source=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/playable.mjs'),'utf8');
+ assert.match(source,/MeshBuilder\.CreateTorus\('waypoint-/);
+ assert.match(source,/occludesPlayer:false/);
+ assert.match(source,/qa\.waypointMarkerType='ground-ring'/);
+ assert.doesNotMatch(source,/CreateCylinder\('waypoint-/);
+});
+
+test('Babylon character, Scout and waypoint rings follow sampled terrain elevation',()=>{
+ const fs=require('node:fs');const root=path.resolve(__dirname,'../babylon-preview');
+ const playable=fs.readFileSync(path.join(root,'playable.mjs'),'utf8');
+ const hero=fs.readFileSync(path.join(root,'verified-hero.mjs'),'utf8');
+ const scout=fs.readFileSync(path.join(root,'scout-companion.mjs'),'utf8');
+ const main=fs.readFileSync(path.join(root,'main.js'),'utf8');
+ assert.match(playable,/getTerrainHeight/);
+ assert.match(playable,/qa\.playerGroundY=groundY/);
+ assert.match(playable,/function groundSample\(x,z\)/);
+ assert.match(playable,/qa\.playerGroundSampled=playerGround\.sampled/);
+ assert.match(playable,/player\.position\.set\(snapshot\.position\.x,groundY\+1\.5/);
+ assert.match(hero,/root\.position\.set\(position\.x,groundY-groundOffset/);
+ assert.match(scout,/root\.position\.y\+=/);
+ assert.match(main,/getTerrainHeight:\(x,z\)=>geography\?\.terrain\?\.heightAtLocal\(x,z\)/);
 });
