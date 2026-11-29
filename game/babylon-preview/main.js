@@ -94,7 +94,7 @@ if(physicsQaMode){
   const x=-480,z=-480,y=0,ids=[
    'qa-acceptance-floor','qa-acceptance-ramp','qa-acceptance-step','qa-acceptance-wall'
   ];
-  let slopeController=null,stepController=null,wallController=null;
+  let slopeController=null,stepController=null,wallController=null,controlController=null;
   // Remove production terrain/building contacts for the isolated flat test pad, then restore them.
   physicsRuntime.registerWorld({terrainMesh:null,buildings:[],heightAtLocal:()=>0});
   const finitePosition=p=>p&&[p.x,p.y,p.z].every(Number.isFinite);
@@ -125,27 +125,35 @@ if(physicsQaMode){
    const stepPassed=finitePosition(stepEnd)&&stepEnd.x>x+4.4;
    stepController.dispose();stepController=null;
    wallController=physicsRuntime.createCharacterController({x:x-2,y:y+1.5,z:z+10},{capsuleHeight:3,capsuleRadius:.8});
+   const wallStart=wallController?.getPosition();
    const wallEnd=wallController?.moveBy({x:8,y:0,z:0});
-   const wallBlocked=finitePosition(wallEnd)&&wallEnd.x>x+1.0&&wallEnd.x<x+2.25;
+   const wallBlocked=finitePosition(wallStart)&&finitePosition(wallEnd)&&
+    Math.abs(wallEnd.x-wallStart.x)<.15;
    const slideEnd=wallController?.moveBy({x:0,y:0,z:2});
-   const wallSlide=finitePosition(slideEnd)&&slideEnd.z>z+11.5&&slideEnd.x<x+2.25;
+   const wallSlide=finitePosition(slideEnd)&&slideEnd.z>z+11.5&&Math.abs(slideEnd.x-wallStart.x)<.15;
    const recoveryStart=slideEnd;
    const recoveryEnd=wallController?.moveBy({x:-1.5,y:0,z:0});
    const recovery=finitePosition(recoveryStart)&&finitePosition(recoveryEnd)&&
     recoveryEnd.x<recoveryStart.x-.75;
+   physicsRuntime.removeBody(ids[3]);
+   controlController=physicsRuntime.createCharacterController({x:x-2,y:y+1.5,z:z+10},{capsuleHeight:3,capsuleRadius:.8});
+   const controlStart=controlController?.getPosition();
+   const controlEnd=controlController?.moveBy({x:8,y:0,z:0});
+   const clearLane=finitePosition(controlStart)&&finitePosition(controlEnd)&&controlEnd.x>controlStart.x+5;
    return Object.freeze({
     state:'completed',backend:physicsRuntime.snapshot().backend,
     slope:{passed:slopePassed,start:slopeStart,end:slopeEnd,maxSlopeDegrees:38},
     curbStep:{passed:stepPassed,heightMeters:.28,stepAssistMeters:.32,position:stepEnd},
-    tallWall:{passed:wallBlocked,position:wallEnd},
+    tallWall:{passed:wallBlocked,start:wallStart,position:wallEnd},
     wallSlide:{passed:wallSlide,position:slideEnd},
     collisionRecovery:{passed:recovery,start:recoveryStart,end:recoveryEnd},
-    allPassed:slopePassed&&stepPassed&&wallBlocked&&wallSlide&&recovery
+    clearLane:{passed:clearLane,start:controlStart,end:controlEnd},
+    allPassed:slopePassed&&stepPassed&&wallBlocked&&wallSlide&&recovery&&clearLane
    });
   }catch(error){
    return Object.freeze({state:'error',reason:String(error?.message||error)});
   }finally{
-   slopeController?.dispose();stepController?.dispose();wallController?.dispose();
+   slopeController?.dispose();stepController?.dispose();wallController?.dispose();controlController?.dispose();
    for(const id of ids)physicsRuntime.removeBody(id);
    physicsRuntime.registerWorld({
     terrainMesh:geography?.terrain?.mesh||null,
