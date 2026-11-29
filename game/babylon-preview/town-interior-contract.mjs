@@ -28,7 +28,7 @@ export function findTownInteriorPortal(asset,{canStandAt=()=>true,used=[]}={}){
  if(!asset||!finite(asset.centerX)||!finite(asset.centerZ)||
     !finite(asset.width)||!finite(asset.depth)||asset.width<4||asset.depth<4)return null;
  const preferred=finite(asset.yaw)?asset.yaw+Math.PI/2:0;
- const baseRadius=Math.max(asset.width,asset.depth)*.5+2.8;
+ const baseRadius=Math.hypot(asset.width*.5,asset.depth*.5)+2.8;
  const occupied=used.filter(point=>point&&finite(point.x)&&finite(point.z));
  const candidates=[];
  for(let ring=0;ring<7;ring++){
