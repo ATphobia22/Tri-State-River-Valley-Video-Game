@@ -29,7 +29,9 @@ class ExternalMaterialArchiveTests(unittest.TestCase):
             result = MODULE.extract_material_archive(archive, root / "out")
             self.assertEqual(len(result["files"]), 5)
             self.assertEqual(result["expandedBytes"], len(jpg) * 2 + len(png) +
-                             len(b"<materialx version='1.38'/>") + len(b"CC0 1.0"))
+                             len(b"<materialx version='1.38'/>") + len(b"CC0 1.0") +
+                             len(b"BLENDER-binary-not-needed") + len(b"[gd_resource]") +
+                             len(b"usd-binary-not-needed"))
             self.assertEqual(len(result["skippedArtifacts"]), 3)
             self.assertTrue((root / "out" / "bundle-manifest.json").is_file())
             self.assertFalse((root / "out" / "Bricks097_1K-JPG.blend").exists())
