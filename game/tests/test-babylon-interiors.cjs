@@ -72,6 +72,9 @@ test('courthouse interior includes authored LOD5 room details and no external mo
  assert.match(source,/courthouse-interior-judge-bench/);
  assert.match(source,/courthouse-interior-chandelier-light/);
  assert.match(source,/courthouse-interior-double-door-leaf/);
+ assert.match(source,/ambientCG-Concrete049-color/);
+ assert.match(source,/ambientCG-Wood099-normalGL/);
+ assert.match(source,/materialSources/);
  assert.match(source,/project-original procedural interior game art/);
  assert.match(source,/surveyAuthority:false/);
  assert.doesNotMatch(source,/https?:\/\//);
