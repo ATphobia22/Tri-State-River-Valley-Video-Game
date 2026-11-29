@@ -60,7 +60,8 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
     qa.interiorError='courthouse portal destination was blocked by the game collision map';
    }else{
     qa.interiorState=transition.action;
-    qa.interiorId='posey-county-courthouse-lobby';
+    qa.interiorId=transition.interiorId||'posey-county-courthouse-lobby';
+    qa.interiorTitle=transition.title||'Posey County Courthouse';
     qa.interiorError=null;
    }
    updateHUD();return;
