@@ -115,3 +115,21 @@ test('road-detail meshes are mounted in the Babylon street-context layer with no
  assert.match(stage,/tactileMaterial\.dispose\(\)/);
  assert.match(stage,/ROAD_DETAILS_PROVENANCE/);
 });
+
+test('all road-detail triangles face upward so PBR lighting is correct from the street camera',async()=>{
+ const {buildRoadDetailsGeometry}=await modulePromise;
+ const roads=collection(
+  feature('Main',localLine([-180,0],[180,0])),
+  feature('4th',localLine([0,-180],[0,180]))
+ );
+ const result=buildRoadDetailsGeometry(roads,origin,()=>0);
+ for(const [name,batch] of Object.entries(result.batches)){
+  for(let i=0;i<batch.indices.length;i+=3){
+   const ia=batch.indices[i]*3,ib=batch.indices[i+1]*3,ic=batch.indices[i+2]*3;
+   const ax=batch.positions[ib]-batch.positions[ia],az=batch.positions[ib+2]-batch.positions[ia+2];
+   const bx=batch.positions[ic]-batch.positions[ia],bz=batch.positions[ic+2]-batch.positions[ia+2];
+   const normalY=az*bx-ax*bz;
+   assert.ok(normalY>0,`${name} triangle ${i/3} has downward/degenerate winding: ${normalY}`);
+  }
+ }
+});
