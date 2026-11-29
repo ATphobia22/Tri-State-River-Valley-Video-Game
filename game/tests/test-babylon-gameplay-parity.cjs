@@ -116,6 +116,8 @@ test('saved Scout state drives an animated Babylon companion in the live activit
  const ui=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/activities-ui.mjs'),'utf8');
  const companion=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/companion-stage.mjs'),'utf8');
  assert.match(ui,/mountCompanionStage/);
+ assert.match(ui,/adventure\.scout\?\.root\?\.setEnabled\(false\)/,
+  'the legacy playable dog must be hidden when the richer companion stage is mounted');
  assert.match(ui,/companion\.setEnabled\(Boolean\(session\.snapshot\(\)\.save\.pet\)\)/);
  assert.match(ui,/companion\.update\(position/);
  assert.match(ui,/companion\.dispose\(\)/);
