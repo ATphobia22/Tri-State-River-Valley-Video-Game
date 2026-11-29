@@ -1,6 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
+const fs=require('node:fs');
 const {pathToFileURL}=require('node:url');
 const path=require('node:path');
 const core=require('../src/core.js');
