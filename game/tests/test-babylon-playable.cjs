@@ -4,13 +4,17 @@ const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const load=import(pathToFileURL(path.resolve(__dirname,'../babylon-preview/gameplay.mjs')));
 test('movement is normalized bounded and collision-safe',async()=>{
- const {createAdventure,BUILDINGS}=await load;const g=createAdventure();
+ const {createAdventure,BUILDINGS,PLAYABLE_WORLD_BOUNDS}=await load;const g=createAdventure();
+ assert.equal(PLAYABLE_WORLD_BOUNDS,560);
  assert.deepEqual(g.snapshot().position,{x:30,z:0});
  g.move(-1,0,1);const p=g.snapshot().position;
  assert.ok(Math.abs(Math.hypot(p.x-30,p.z)-9)<1e-6);
  g.move(0,-1,5);const q=g.snapshot().position;
  for(const b of BUILDINGS)assert.ok(!(Math.abs(q.x-b.x)<6.5&&Math.abs(q.z-b.z)<7));
- g.move(10000,0,1000,true);assert.ok(g.snapshot().position.x<=57);
+ assert.equal(g.setPosition(56,0),true);
+ g.move(1,0,1,true);
+ assert.ok(g.snapshot().position.x>57,'the regional town area remains playable beyond the old preview clamp');
+ g.move(10000,0,1000,true);assert.ok(g.snapshot().position.x<=PLAYABLE_WORLD_BOUNDS);
 });
 test('slow renderer frames advance bounded simulation time without giant movement steps',async()=>{
  const {frameDeltaSeconds}=await load;
@@ -54,7 +58,7 @@ test('discovery checkpoints restore player location and progress',async()=>{
 });
 test('invalid saved positions fall back to safe spawn without losing progress',async()=>{
  const {createAdventure}=await load;
- for(const position of [{x:100,z:49},{x:-37.5,z:-27},{x:'0',z:49},null]){
+ for(const position of [{x:1000,z:49},{x:-37.5,z:-27},{x:'0',z:49},null]){
   const storage={getItem:()=>JSON.stringify({version:1,position,discovered:['pier'],hour:21})};
   const resumed=createAdventure({storage}).snapshot();
   assert.deepEqual(resumed.position,{x:30,z:0});assert.deepEqual(resumed.discovered,['pier']);assert.equal(resumed.hour,21);
