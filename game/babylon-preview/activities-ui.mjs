@@ -27,6 +27,8 @@ export function installSharedActivities({scene,adventure,qa}){
  const nodes=[],materials=[],listeners=[],plots=[];
  const wildlife=mountWildlifeStage(scene,{baseX:ACTIVITY_SITES.hunt.x,baseZ:ACTIVITY_SITES.hunt.z});
  const companion=mountCompanionStage(scene);
+ // The playable adapter owns an older procedural Scout; use only this detailed companion rig.
+ adventure.scout?.root?.setEnabled(false);
  function material(name,hex){
   const mat=new PBRMaterial(name,scene);
   mat.albedoColor=Color3.FromHexString(hex);mat.metallic=0;mat.roughness=.9;
