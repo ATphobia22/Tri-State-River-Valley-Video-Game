@@ -5,6 +5,8 @@ import {createScoutCompanion} from './scout-companion.mjs';
 /** Illustrative world gameplay; never reports unsurveyed locations as authoritative geography. */
 export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerrainHeight=()=>0,getInteriorManager=()=>null}){
  const game=createAdventure({storage:getBrowserStorage(window)});
+ let lastPersistedPosition={...game.snapshot().position};
+ const markPositionPersisted=()=>{lastPersistedPosition={...game.snapshot().position};};
  const player=MeshBuilder.CreateCapsule('playable-explorer',{height:3,radius:.8},scene);
  let heroVisual=null,heading=0,physicsCharacterController=null;
  const scout=createScoutCompanion(scene);
@@ -52,7 +54,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
   for(const [id,marker] of markers)marker.material.emissiveColor=s.discovered.includes(id)?new Color3(.45,.28,.04):new Color3(.08,.2,.16);
   if(interactButton)interactButton.disabled=!(portalCue||(stop&&!s.discovered.includes(stop.id)));
  }
- function interact(){const stop=game.nearby();if(!stop)return;const result=game.discover(stop.id);if(result.ok)onDiscover?.(stop.id);updateHUD();}
+ function interact(){const stop=game.nearby();if(!stop)return;const result=game.discover(stop.id);if(result.ok){markPositionPersisted();onDiscover?.(stop.id);}updateHUD();}
  function handleInteraction(){
   let transition=null;
   try{transition=getInteriorManager()?.interact?.(game.snapshot().position)||null;}
@@ -62,6 +64,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
     qa.interiorError='courthouse portal destination was blocked by the game collision map';
    }else{
     if(transition.position)physicsCharacterController?.teleportTo({x:transition.position.x,y:groundAt(transition.position.x,transition.position.z)+1.5,z:transition.position.z});
+    if(transition.position)markPositionPersisted();
     qa.interiorState=transition.action;
     qa.interiorId=transition.interiorId||'posey-county-courthouse-lobby';
     qa.interiorTitle=transition.title||'Posey County Courthouse';
@@ -71,7 +74,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
   }
   interact();
  }
- function cycleTime(){game.setTime(game.snapshot().hour===16?21:16);updateHUD();}
+ function cycleTime(){if(game.setTime(game.snapshot().hour===16?21:16))markPositionPersisted();updateHUD();}
  function onKeyDown(event){
   const tag=event.target?.tagName?.toLowerCase();if(tag==='select'||tag==='input')return;
   const key=event.key.toLowerCase();
@@ -151,7 +154,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
   // Persist at a bounded cadence instead of writing localStorage on every render frame.
   if(traveled>0.0001&&performance.now()-lastPositionSave>=1500&&
      game.setPosition(snapshot.position.x,snapshot.position.z,true)){
-   lastPositionSave=performance.now();snapshot=game.snapshot();
+   lastPositionSave=performance.now();markPositionPersisted();snapshot=game.snapshot();
   }
   const playerGround=groundSample(snapshot.position.x,snapshot.position.z);
   const groundY=playerGround.height;
@@ -203,7 +206,9 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
  }
  function stop(){
   const finalPosition=game.snapshot().position;
-  game.setPosition(finalPosition.x,finalPosition.z,true);
+  // Do not overwrite a newer externally supplied save when this session has no unsaved movement.
+  if(Math.hypot(finalPosition.x-lastPersistedPosition.x,finalPosition.z-lastPersistedPosition.z)>.01&&
+     game.setPosition(finalPosition.x,finalPosition.z,true))markPositionPersisted();
   physicsCharacterController?.dispose();physicsCharacterController=null;
   scout.dispose();
   if(heroVisual){heroVisual.dispose();heroVisual=null;}
