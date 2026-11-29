@@ -115,7 +115,9 @@ export function installSharedActivities({scene,adventure,qa}){
   const next=Number(node.value);if(!Number.isInteger(next)||next<0||next>2)return;
   activeSlot=next;
   session=createActivitySession({core,skills,world,storage,slot:activeSlot});
-  const save=session.snapshot().save;adventure.setTime(save.time);emitEnvironment();
+  const save=session.snapshot().save;
+  const regionControl=find('county-region');if(regionControl)regionControl.value=save.countyRegion;
+  adventure.setTime(save.time);emitEnvironment();
   updateOutcome('Loaded save slot '+(activeSlot+1)+'.');
  });
  const applyEnvironment=()=>{
@@ -125,7 +127,7 @@ export function installSharedActivities({scene,adventure,qa}){
  };
  onControl('world-season','change',applyEnvironment);
  onControl('world-weather','change',applyEnvironment);
- onControl('world-time','change',node=>{
+ onControl('world-time','input',node=>{
   const hour=Number(node.value);
   if(session.setTime(hour)){adventure.setTime(hour);emitEnvironment();updateOutcome('World time set to '+hour.toFixed(2)+'.');}
  });
@@ -192,7 +194,6 @@ export function installSharedActivities({scene,adventure,qa}){
   const slotControl=find('save-slot');if(slotControl)slotControl.value=String(activeSlot);
   const seasonControl=find('world-season');if(seasonControl)seasonControl.value=s.save.season;
   const weatherControl=find('world-weather');if(weatherControl)weatherControl.value=s.save.weather;
-  const regionControl=find('county-region');if(regionControl)regionControl.value=s.save.countyRegion;
   const timeControl=find('world-time');if(timeControl)timeControl.value=String(s.save.time);
   const homesteadButton=find('homestead-build');if(homesteadButton)homesteadButton.textContent=s.save.homestead?'Homestead built':'Build homestead · 250 coins';
   const petButton=find('pet-toggle');if(petButton)petButton.textContent=s.save.pet?'Scout: on':'Scout: off';
@@ -219,6 +220,7 @@ export function installSharedActivities({scene,adventure,qa}){
   updateUI();
  });
  const initialSave=session.snapshot().save;
+ const initialRegionControl=find('county-region');if(initialRegionControl)initialRegionControl.value=initialSave.countyRegion;
  adventure.setTime(initialSave.time);
  emitEnvironment();
  updateUI();
