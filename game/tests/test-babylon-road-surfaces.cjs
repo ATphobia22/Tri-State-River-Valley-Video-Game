@@ -107,7 +107,9 @@ test('Babylon geography stage mounts local CC0 asphalt and concrete road corrido
  assert.match(stage,/Mount-Vernon-3D-concrete-sidewalk/);
  assert.match(stage,/Mount-Vernon-3D-curb-and-gutter/);
  assert.match(stage,/Mount-Vernon-3D-road-markings/);
- assert.match(stage,/roadSurfaces:roadSurfaces\.metadata/);
+ assert.match(stage,/roadSurfaces:roadSurfaceMetadata/);
+ assert.match(stage,/asphaltReadyTextureCount/);
+ assert.match(stage,/sidewalkTextureReuse:true/);
  assert.doesNotMatch(stage,/addLines\('Mount-Vernon-street-centerline-context'/);
  assert.match(stage,/roadSurfaceMaterial\.dispose\(\)/);
 });
