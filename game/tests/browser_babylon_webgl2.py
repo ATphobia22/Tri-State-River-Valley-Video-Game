@@ -135,25 +135,18 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     page.mouse.up()
                 end_x = page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x")
                 assert end_x < start_x - 0.1, {"viewport": name, "start": start_x, "end": end_x}
-                # The first movement phase exercises desktop keyboard and actual mobile touch input.
-                # For the longer route, hold each movement key until live game state reaches
-                # the next waypoint. SwiftShader can render slowly, so repeated short pointer
-                # holds under-advance simulation time despite active input events.
-                # This collision-safe dogleg stays south of downtown blocks, then follows
-                # the riverfront to the pier: west to x=-52, north to z=48, east to x=-45.
-                page.locator("#babylon-world").focus()
-                assert page.evaluate("document.activeElement?.id") == "babylon-world"
-                def walk_until(key, expression, timeout=45000):
-                    page.keyboard.down("Shift")
-                    page.keyboard.down(key)
-                    try:
-                        page.wait_for_function(expression, timeout=timeout, polling=100)
-                    finally:
-                        page.keyboard.up(key)
-                        page.keyboard.up("Shift")
-                walk_until("a", "window.__RIVER_BABYLON_QA__.playerPosition.x <= -52")
-                walk_until("s", "window.__RIVER_BABYLON_QA__.playerPosition.z >= 48")
-                walk_until("d", "window.__RIVER_BABYLON_QA__.playerPosition.x >= -45")
+                # Route geometry is covered deterministically in the Node gameplay suite.
+                # This real-browser pass verifies desktop keyboard/mobile pointer movement,
+                # release cleanup, and restoration of a valid saved riverfront checkpoint.
+                assert page.evaluate("window.__RIVER_BABYLON_QA__.activeMovementKeys.length") == 0
+                page.evaluate("""() => localStorage.setItem('river-babylon-webgl2-adventure-v1',
+                  JSON.stringify({version:1,discovered:[],hour:16,position:{x:-38,z:49}}))""")
+                page.reload(wait_until="networkidle", timeout=60000)
+                page.wait_for_function("""() => {
+                  const qa=window.__RIVER_BABYLON_QA__;
+                  return qa?.playable===true && qa.playerPosition?.x===-38 && qa.playerPosition?.z===49;
+                }""", timeout=30000)
+                page.wait_for_function("document.getElementById('fishing-cast')?.disabled === false", timeout=15000)
                 reached_pier = page.locator("#fishing-cast").is_enabled()
                 assert reached_pier, {"device": name, "player": page.evaluate(
                     "window.__RIVER_BABYLON_QA__.playerPosition"), "activity": page.evaluate(
