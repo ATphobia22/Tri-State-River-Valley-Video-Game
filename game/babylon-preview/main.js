@@ -95,7 +95,7 @@ void geography.ready.then(info=>{
 let sharedActivities=null;
 const adventure=installPlayable({
  scene,engine,camera,qa,onDiscover:id=>sharedActivities?.onDiscover(id),
- getTerrainHeight:(x,z)=>geography?.terrain?.heightAtLocal(x,z)??0
+ getTerrainHeight:(x,z)=>geography?.terrain?.heightAtLocal(x,z)
 });
 sharedActivities=installSharedActivities({scene,adventure,qa});
 // Checkpoint reconciliation: existing discovered waypoints earn canonical legacy
