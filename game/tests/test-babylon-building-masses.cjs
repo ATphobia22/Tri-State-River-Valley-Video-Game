@@ -92,6 +92,7 @@ test('LOD4 Babylon stage batches facade, glazing, trim and doors below 32-bit in
  assert.match(stage,/downtown-lod4-facade-trim/);
  assert.match(stage,/facadeDetailBoxes/);
  assert.match(stage,/entryDoors/);
+ assert.match(stage,/roofFeatureTypes/);
 });
 
 function rectangle(properties={},halfLon=.0002,halfLat=.00008){
