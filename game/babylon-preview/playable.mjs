@@ -133,7 +133,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
    const currentPhysics=physicsCharacterController.getPosition();
    const moved=physicsCharacterController.moveBy({x:targetX-before.x,
     y:targetGround+1.5-currentPhysics.y,z:targetZ-before.z});
-   if(moved && game.setPosition(moved.x,moved.z)){
+   if(moved && game.setPosition(moved.x,moved.z,false)){
     snapshot=game.snapshot();
    }else{
     physicsCharacterController.teleportTo({x:before.x,y:groundAt(before.x,before.z)+1.5,z:before.z});
