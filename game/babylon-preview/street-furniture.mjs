@@ -81,8 +81,8 @@ function makePlacement(sample,profile,side,extraOffset,heightAtLocal,yawMode,nam
  const offset=profile.width/2+profile.curb+extraOffset;
  const x=sample.x+nx*offset*side,z=sample.z+nz*offset*side;
  const ground=heightAtLocal(x,z);
- const yaw=yawMode==='road'?Math.atan2(sample.tz,sample.tx):
-  Math.atan2(-nz*side,-nx*side);
+ const yaw=yawMode==='road'?Math.atan2(-sample.tz,sample.tx):
+  Math.atan2(nz*side,-nx*side);
  return Object.freeze({x,y:Number.isFinite(ground)?ground:0,z,yaw,side,roadName:name});
 }
 
