@@ -340,7 +340,8 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 # The deterministic Node suite also covers room-wall collision and portal persistence.
                 page.evaluate("""() => localStorage.setItem('river-babylon-webgl2-adventure-v1',
                   JSON.stringify({version:1,discovered:[],hour:16,position:{x:-38,z:49}}))""")
-                page.reload(wait_until="networkidle", timeout=60000)
+                # A live 3D scene may keep async asset/physics requests active; DOM readiness plus the saved-state assertion below is the real gate.
+                page.reload(wait_until="domcontentloaded", timeout=60000)
                 page.wait_for_function("""() => {
                   const qa=window.__RIVER_BABYLON_QA__;
                   return qa?.playable===true && qa.playerPosition?.x===-38 && qa.playerPosition?.z===49;
