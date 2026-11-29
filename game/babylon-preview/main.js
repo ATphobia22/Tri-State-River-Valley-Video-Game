@@ -35,7 +35,7 @@ const scene=new Scene(engine);
 scene.clearColor=new Color4(.49,.66,.71,1);
 const camera=new ArcRotateCamera('valley-camera',Math.PI/3,1.15,65,new Vector3(0,0,0),scene);
 camera.attachControl(canvas,true);
-camera.lowerRadiusLimit=12;camera.upperRadiusLimit=140;
+camera.lowerRadiusLimit=7;camera.upperRadiusLimit=110;camera.panningSensibility=0;camera.wheelDeltaPercentage=.01;
 new HemisphericLight('ambient',new Vector3(0,1,0),scene).intensity=.75;
 const sun=new DirectionalLight('sun',new Vector3(-.5,-1,-.35),scene);
 sun.position=new Vector3(50,90,35);sun.intensity=2;
