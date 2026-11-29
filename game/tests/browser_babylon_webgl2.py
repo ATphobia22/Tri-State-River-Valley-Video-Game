@@ -465,8 +465,14 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     print(json.dumps({"viewport": name, "screenshot": "skipped", "reason": str(screenshot_error)}))
                 print(json.dumps({"viewport": name, "context": version, "status": "render-smoke-passed"}))
                 context.close()
-            # Production defaults to WebGPU; on unsupported CI adapters it must
-            # complete a clean WebGL2 fallback without requiring a query override.
+            # Validate the default production route on a runner with WebGPU deliberately
+            # disabled. This proves automatic WebGL2 fallback without asking SwiftShader
+            # to create a WebGPU device after the heavier desktop/mobile acceptance runs.
+            browser.close()
+            browser = playwright.chromium.launch(headless=True, args=[
+                "--enable-webgl", "--use-gl=angle", "--use-angle=swiftshader",
+                "--ignore-gpu-blocklist", "--disable-webgpu", "--disable-dev-shm-usage"
+            ])
             default_page = browser.new_page(viewport={"width": 1280, "height": 800})
             default_errors = []
             default_page.on("pageerror", lambda err: default_errors.append(str(err)))
