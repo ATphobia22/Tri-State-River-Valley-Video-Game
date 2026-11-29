@@ -184,7 +184,7 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier){
   });
   const facadeChunks=new Map(),windowChunks=[],detailChunks=[],doorChunks=[],roofChunks=new Map(),roofDetailChunks=[];
   let windowCount=0,detailBoxCount=0,entryDoorCount=0,roofAssemblyCount=0,roofFeatureCount=0;
-  const roofStyleCounts=Object.create(null);
+  const roofStyleCounts=Object.create(null),roofFeatureTypes=Object.create(null);
   for(const mass of masses){
    let chunks=facadeChunks.get(mass.facadeStyle);
    if(!chunks){chunks=[];facadeChunks.set(mass.facadeStyle,chunks);}
@@ -202,6 +202,8 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier){
    roofAssemblyCount++;
    roofFeatureCount+=mass.roof.details?.boxCount||0;
    roofStyleCounts[mass.roof.style]=(roofStyleCounts[mass.roof.style]||0)+1;
+   for(const [feature,count] of Object.entries(mass.roof.features||{}))
+    roofFeatureTypes[feature]=(roofFeatureTypes[feature]||0)+count;
   }
   for(const [style,chunks] of facadeChunks)
    mountChunks('downtown-artistic-building-'+style,chunks,facadeMaterials[style]||facadeMaterials['warm-brick'],'LOD4-exterior');
@@ -226,6 +228,7 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier){
    artisticBuildings:masses.length,estimatedFacadeWindows:windowCount,facadeDetailBoxes:detailBoxCount,
    entryDoors:entryDoorCount,facadeDrawBatches:[...facadeChunks.values()].reduce((sum,chunks)=>sum+chunks.length,0),
    roofAssemblies:roofAssemblyCount,roofFeatures:roofFeatureCount,roofStyles:Object.freeze({...roofStyleCounts}),
+   roofFeatureTypes:Object.freeze({...roofFeatureTypes}),
    roofDrawBatches:[...roofChunks.values()].reduce((sum,chunks)=>sum+chunks.length,0),
    sourceImageryYear:2023,newestImageryYear:terrain?.metadata?.newestImageryYear??2023,
    leafon2025Overlay:terrain?.metadata?.leafon2025Overlay??null,regionalWorld:regionalInfo,
