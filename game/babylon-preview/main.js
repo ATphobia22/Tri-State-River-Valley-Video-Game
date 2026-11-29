@@ -139,7 +139,7 @@ if(physicsQaMode){
    await afterFrame();
    const wallEnd=wallController?.getPosition();
    const wallBlocked=finitePosition(wallStart)&&finitePosition(wallEnd)&&
-    wallEnd.x>x+1&&wallEnd.x<x+2.1;
+    Math.abs(wallEnd.x-wallStart.x)<.15;
    wallController?.moveBy({x:0,y:0,z:2});
    await afterFrame();
    const slideEnd=wallController?.getPosition();
