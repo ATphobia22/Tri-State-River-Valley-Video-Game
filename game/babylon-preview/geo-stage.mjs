@@ -11,6 +11,7 @@ import {buildingMasses} from './building-masses.mjs';
 import {aerialPlane,geographicLines} from './geo-scene.mjs';
 import {buildRoadSurfaceGeometry,ROAD_ART_PROVENANCE} from './road-surfaces.mjs';
 import {buildStreetFurnitureGeometry,STREET_FURNITURE_PROVENANCE} from './street-furniture.mjs';
+import {buildRoadDetailsGeometry,ROAD_DETAILS_PROVENANCE} from './road-details.mjs';
 import {loadVerifiedCourthouse} from './landmark-asset.mjs';
 import {mountTerrainStage} from './terrain-stage.mjs';
 import {mountRegionalWorld} from './regional-world.mjs';
@@ -161,6 +162,9 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
  const roadMarkingMaterial=new PBRMaterial('mount-vernon-road-markings-pbr',scene);
  roadMarkingMaterial.albedoColor=new Color3(.91,.88,.77);
  roadMarkingMaterial.roughness=.9;roadMarkingMaterial.metallic=0;roadMarkingMaterial.backFaceCulling=false;
+ const tactileMaterial=new PBRMaterial('mount-vernon-tactile-warning-pavers',scene);
+ tactileMaterial.albedoColor=new Color3(.82,.62,.12);
+ tactileMaterial.roughness=.94;tactileMaterial.metallic=0;tactileMaterial.backFaceCulling=false;
  const streetlightMaterial=new PBRMaterial('mount-vernon-streetlight-painted-metal',scene);
  streetlightMaterial.albedoColor=new Color3(.075,.09,.105);
  streetlightMaterial.metallic=.72;streetlightMaterial.roughness=.42;streetlightMaterial.backFaceCulling=false;
@@ -198,7 +202,7 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
  roofDetailMaterial.albedoColor=new Color3(.35,.38,.39);
  roofDetailMaterial.roughness=.72;roofDetailMaterial.metallic=.28;roofDetailMaterial.backFaceCulling=false;
  const controller=new AbortController();
- let vegetation=null,externalStage=null,courthouseGrounds=null,streetFurnitureMetadata=null;
+ let vegetation=null,externalStage=null,courthouseGrounds=null,streetFurnitureMetadata=null,roadDetailsMetadata=null;
  const regional=mountRegionalWorld(scene,{origin,signal:controller.signal,nearRadiusMeters:520});
  let courthouse=null,courthouseError=null;
  const courthouseReady=loadVerifiedCourthouse({scene,signal:controller.signal})
@@ -281,6 +285,18 @@ function mountSurfaceBatches(prefix,batch,assignedMaterial,detailTier){
   meshes.push(mesh);streetMeshes.push(mesh);applyLayerVisibility();
   return mesh;
  }
+ function mountDetailBatch(name,batch,assignedMaterial,detailTier){
+  if(!batch?.indices?.length)return null;
+  const mesh=new Mesh(name,scene),data=new VertexData();
+  data.positions=batch.positions;data.indices=batch.indices;data.normals=[];
+  VertexData.ComputeNormals(data.positions,data.indices,data.normals);data.applyToMesh(mesh);
+  mesh.material=assignedMaterial;mesh.isPickable=false;mesh.receiveShadows=true;
+  mesh.metadata={gameArt:true,layer:'street-context',detailTier,
+   vertexCount:batch.positions.length/3,itemPrimitiveCount:batch.items,
+   provenance:ROAD_DETAILS_PROVENANCE};
+  meshes.push(mesh);streetMeshes.push(mesh);applyLayerVisibility();
+  return mesh;
+ }
  function mountChunks(prefix,chunks,assignedMaterial,detailTier,uvOptions=null){
   for(let i=0;i<chunks.length;i++){
    const chunk=chunks[i],mesh=new Mesh(prefix+'-'+i,scene),data=new VertexData();
@@ -342,6 +358,23 @@ function mountSurfaceBatches(prefix,batch,assignedMaterial,detailTier){
    hydrantMaterial:'project-original red enamel',
    streetSignMaterial:'project-original green enamel',
    provenance:STREET_FURNITURE_PROVENANCE
+  });
+  const roadDetails=buildRoadDetailsGeometry(roads,origin,terrain?.heightAtLocal??(()=>0),{
+   radiusMeters:500,maxFeatures:180,maxSegments:1800,cellSize:36,maxCandidatePairs:120000,
+   maxIntersections:18,maxCrosswalkSets:64,maxParkingStalls:36,maxGeneratedVertices:32000
+  });
+  const roadDetailMeshes=[
+   mountDetailBatch('Mount-Vernon-3D-zebra-crosswalks',roadDetails.batches.crosswalks,roadMarkingMaterial,'3D-zebra-crosswalks'),
+   mountDetailBatch('Mount-Vernon-3D-parallel-parking-stalls',roadDetails.batches.parking,roadMarkingMaterial,'3D-parallel-parking-stalls'),
+   mountDetailBatch('Mount-Vernon-3D-curb-cut-ramps',roadDetails.batches.curbRamps,sidewalkMaterial,'3D-curb-cut-ramps'),
+   mountDetailBatch('Mount-Vernon-3D-tactile-warning-pads',roadDetails.batches.tactile,tactileMaterial,'3D-tactile-warning-pads')
+  ].filter(Boolean);
+  roadDetailsMetadata=Object.freeze({...roadDetails.metadata,
+   mountedMeshCount:roadDetailMeshes.length,
+   mountedMeshNames:Object.freeze(roadDetailMeshes.map(mesh=>mesh.name)),
+   markingMaterial:'project-original high-visibility road paint',
+   curbRampMaterial:'ambientCG Concrete049',tactileMaterial:'project-original warning-paver ochre',
+   provenance:ROAD_DETAILS_PROVENANCE
   });
   addLines('downtown-footprint-and-block-outline-context',buildingLines,'#bca28a',.32);
   if(terrain){
@@ -413,7 +446,7 @@ function mountSurfaceBatches(prefix,batch,assignedMaterial,detailTier){
    nominalMaxHeightMeters:courthouse.asset.nominalMaxHeightMeters,
    surveyAuthority:false
   }):Object.freeze({state:'fallback-extrusion',error:courthouseError||'asset-unavailable'});
-  return Object.freeze({state:'source-plotted',roadSegments:roadLines.length,roadSurfaces:roadSurfaceMetadata,streetFurniture:streetFurnitureMetadata,buildingOutlines:buildingLines.length,
+  return Object.freeze({state:'source-plotted',roadSegments:roadLines.length,roadSurfaces:roadSurfaceMetadata,streetFurniture:streetFurnitureMetadata,roadDetails:roadDetailsMetadata,buildingOutlines:buildingLines.length,
    artisticBuildings:masses.length,estimatedFacadeWindows:windowCount,facadeDetailBoxes:detailBoxCount,
    facadeMaterials:facadeMaterialsMetadata,
    entryDoors:entryDoorCount,facadeDrawBatches:[...facadeChunks.values()].reduce((sum,chunks)=>sum+chunks.length,0),
@@ -452,7 +485,7 @@ function mountSurfaceBatches(prefix,batch,assignedMaterial,detailTier){
    facadeTextures.forEach(texture=>texture.dispose());
    for(const roof of Object.values(roofMaterials))roof.dispose();
    roadSurfaceMaterial.dispose();sidewalkMaterial.dispose();curbMaterial.dispose();roadMarkingMaterial.dispose();
-   streetlightMaterial.dispose();lampLensMaterial.dispose();hydrantMaterial.dispose();streetSignMaterial.dispose();
+   streetlightMaterial.dispose();lampLensMaterial.dispose();hydrantMaterial.dispose();streetSignMaterial.dispose();tactileMaterial.dispose();
    roadTextures.forEach(texture=>texture.dispose());
    roofDetailMaterial.dispose();
    glass.dispose();trim.dispose();doors.dispose();

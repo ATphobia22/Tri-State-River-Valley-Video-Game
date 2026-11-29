@@ -103,6 +103,24 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert furniture.get("dimensionsAreArtistic") is True and furniture.get("surveyAuthority") is False, furniture
                 assert furniture.get("source") == "Indiana-GIO-road-centerlines", furniture
                 assert furniture.get("provenance", {}).get("license") == "project-original procedural game art", furniture
+                road_details = geo.get("roadDetails") or {}
+                assert road_details.get("state") == "generated", road_details
+                assert road_details.get("intersectionCount", 0) > 0, road_details
+                assert road_details.get("gridBudgetExhausted") is False, road_details
+                assert road_details.get("gridCellEntries", 0) <= road_details.get("maxGridCellEntries", 0), road_details
+                assert road_details.get("intersectionBudgetExhausted") is False, road_details
+                assert road_details.get("crosswalkCount", 0) > 0 and road_details.get("stripeCount", 0) > 0, road_details
+                assert road_details.get("curbRampCount", 0) > 0, road_details
+                assert road_details.get("tactilePadCount", 0) > 0 and road_details.get("tactileDotCount", 0) > 0, road_details
+                assert road_details.get("parkingStallCount", 0) > 0, road_details
+                assert road_details.get("mountedMeshCount", 0) == 4, road_details
+                mounted_names = set(road_details.get("mountedMeshNames", []))
+                assert {"Mount-Vernon-3D-zebra-crosswalks", "Mount-Vernon-3D-parallel-parking-stalls",
+                        "Mount-Vernon-3D-curb-cut-ramps", "Mount-Vernon-3D-tactile-warning-pads"} <= mounted_names, road_details
+                assert road_details.get("generatedVertices", 32001) <= road_details.get("maxGeneratedVertices", 32000), road_details
+                assert road_details.get("dimensionsAreArtistic") is True and road_details.get("surveyAuthority") is False, road_details
+                assert road_details.get("source") == "Indiana-GIO-road-centerlines", road_details
+                assert road_details.get("provenance", {}).get("license") == "project-original procedural game art", road_details
                 interiors = geo.get("interiors") or {}
                 assert interiors.get("state") == "loaded" and interiors.get("enterable") is True, interiors
                 assert interiors.get("roomCount") == 1 and interiors.get("meshCount", 0) >= 75, interiors
