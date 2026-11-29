@@ -11,6 +11,8 @@ import {buildingMasses} from './building-masses.mjs';
 import {aerialPlane,geographicLines} from './geo-scene.mjs';
 import {buildRoadSurfaceGeometry,ROAD_ART_PROVENANCE} from './road-surfaces.mjs';
 import {buildStreetFurnitureGeometry,STREET_FURNITURE_PROVENANCE} from './street-furniture.mjs';
+import {mountStreetSignText} from './street-sign-text.mjs';
+import {mountTrafficSignals} from './traffic-signals.mjs';
 import {buildRoadDetailsGeometry,ROAD_DETAILS_PROVENANCE} from './road-details.mjs';
 import {loadVerifiedCourthouse} from './landmark-asset.mjs';
 import {mountTerrainStage} from './terrain-stage.mjs';
@@ -203,6 +205,7 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
  roofDetailMaterial.roughness=.72;roofDetailMaterial.metallic=.28;roofDetailMaterial.backFaceCulling=false;
  const controller=new AbortController();
  let vegetation=null,externalStage=null,courthouseGrounds=null,streetFurnitureMetadata=null,roadDetailsMetadata=null;
+ let streetSignTextStage=null,trafficSignalStage=null;
  const regional=mountRegionalWorld(scene,{origin,signal:controller.signal,nearRadiusMeters:520});
  let courthouse=null,courthouseError=null;
  const courthouseReady=loadVerifiedCourthouse({scene,signal:controller.signal})
@@ -351,18 +354,23 @@ function mountSurfaceBatches(prefix,batch,assignedMaterial,detailTier){
   mountFurnitureBatch('Mount-Vernon-3D-fire-hydrants',streetFurniture.batches.hydrants,hydrantMaterial,'3D-fire-hydrants');
   mountFurnitureBatch('Mount-Vernon-3D-street-name-signs',streetFurniture.batches.streetSigns,streetSignMaterial,'3D-street-name-signs');
   mountFurnitureBatch('Mount-Vernon-3D-street-sign-frames',streetFurniture.batches.signFrames,roadMarkingMaterial,'3D-reflective-street-sign-frames');
+  streetSignTextStage=mountStreetSignText(scene,streetFurniture.placements.streetSigns,terrain?.heightAtLocal??(()=>0),{maxSigns:24});
+  streetMeshes.push(...streetSignTextStage.meshes);
   streetFurnitureMetadata=Object.freeze({
    ...streetFurniture.metadata,
    streetlightMaterial:'project-original painted steel',
    lampLensMaterial:'project-original warm emissive glass',
    hydrantMaterial:'project-original red enamel',
    streetSignMaterial:'project-original green enamel',
+   readableStreetSignText:streetSignTextStage.metadata,
    provenance:STREET_FURNITURE_PROVENANCE
   });
   const roadDetails=buildRoadDetailsGeometry(roads,origin,terrain?.heightAtLocal??(()=>0),{
    radiusMeters:500,maxFeatures:180,maxSegments:1800,cellSize:36,maxCandidatePairs:120000,
    maxIntersections:18,maxCrosswalkSets:64,maxParkingStalls:36,maxGeneratedVertices:32000
   });
+  trafficSignalStage=mountTrafficSignals(scene,roadDetails.intersections,terrain?.heightAtLocal??(()=>0),{maxIntersections:12});
+  streetMeshes.push(...trafficSignalStage.meshes);
   const roadDetailMeshes=[
    mountDetailBatch('Mount-Vernon-3D-zebra-crosswalks',roadDetails.batches.crosswalks,roadMarkingMaterial,'3D-zebra-crosswalks'),
    mountDetailBatch('Mount-Vernon-3D-parallel-parking-stalls',roadDetails.batches.parking,roadMarkingMaterial,'3D-parallel-parking-stalls'),
@@ -370,6 +378,8 @@ function mountSurfaceBatches(prefix,batch,assignedMaterial,detailTier){
    mountDetailBatch('Mount-Vernon-3D-tactile-warning-pads',roadDetails.batches.tactile,tactileMaterial,'3D-tactile-warning-pads')
   ].filter(Boolean);
   roadDetailsMetadata=Object.freeze({...roadDetails.metadata,
+   trafficSignalIntersections:trafficSignalStage.metadata.intersectionCount,
+   trafficSignalHeads:trafficSignalStage.metadata.signalHeadCount,
    mountedMeshCount:roadDetailMeshes.length,
    mountedMeshNames:Object.freeze(roadDetailMeshes.map(mesh=>mesh.name)),
    markingMaterial:'project-original high-visibility road paint',
@@ -446,7 +456,7 @@ function mountSurfaceBatches(prefix,batch,assignedMaterial,detailTier){
    nominalMaxHeightMeters:courthouse.asset.nominalMaxHeightMeters,
    surveyAuthority:false
   }):Object.freeze({state:'fallback-extrusion',error:courthouseError||'asset-unavailable'});
-  return Object.freeze({state:'source-plotted',roadSegments:roadLines.length,roadSurfaces:roadSurfaceMetadata,streetFurniture:streetFurnitureMetadata,roadDetails:roadDetailsMetadata,buildingOutlines:buildingLines.length,
+  return Object.freeze({state:'source-plotted',roadSegments:roadLines.length,roadSurfaces:roadSurfaceMetadata,streetFurniture:streetFurnitureMetadata,streetSignText:streetSignTextStage?.metadata??null,trafficSignals:trafficSignalStage?.metadata??null,roadDetails:roadDetailsMetadata,buildingOutlines:buildingLines.length,
    artisticBuildings:masses.length,estimatedFacadeWindows:windowCount,facadeDetailBoxes:detailBoxCount,
    facadeMaterials:facadeMaterialsMetadata,
    entryDoors:entryDoorCount,facadeDrawBatches:[...facadeChunks.values()].reduce((sum,chunks)=>sum+chunks.length,0),
@@ -480,6 +490,7 @@ function mountSurfaceBatches(prefix,batch,assignedMaterial,detailTier){
    controller.abort();
    externalStage?.dispose();
    for(const mesh of meshes)mesh.dispose();
+   streetSignTextStage?.dispose();trafficSignalStage?.dispose();
    terrain?.dispose();regional.dispose();vegetation?.dispose();interiors?.dispose();townInteriors?.dispose();courthouseGrounds?.dispose();courthouse?.dispose();material.dispose();aerialTexture.dispose();
    for(const facade of Object.values(facadeMaterials))facade.dispose();
    facadeTextures.forEach(texture=>texture.dispose());
