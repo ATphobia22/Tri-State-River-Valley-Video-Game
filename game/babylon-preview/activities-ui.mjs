@@ -2,7 +2,7 @@
 import '../src/core.js';
 import '../src/gameplay-skills.js';
 import '../src/open-world.js';
-import {MeshBuilder,PBRMaterial,Color3} from '@babylonjs/core';
+import {MeshBuilder,PBRMaterial,Color3,TransformNode} from '@babylonjs/core';
 import {ACTIVITY_SITES,createActivitySession} from './shared-activities.mjs';
 import {mountWildlifeStage} from './wildlife-stage.mjs';
 import {getBrowserStorage} from './gameplay.mjs';
@@ -10,9 +10,18 @@ import {getBrowserStorage} from './gameplay.mjs';
 const PALETTE=Object.freeze({
  fish:'#478d9e',hunt:'#9a784c',farm:'#8b9e50',cook:'#b87b55'
 });
+const REGION_STAGES=Object.freeze({
+ 'mount-vernon':Object.freeze({x:30,z:0,title:'Mount Vernon'}),
+ 'new-harmony':Object.freeze({x:-360,z:260,title:'New Harmony'}),
+ griffin:Object.freeze({x:360,z:-260,title:'Griffin'}),
+ poseyville:Object.freeze({x:-360,z:-300,title:'Poseyville'}),
+ cynthiana:Object.freeze({x:360,z:300,title:'Cynthiana'})
+});
 export function installSharedActivities({scene,adventure,qa}){
  const core=globalThis.ValleyCore,skills=globalThis.ValleyGameplaySkills,world=globalThis.ValleyOpenWorld;
- const session=createActivitySession({core,skills,world,storage:getBrowserStorage(window)});
+ const storage=getBrowserStorage(window);
+ let activeSlot=0;
+ let session=createActivitySession({core,skills,world,storage,slot:activeSlot});
  const find=id=>document.getElementById(id);
  const nodes=[],materials=[],listeners=[],plots=[];
  const wildlife=mountWildlifeStage(scene,{baseX:ACTIVITY_SITES.hunt.x,baseZ:ACTIVITY_SITES.hunt.z});
@@ -41,6 +50,24 @@ export function installSharedActivities({scene,adventure,qa}){
  const bobber=tracked(MeshBuilder.CreateSphere('fishing-bobber',{diameter:.35,segments:10},scene));
  bobber.position.set(ACTIVITY_SITES.fish.x,.5,ACTIVITY_SITES.fish.z+4);
  bobber.material=material('fishing-bobber-red','#d65a48');
+ const homeRoot=new TransformNode('oak-grove-family-homestead',scene);
+ homeRoot.position.set(12,0,-58);homeRoot.setEnabled(false);
+ const homeWall=material('homestead-warm-board-siding','#b78d63');
+ const homeRoof=material('homestead-weathered-shingle-roof','#4b3430');
+ const homeTrim=material('homestead-painted-trim','#eee1c7');
+ const homeGlass=material('homestead-window-glass','#6d9eae');
+ function homeBox(name,width,height,depth,position,mat,rotationZ=0){
+  const mesh=tracked(MeshBuilder.CreateBox(name,{width,height,depth},scene));
+  mesh.parent=homeRoot;mesh.position.set(...position);mesh.rotation.z=rotationZ;mesh.material=mat;return mesh;
+ }
+ homeBox('homestead-main-house',8,4,6,[0,2,0],homeWall);
+ homeBox('homestead-front-porch',3.2,.3,2.0,[0,.35,4],[homeTrim][0]);
+ homeBox('homestead-front-door',1.15,2.4,.14,[0,1.2,3.08],homeTrim);
+ for(const x of [-2.25,2.25])homeBox('homestead-front-window',1.25,1.2,.14,[x,2.55,3.08],homeGlass);
+ homeBox('homestead-roof-left',4.8,.28,6.5,[-2.05,4.1,0],homeRoof,Math.PI/7);
+ homeBox('homestead-roof-right',4.8,.28,6.5,[2.05,4.1,0],homeRoof,-Math.PI/7);
+ homeBox('homestead-chimney',.7,1.5,.7,[2.65,5.15,-1.2],homeTrim);
+ for(const x of [-1.2,1.2])homeBox('homestead-porch-post',.16,2.6,.16,[x,1.65,4.65],homeTrim);
  let physicsRuntime=null,bobberAggregate=null;
  const recipes=find('cook-recipe');
  for(const [id,recipe] of Object.entries(session.recipes())){
@@ -73,6 +100,53 @@ export function installSharedActivities({scene,adventure,qa}){
  onClick('farm-action','farm',()=>session.farm(Number(find('farm-plot').value)));
  onClick('farm-water','farm',()=>session.waterFarm());
  onClick('cook-action','cook',()=>session.cook(find('cook-recipe').value));
+ function onControl(id,event,handler){
+  const node=find(id);if(!node)return;
+  const listener=()=>{try{handler(node);}catch(error){updateOutcome('Unavailable: '+String(error?.message||error));}updateUI();};
+  node.addEventListener(event,listener);listeners.push([node,listener]);
+ }
+ function emitEnvironment(){
+  const save=session.snapshot().save;
+  const environment={season:save.season,weather:save.weather,region:save.countyRegion,time:save.time};
+  qa.worldTime=save.time;qa.environment=environment;
+  window.dispatchEvent(new CustomEvent('river-valley-environment-change',{detail:environment}));
+ }
+ onControl('save-slot','change',node=>{
+  const next=Number(node.value);if(!Number.isInteger(next)||next<0||next>2)return;
+  activeSlot=next;
+  session=createActivitySession({core,skills,world,storage,slot:activeSlot});
+  const save=session.snapshot().save;adventure.setTime(save.time);emitEnvironment();
+  updateOutcome('Loaded save slot '+(activeSlot+1)+'.');
+ });
+ const applyEnvironment=()=>{
+  const result=session.setEnvironment({season:find('world-season')?.value,weather:find('world-weather')?.value});
+  if(result.result==='updated'){emitEnvironment();updateOutcome('World environment: '+result.season+', '+result.weather+'.');}
+  else updateOutcome('Invalid world environment selection.');
+ };
+ onControl('world-season','change',applyEnvironment);
+ onControl('world-weather','change',applyEnvironment);
+ onControl('world-time','change',node=>{
+  const hour=Number(node.value);
+  if(session.setTime(hour)){adventure.setTime(hour);emitEnvironment();updateOutcome('World time set to '+hour.toFixed(2)+'.');}
+ });
+ onControl('region-travel','click',()=>{
+  const id=find('county-region')?.value,stage=REGION_STAGES[id];
+  if(!stage){updateOutcome('Choose a valid Posey County region.');return;}
+  if(!adventure.setPosition(stage.x,stage.z)){updateOutcome('That regional landing area is blocked.');return;}
+  const result=session.visitRegion(id);
+  emitEnvironment();
+  updateOutcome(stage.title+': '+result.result+(result.result==='discovered'?' · +35 coins · +45 XP':''));
+ });
+ onControl('homestead-build','click',()=>{
+  const result=session.buildHomestead();
+  homeRoot.setEnabled(result.result==='built'||result.save.homestead);
+  updateOutcome(result.result==='built'?'Oak Grove family homestead built · −250 coins.':
+   result.result==='needs-coins'?'Homestead requires 250 coins.':'Your homestead is already built.');
+ });
+ onControl('pet-toggle','click',()=>{
+  const enabled=!session.snapshot().save.pet;session.setPet(enabled);
+  updateOutcome(enabled?'Scout companion enabled.':'Scout companion resting.');
+ });
  function setPhysicsRuntime(runtime){
   if(!runtime?.enabled)return false;
   physicsRuntime=runtime;
@@ -106,10 +180,23 @@ export function installSharedActivities({scene,adventure,qa}){
     ?'Tracking '+s.hunting.kind+' · aim '+Math.round(s.hunting.target*100)+'% · '+Math.max(0,Math.ceil((s.hunting.expiresAt-now)/1000))+' seconds'
     :'Use the aim slider for the original bite/reel and moving wildlife challenges.';
   const bobberState=bobberAggregate?physicsRuntime.getBodyState('fishing-bobber'):null;
+  qa.worldTime=s.save.time;
+  qa.environment={season:s.save.season,weather:s.save.weather,region:s.save.countyRegion,time:s.save.time};
   qa.activities={rules:'canonical-ValleyCore',wildlifeSpecies:3,recipes:Object.keys(session.recipes()).length,
-   wildlifeArt:wildlife.metadata,quests:s.save.completed.length,inventory:{...inventory},saveSlot:0,
+   wildlifeArt:wildlife.metadata,quests:s.save.completed.length,questTotal:core.STOPS.length,
+   inventory:{...inventory},saveSlot:activeSlot,season:s.save.season,weather:s.save.weather,
+   region:s.save.countyRegion,time:s.save.time,homestead:s.save.homestead,pet:s.save.pet,
+   mode:s.save.mode,worldEvents:s.save.worldSimulation?.events?.length||0,
    physics:{state:bobberAggregate?'havok':'kinematic-fallback',engine:bobberAggregate?'Havok Physics V2':'deterministic fallback',
     bobberDynamic:Boolean(bobberAggregate),bobber:bobberState}};
+  const slotControl=find('save-slot');if(slotControl)slotControl.value=String(activeSlot);
+  const seasonControl=find('world-season');if(seasonControl)seasonControl.value=s.save.season;
+  const weatherControl=find('world-weather');if(weatherControl)weatherControl.value=s.save.weather;
+  const regionControl=find('county-region');if(regionControl)regionControl.value=s.save.countyRegion;
+  const timeControl=find('world-time');if(timeControl)timeControl.value=String(s.save.time);
+  const homesteadButton=find('homestead-build');if(homesteadButton)homesteadButton.textContent=s.save.homestead?'Homestead built':'Build homestead · 250 coins';
+  const petButton=find('pet-toggle');if(petButton)petButton.textContent=s.save.pet?'Scout: on':'Scout: off';
+  homeRoot.setEnabled(Boolean(s.save.homestead));
   for(let i=0;i<plots.length;i++){
    const due=s.save.farmPlots[i],age=due?Math.max(.1,Math.min(1,1-(due-now)/8000)):0;
    plots[i].setEnabled(!!due);
@@ -136,8 +223,8 @@ export function installSharedActivities({scene,adventure,qa}){
   onDiscover,session,setPhysicsRuntime,
   dispose(){
    scene.onBeforeRenderObservable.remove(observer);
-   wildlife.dispose();
-   for(const [node,listener] of listeners)node.removeEventListener('click',listener);
+   wildlife.dispose();homeRoot.dispose(false,false);
+   for(const [node,listener] of listeners){node.removeEventListener('click',listener);node.removeEventListener('change',listener);}
    for(const node of nodes)node.dispose();
    for(const mat of materials)mat.dispose();
   }
