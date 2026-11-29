@@ -40,6 +40,7 @@ test('flat and parapet roofs add bounded roof caps, parapets and HVAC details',a
  assert.equal(parapet.roof.style,'parapet');
  assert.ok(flat.roof.details.boxCount>=2);
  assert.ok(parapet.roof.details.boxCount>flat.roof.details.boxCount);
+ assert.equal(parapet.roof.features.parapetCopingSegments,4);
  for(const mass of [flat,parapet]){
   assert.ok(mass.roof.positions.length>=12);
   assert.ok(mass.roof.indices.every(index=>index>=0&&index<mass.roof.positions.length/3));
