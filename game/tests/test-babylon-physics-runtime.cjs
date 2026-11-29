@@ -114,10 +114,6 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
  assert.match(main,/if\(geographyInfo && adventure && !playerPhysicsAttached && sceneHasRendered/);
  assert.match(main,/scene\.onAfterRenderObservable\.addOnce\(\(\)=>\{\s*sceneHasRendered=true;\s*attachPhysicsRuntime\(\);\s*\}\)/);
  assert.match(main,/playerPhysicsAttachAttempts<3/);
- assert.ok(main.includes('if(!sceneHasRendered)return;'),
-  'the live Havok capsule must wait until the first Babylon render/physics step');
- assert.ok(main.includes('scene.onAfterRenderObservable.addOnce(()=>{sceneHasRendered=true;attachPhysicsRuntime();})'),
-  'the first completed render must retry the deferred player-capsule attachment');
  const attachStart=main.indexOf('function attachPhysicsRuntime()');
  const attachRegister=main.indexOf('physicsRuntime.registerWorld',attachStart);
  const attachController=main.indexOf('physicsRuntime.createCharacterController',attachStart);
