@@ -133,3 +133,15 @@ test('all road-detail triangles face upward so PBR lighting is correct from the 
   }
  }
 });
+
+test('spatial-hash cell-entry budget bounds long-segment indexing before allocating buckets',async()=>{
+ const {buildRoadDetailsGeometry}=await modulePromise;
+ const roads=collection(
+  feature('Main',localLine([-120,0],[120,0])),
+  feature('4th',localLine([0,-120],[0,120]))
+ );
+ const result=buildRoadDetailsGeometry(roads,origin,()=>0,{cellSize:8,maxGridCellEntries:50});
+ assert.equal(result.metadata.gridBudgetExhausted,true,result.metadata);
+ assert.equal(result.metadata.maxGridCellEntries,50,result.metadata);
+ assert.ok(result.metadata.gridCellEntries<=50,result.metadata);
+});
