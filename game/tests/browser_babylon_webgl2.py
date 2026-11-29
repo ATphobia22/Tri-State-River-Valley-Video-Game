@@ -63,8 +63,16 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert geo["sourceImageryYear"] == 2023, geo
                 interiors = geo.get("interiors") or {}
                 assert interiors.get("state") == "loaded" and interiors.get("enterable") is True, interiors
-                assert interiors.get("roomCount") == 1 and interiors.get("meshCount", 0) >= 60, interiors
+                assert interiors.get("roomCount") == 1 and interiors.get("meshCount", 0) >= 75, interiors
+                assert interiors.get("stainedGlassWindowCount") == 6, interiors
+                assert interiors.get("cofferedCeilingPanels") == 6, interiors
                 assert interiors.get("surveyAuthority") is False, interiors
+                grounds = geo.get("courthouseGrounds") or {}
+                assert grounds.get("state") == "loaded" and grounds.get("paverCount") == 72, grounds
+                assert grounds.get("stairStepCount") == 4 and grounds.get("accessibleRampCount") == 1, grounds
+                assert grounds.get("lampPostCount") == 4 and grounds.get("benchCount") == 2, grounds
+                assert grounds.get("planterCount") == 2 and grounds.get("flagpoleCount") == 1, grounds
+                assert grounds.get("thinInstanceBatches") == 4 and grounds.get("surveyAuthority") is False, grounds
                 assert geo["artisticBuildings"] > 0 and geo["facadeDetailBoxes"] > 0, geo
                 assert geo["entryDoors"] > 0 and 0 < geo["facadeDrawBatches"] <= 15, geo
                 assert geo["roadSegments"] > 0 and geo["buildingOutlines"] > 0, geo
