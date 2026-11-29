@@ -4,9 +4,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..');
-
-const load=import(pathToFileURL(path.join(root,'babylon-preview','interior-contract.mjs')));
 const {pathToFileURL}=require('node:url');
+const load=import(pathToFileURL(path.join(root,'babylon-preview','interior-contract.mjs')));
 
 const memory=()=>{const values=new Map();return {
  getItem:key=>values.get(key)||null,
