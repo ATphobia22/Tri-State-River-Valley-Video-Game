@@ -6,8 +6,9 @@ const api=import(pathToFileURL(path.resolve(__dirname,'../babylon-preview/terrai
 test('atlas UV transform maps source UVs into a padded atlas rectangle',async()=>{
  const {mapUvsToAtlas}=await api;
  const uv=new Float32Array([0,0,1,0,1,1,0,1]);
- assert.deepEqual(Array.from(mapUvsToAtlas(uv,{x:0.25,y:0.5,width:0.5,height:0.25,padding:0.02})),
-  [0.26,0.51,0.74,0.51,0.74,0.74,0.26,0.74]);
+ const actual=Array.from(mapUvsToAtlas(uv,{x:0.25,y:0.5,width:0.5,height:0.25,padding:0.02}));
+ const expected=[0.26,0.51,0.74,0.51,0.74,0.74,0.26,0.74];
+ actual.forEach((value,index)=>assert.ok(Math.abs(value-expected[index])<1e-6));
 });
 test('atlas UV transform rejects invalid rectangles and out-of-range source UVs',async()=>{
  const {mapUvsToAtlas}=await api;
@@ -36,4 +37,23 @@ test('independent world layer state can toggle and restore known layers',async()
  assert.throws(()=>layers.set('courthouse',false),/unknown layer/);
  layers.setAll(false);layers.set('river',true);
  assert.deepEqual(layers.snapshot(),{terrain:false,buildings:false,river:true,vegetation:false});
+});
+
+test('Babylon world stage exposes separate visibility controls for every loaded layer',()=>{
+ const fs=require('node:fs');
+ const stage=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/geo-stage.mjs'),'utf8');
+ const vegetation=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/vegetation-stage.mjs'),'utf8');
+ assert.match(stage,/setLayerVisible\(layer,visible\)/);
+ for(const layer of ['terrain','buildings','river','vegetation','courthouse','street-context','tiles'])
+  assert.ok(stage.includes("layer==='"+layer+"'"));
+ assert.match(vegetation,/get meshes\(\)/);
+});
+test('Babylon preview exposes accessible independent world-layer controls',()=>{
+ const fs=require('node:fs');
+ const html=fs.readFileSync(path.resolve(__dirname,'../babylon-preview.html'),'utf8');
+ const main=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/main.js'),'utf8');
+ for(const layer of ['terrain','buildings','courthouse','river','vegetation','street-context'])
+  assert.ok(html.includes('data-world-layer="'+layer+'"'));
+ assert.match(main,/geography\.setLayerVisible\(id,visible\)/);
+ assert.match(main,/world-layer-status/);
 });
