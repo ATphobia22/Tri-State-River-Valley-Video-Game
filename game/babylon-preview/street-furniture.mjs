@@ -236,5 +236,5 @@ export function buildStreetFurnitureGeometry(collection,origin,heightAtLocal=()=
   gameArt:true,surveyAuthority:false,verticalDatumVerified:false,
   provenance:STREET_FURNITURE_PROVENANCE
  });
- return Object.freeze({batches:frozenBatches,metadata});
+ return Object.freeze({batches:frozenBatches,metadata,placements:Object.freeze({streetSigns:Object.freeze(layout.streetSigns.slice())})});
 }
