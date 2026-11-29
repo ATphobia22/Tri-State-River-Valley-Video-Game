@@ -150,12 +150,18 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
    const targetZ=before.z+(dz/magnitude)*speed*dt;
    const targetGround=groundSample(targetX,targetZ).height;
    const currentPhysics=physicsCharacterController.getPosition();
-   const moved=physicsCharacterController.moveBy({x:targetX-before.x,
-    y:targetGround+1.5-currentPhysics.y,z:targetZ-before.z});
-   if(moved && game.setPosition(moved.x,moved.z,false)){
-    snapshot=game.snapshot();
+   if(currentPhysics && Number.isFinite(currentPhysics.y)){
+    const moved=physicsCharacterController.moveBy({x:targetX-before.x,
+     y:targetGround+1.5-currentPhysics.y,z:targetZ-before.z});
+    if(moved && game.setPosition(moved.x,moved.z,false)){
+     snapshot=game.snapshot();
+    }else{
+     physicsCharacterController.teleportTo({x:before.x,y:groundAt(before.x,before.z)+1.5,z:before.z});
+     snapshot=game.snapshot();
+    }
    }else{
-    physicsCharacterController.teleportTo({x:before.x,y:groundAt(before.x,before.z)+1.5,z:before.z});
+    // The first Havok step can publish the capsule position one frame after creation.
+    // Keep the deterministic state stable for that frame; the controller remains attached.
     snapshot=game.snapshot();
    }
    qa.characterController={state:'enabled',backend:'Babylon Physics V2 / Havok',
@@ -203,9 +209,8 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
    throw Error('a disposable Havok capsule controller is required');
   if(physicsCharacterController)physicsCharacterController.dispose();
   physicsCharacterController=controller;
-  const position=game.snapshot().position;
-  const moved=physicsCharacterController.getPosition();
-  if(!moved){physicsCharacterController.dispose();physicsCharacterController=null;return false;}
+  // Physics V2 may expose its first capsule position after the next simulation step.
+  // Keep the valid controller attached; the render loop safely waits for that first position.
   qa.characterController={state:'enabled',backend:'Babylon Physics V2 / Havok',
    movement:'swept-capsule',capsuleHeight:3,capsuleRadius:.8,maxSlopeDegrees:38,stepHeightMeters:.32};
   return true;
