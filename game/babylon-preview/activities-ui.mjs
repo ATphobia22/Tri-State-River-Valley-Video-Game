@@ -5,6 +5,7 @@ import '../src/open-world.js';
 import {MeshBuilder,PBRMaterial,Color3,TransformNode} from '@babylonjs/core';
 import {ACTIVITY_SITES,createActivitySession} from './shared-activities.mjs';
 import {mountWildlifeStage} from './wildlife-stage.mjs';
+import {mountCompanionStage} from './companion-stage.mjs';
 import {getBrowserStorage} from './gameplay.mjs';
 
 const PALETTE=Object.freeze({
@@ -25,6 +26,7 @@ export function installSharedActivities({scene,adventure,qa}){
  const find=id=>document.getElementById(id);
  const nodes=[],materials=[],listeners=[],plots=[];
  const wildlife=mountWildlifeStage(scene,{baseX:ACTIVITY_SITES.hunt.x,baseZ:ACTIVITY_SITES.hunt.z});
+ const companion=mountCompanionStage(scene);
  function material(name,hex){
   const mat=new PBRMaterial(name,scene);
   mat.albedoColor=Color3.FromHexString(hex);mat.metallic=0;mat.roughness=.9;
@@ -185,7 +187,8 @@ export function installSharedActivities({scene,adventure,qa}){
   qa.worldTime=s.save.time;
   qa.environment={season:s.save.season,weather:s.save.weather,region:s.save.countyRegion,time:s.save.time};
   qa.activities={rules:'canonical-ValleyCore',wildlifeSpecies:3,recipes:Object.keys(session.recipes()).length,
-   wildlifeArt:wildlife.metadata,quests:s.save.completed.length,questTotal:core.STOPS.length,
+   wildlifeArt:wildlife.metadata,companion:companion.metadata,companionEnabled:Boolean(s.save.pet),
+   quests:s.save.completed.length,questTotal:core.STOPS.length,
    inventory:{...inventory},saveSlot:activeSlot,season:s.save.season,weather:s.save.weather,
    region:s.save.countyRegion,time:s.save.time,homestead:s.save.homestead,pet:s.save.pet,
    mode:s.save.mode,worldEvents:s.save.worldSimulation?.events?.length||0,
@@ -216,6 +219,8 @@ export function installSharedActivities({scene,adventure,qa}){
   lastUpdate=now;
   const position=adventure.snapshot().position,animals=session.wildlife(Date.now(),position);
   wildlife.update(animals,now,position);
+  companion.setEnabled(Boolean(session.snapshot().save.pet));
+  companion.update(position,now,Number.isFinite(qa.playerGroundY)?qa.playerGroundY:0);
   if(!bobberAggregate)bobber.position.y=.45+Math.sin(now*.004)*.13;
   updateUI();
  });
@@ -228,7 +233,7 @@ export function installSharedActivities({scene,adventure,qa}){
   onDiscover,session,setPhysicsRuntime,
   dispose(){
    scene.onBeforeRenderObservable.remove(observer);
-   wildlife.dispose();homeRoot.dispose(false,false);
+   wildlife.dispose();companion.dispose();homeRoot.dispose(false,false);
    for(const [node,listener,event='click'] of listeners)node.removeEventListener(event,listener);
    for(const node of nodes)node.dispose();
    for(const mat of materials)mat.dispose();
