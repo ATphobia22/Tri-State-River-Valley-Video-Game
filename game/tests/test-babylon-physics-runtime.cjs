@@ -85,3 +85,14 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
  assert.ok(!source.includes('cdn.babylonjs.com')&&!source.includes('https://'));
  assert.ok(vite.includes('assetsInclude'));
 });
+
+test('physics movement updates transient position without writing localStorage every frame',async()=>{
+ const {createAdventure}=await import(pathToFileURL(path.resolve(__dirname,'../babylon-preview/gameplay.mjs')).href);
+ let writes=0;
+ const storage={getItem:()=>null,setItem:()=>{writes++;}};
+ const game=createAdventure({storage});
+ assert.equal(game.setPosition(1,1,false),true);
+ assert.equal(writes,0,'frame movement must not serialize localStorage');
+ assert.equal(game.setPosition(2,2),true);
+ assert.equal(writes,1,'portal and explicit position changes remain persisted');
+});
