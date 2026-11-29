@@ -116,12 +116,15 @@ test('Babylon save-slot parity preserves the dedicated courthouse interior trans
 test('Babylon UI wires save-slot, season, weather, regional travel and homestead controls',()=>{
  const html=fs.readFileSync(path.resolve(__dirname,'../babylon-preview.html'),'utf8');
  const ui=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/activities-ui.mjs'),'utf8');
+ const geo=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/geo-stage.mjs'),'utf8');
  for(const id of ['save-slot','world-season','world-weather','world-time','county-region',
   'region-travel','homestead-build','pet-toggle'])assert.match(html,new RegExp('id="'+id+'"'));
  for(const api of ['setEnvironment','visitRegion','buildHomestead','setPet','setTime'])
   assert.match(ui,new RegExp('session\\.'+api));
  assert.match(ui,/saveSlot:activeSlot/);
  assert.match(ui,/river-valley-environment-change/);
+ assert.match(geo,/addEventListener\('river-valley-environment-change',environmentListener\)/);
+ assert.match(geo,/removeEventListener\('river-valley-environment-change',environmentListener\)/);
 });
 
 test('saved Scout state drives an animated Babylon companion in the live activity loop',()=>{
