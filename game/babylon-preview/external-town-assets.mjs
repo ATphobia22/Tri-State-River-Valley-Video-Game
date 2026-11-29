@@ -5,6 +5,7 @@ import {SceneLoader,TransformNode,Vector3} from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import {createAssetTransport} from './asset-transport.mjs';
 import {localMeters,validPoint} from './geo-scene.mjs';
+import {resolveAllowedModelPath,resolveManifestPath} from './external-asset-paths.mjs';
 
 const ALLOWED_MODELS=Object.freeze([
  'corner-shop','bookstore','pizzeria','cafe','suburban-family-house','market-hall'
@@ -77,8 +78,7 @@ export function mountExternalTownAssets(scene,{
  const ready=(async()=>{
   try{
    const base=new URL(baseUrl);
-   const manifestUrl=new URL(manifestPath,base);
-   if(manifestUrl.origin!==base.origin)throw new Error('third-party manifest must be served from the game origin');
+   const manifestUrl=resolveManifestPath(manifestPath,base.href);
    const manifest=await readManifest(manifestUrl.href,fetchImpl,signal);
    const transport=createAssetTransport({origin:base.origin,fetchImpl,maxBytes:12*1024*1024});
    const usedIds=new Set((excludeObjectIds||[]).map(String)),loaded=[],errors=[];
@@ -87,8 +87,7 @@ export function mountExternalTownAssets(scene,{
     const asset=manifest.models.find(item=>item.slug===slug);
     if(!asset)continue;
     const file=asset.files?.model;
-    if(!file||typeof file.path!=='string'||!file.path.startsWith('assets/external/imported/grab3d/')||
-       file.path.includes('..')||!SHA256.test(file.sha256||'')||!Number.isSafeInteger(file.bytes)||
+    if(!file||!SHA256.test(file.sha256||'')||!Number.isSafeInteger(file.bytes)||
        file.bytes<1||file.bytes>8*1024*1024||!Array.isArray(asset.dimensionsMeters)||
        asset.dimensionsMeters.length!==3||!asset.dimensionsMeters.every(value=>Number.isFinite(value)&&value>0)){
      errors.push({slug,error:'manifest model record failed local integrity/shape checks'});continue;
@@ -96,8 +95,7 @@ export function mountExternalTownAssets(scene,{
     const placement=chooseFootprint(features,origin,asset.dimensionsMeters,usedIds);
     if(!placement){errors.push({slug,error:'no matching local building footprint for this asset size'});continue;}
     try{
-     const url=new URL(file.path,base);
-     if(url.origin!==base.origin)throw new Error('external model must be same-origin');
+     const url=resolveAllowedModelPath(file.path,base.href);
      const verified=await transport.fetchVerified(url.href,{sha256:file.sha256,expectedBytes:file.bytes,kind:'glb',signal});
      if(disposed||signal?.aborted)throw new Error('external town-art load cancelled');
      const blobUrl=URL.createObjectURL(new Blob([verified.bytes],{type:'model/gltf-binary'}));
@@ -150,5 +148,6 @@ export function mountExternalTownAssets(scene,{
   for(const root of roots)try{root.dispose(false,true);}catch{}
   roots.length=0;imported.length=0;
  }
- return Object.freeze({ready,dispose,get metadata(){return metadata;}});
+ return Object.freeze({ready,dispose,get metadata(){return metadata;},
+  get meshes(){return roots.flatMap(root=>root.getChildMeshes?.(false)||[]);}});
 }
