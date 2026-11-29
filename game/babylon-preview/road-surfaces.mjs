@@ -174,9 +174,9 @@ function featurePaths(feature,origin,radius){
  */
 export function buildRoadSurfaceGeometry(collection,origin,heightAtLocal=()=>0,{
  radiusMeters=500,maxFeatures=180,maxCenterlineVertices=4200,
- maxGeneratedVertices=90000,chunkVertices=48000
+ maxGeneratedVertices=90000,chunkVertices=48000,terrainDraped=true
 }={}){
- if(!validPoint(origin)||typeof heightAtLocal!=='function'||
+ if(!validPoint(origin)||typeof heightAtLocal!=='function'||typeof terrainDraped!=='boolean'||
   !Number.isFinite(radiusMeters)||radiusMeters<=0||
   !Number.isSafeInteger(maxFeatures)||maxFeatures<1||maxFeatures>1000||
   !Number.isSafeInteger(maxCenterlineVertices)||maxCenterlineVertices<2||maxCenterlineVertices>20000||
@@ -230,7 +230,7 @@ export function buildRoadSurfaceGeometry(collection,origin,heightAtLocal=()=>0,{
    curbQuads:batches.curb.quadCount,markingQuads:batches.markings.quadCount,
    generatedVertices:budget.vertices,maxGeneratedVertices,chunkVertices,
    profileCounts:Object.freeze({...profileCounts}),budgetExhausted:budget.exhausted,
-   widthsAreArtistic:true,terrainDraped:true,sourceGeometry:'Indiana-GIO-road-centerlines',
+   widthsAreArtistic:true,terrainDraped,sourceGeometry:'Indiana-GIO-road-centerlines',
    gameArt:true,surveyAuthority:false,verticalDatumVerified:false
   })
  });
