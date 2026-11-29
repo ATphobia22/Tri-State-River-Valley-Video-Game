@@ -151,3 +151,11 @@ test('Babylon character, Scout and waypoint rings follow sampled terrain elevati
  assert.match(scout,/root\.position\.y\+=/);
  assert.match(main,/getTerrainHeight:\(x,z\)=>geography\?\.terrain\?\.heightAtLocal\(x,z\)/);
 });
+test('live Havok capsule stays attached while its first physics position initializes',()=>{
+ const fs=require('node:fs');
+ const source=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/playable.mjs'),'utf8');
+ assert.match(source,/physicsCharacterController=controller/);
+ assert.match(source,/const currentPhysics=physicsCharacterController\.getPosition\(\);[\s\S]*if\(currentPhysics&&Number\.isFinite\(currentPhysics\.y\)\)/);
+ assert.match(source,/first Havok step can publish the capsule position one frame after creation/);
+ assert.doesNotMatch(source,/if\(!moved\)\{physicsCharacterController\.dispose\(\);physicsCharacterController=null;return false;\}/);
+});
