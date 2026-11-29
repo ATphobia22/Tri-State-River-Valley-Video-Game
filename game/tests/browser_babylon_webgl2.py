@@ -135,9 +135,8 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 end_x = page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x")
                 assert end_x < start_x - 0.1, {"viewport": name, "start": start_x, "end": end_x}
                 # The first movement phase exercises desktop keyboard and mobile touch input.
-                # Refocus the scene for the longer pier walk; software-rendered mobile pointer
-                # capture is throttled, so use the same real gameplay keyboard handler on both
-                # viewport sizes for this second, distance-based acceptance check.
+                # The longer riverfront route then uses the actual on-screen directional controls
+                # on both viewport sizes, exercising the same pointer handlers used on mobile.
                 page.locator("#babylon-world").focus()
                 assert page.evaluate("document.activeElement?.id") == "babylon-world"
                 # Walk to the actual river activity marker and cast via visible game controls.
@@ -159,14 +158,17 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     if page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x") <= -52:
                         break
                     hold_control("left")
+                assert page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x") <= -52, page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition")
                 for _ in range(10):
                     if page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.z") >= 48:
                         break
                     hold_control("back")
+                assert page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.z") >= 48, page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition")
                 for _ in range(4):
                     if page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x") >= -45:
                         break
                     hold_control("right")
+                assert page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x") >= -45, page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition")
                 reached_pier = page.locator("#fishing-cast").is_enabled()
                 assert reached_pier, {"device": name, "player": page.evaluate(
                     "window.__RIVER_BABYLON_QA__.playerPosition"), "activity": page.evaluate(
