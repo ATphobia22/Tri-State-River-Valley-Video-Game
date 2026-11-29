@@ -1,3 +1,4 @@
+import {mapUvsToAtlas} from './terrain-atlas.mjs';
 const RAD=Math.PI/180,EARTH_RADIUS=6371008.8;
 const finite=v=>typeof v==='number'&&Number.isFinite(v);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -39,7 +40,7 @@ export function createTerrainSampler(grid,origin,{verticalScale=1}={}){
  function heightAtLocal(x,z){if(!finite(x)||!finite(z))return null;const [lon,lat]=localToWgs84(x,z,origin),h=sampleHeightMeters(grid,lon,lat);return h===null?null:(h-center)*verticalScale;}
  return Object.freeze({heightAtLocal,centerHeightMeters:center,verticalScale});
 }
-export function buildTerrainGeometry(grid,{origin,extentMeters=1600,resolution=129,textureBounds,verticalScale=1}={}){
+export function buildTerrainGeometry(grid,{origin,extentMeters=1600,resolution=129,textureBounds,verticalScale=1,atlasRect={x:0,y:0,width:1,height:1}}={}){
  if(!finite(extentMeters)||extentMeters<=0||extentMeters>20000||!Number.isSafeInteger(resolution)||resolution<2||resolution>257||
   !Array.isArray(textureBounds)||textureBounds.length!==4||!textureBounds.every(finite)||textureBounds[0]>=textureBounds[2]||textureBounds[1]>=textureBounds[3])
   throw Error('invalid terrain mesh budget or imagery bounds');
@@ -59,6 +60,7 @@ export function buildTerrainGeometry(grid,{origin,extentMeters=1600,resolution=1
   const a=row*resolution+col,b=a+1,c=a+resolution,d=c+1;
   indices[k++]=a;indices[k++]=c;indices[k++]=b;indices[k++]=b;indices[k++]=c;indices[k++]=d;
  }
- return Object.freeze({positions,uvs,indices,resolution,extentMeters,minHeightMeters:minimum,maxHeightMeters:maximum,
+ const atlasUvs=mapUvsToAtlas(uvs,atlasRect);
+ return Object.freeze({positions,uvs:atlasUvs,sourceUvs:uvs,indices,resolution,extentMeters,minHeightMeters:minimum,maxHeightMeters:maximum,
   heightRangeMeters:maximum-minimum,centerHeightMeters:sampler.centerHeightMeters});
 }
