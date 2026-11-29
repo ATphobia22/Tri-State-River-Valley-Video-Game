@@ -194,7 +194,7 @@ function attachPhysicsRuntime(){
   worldPhysicsRegistered=true;
  }
  if(geographyInfo && adventure && !playerPhysicsAttached && sceneHasRendered &&
-    playerPhysicsAttachAttempts<3){
+    !playerPhysicsAttachScheduled && playerPhysicsAttachAttempts<3){
   playerPhysicsAttachAttempts++;
   const position=adventure.snapshot().position;
   const sampledGround=geography?.terrain?.heightAtLocal(position.x,position.z);
