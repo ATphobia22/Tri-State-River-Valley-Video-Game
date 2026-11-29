@@ -347,10 +347,18 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     interact_button.tap()
                 else:
                     interact_button.click()
-                page.wait_for_function(
-                    "window.__RIVER_BABYLON_QA__?.interiorState === 'enter' && Math.abs(window.__RIVER_BABYLON_QA__.playerPosition.z + 40) < 0.01",
-                    timeout=15000
-                )
+                try:
+                    page.wait_for_function(
+                        "window.__RIVER_BABYLON_QA__?.interiorState === 'enter' && Math.abs(window.__RIVER_BABYLON_QA__.playerPosition.z + 40) < 0.01",
+                        timeout=15000
+                    )
+                except Exception:
+                    print(json.dumps({"courthouse_enter_failure": name,
+                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null"),
+                        "buttonDisabled": interact_button.is_disabled(),
+                        "buttonText": interact_button.inner_text()}, default=str))
+                    page.screenshot(path=str(out / f"{name}-courthouse-enter-failure.png"))
+                    raise
                 walk_until("s", "window.__RIVER_BABYLON_QA__.playerPosition.z >= -35.5")
                 page.wait_for_function(
                     "window.__RIVER_BABYLON_QA__?.interiorPrompt?.includes('exit the Posey County Courthouse')",
