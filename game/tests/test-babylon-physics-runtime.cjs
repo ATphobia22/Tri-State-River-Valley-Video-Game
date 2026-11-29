@@ -52,11 +52,21 @@ test('Havok creates real static and dynamic bodies and reports bounded world col
   for(let i=0;i<30;i++)scene.render();
   const state=runtime.getBodyState('test-dynamic-ball');
   assert.ok(Number.isFinite(state.position.y)&&Number.isFinite(state.velocity.y),state);
-  assert.ok(runtime.addStaticBox('test-step-obstacle',{x:2,y:.25,z:0,width:.5,height:.5,depth:2}));
-  const character=runtime.createCharacterController({x:0,y:1.7,z:0},{capsuleHeight:3,capsuleRadius:.8});
+  assert.ok(runtime.addStaticBox('test-step-obstacle',{x:-3.5,y:.14,z:0,width:.5,height:.28,depth:2}));
+  const character=runtime.createCharacterController({x:-5,y:1.7,z:0},{capsuleHeight:3,capsuleRadius:.8});
   assert.ok(character,'Babylon Physics V2 creates a capsule character controller');
   const initial=character.getPosition();
   assert.ok(Number.isFinite(initial.x)&&Number.isFinite(initial.y)&&Number.isFinite(initial.z),initial);
+  const capsule=runtime.snapshot().characterCapsule;
+  assert.equal(capsule.height,3);
+  assert.equal(capsule.radius,.8);
+  assert.equal(capsule.maxSlopeDegrees,38);
+  assert.equal(capsule.stepHeightMeters,.32);
+  const steppedCharacter=character.moveBy({x:3,y:0,z:0});
+  assert.ok(steppedCharacter && steppedCharacter.x>-2.5,
+   {steppedCharacter,expected:'capsule clears the 0.28 m game-art curb step'});
+  const reset=character.teleportTo({x:0,y:1.7,z:0});
+  assert.ok(reset && Math.abs(reset.x)<.05,reset);
   const wall=runtime.addStaticBox('test-character-wall',{x:2.5,y:2.5,z:0,width:.2,height:5,depth:6});
   assert.ok(wall,'static wall aggregate is created');
   const movedCharacter=character.moveBy({x:4,y:0,z:0});
