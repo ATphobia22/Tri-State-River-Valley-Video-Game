@@ -15,7 +15,7 @@ test('Babylon cinematic lighting grades PBR scenes and tracks day/night state',a
  try{
   const {createCinematicLighting}=await load;
   const lighting=createCinematicLighting(scene,{sun,ambient});
-  assert.equal(scene.fogMode,core.Scene.FOGMODE_EXP2);
+  assert.equal(scene.fogMode,core.Scene.FOGMODE_NONE);
   assert.equal(scene.imageProcessingConfiguration.toneMappingEnabled,true);
   assert.equal(scene.imageProcessingConfiguration.toneMappingType,
    core.ImageProcessingConfiguration.TONEMAPPING_ACES);
@@ -28,7 +28,9 @@ test('Babylon cinematic lighting grades PBR scenes and tracks day/night state',a
   assert.ok(Number.isFinite(sun.direction.x)&&Number.isFinite(sun.direction.y)&&Number.isFinite(sun.direction.z));
   assert.equal(lighting.setQuality('cinematic').name,'cinematic');
   assert.equal(scene.imageProcessingConfiguration.vignetteEnabled,true);
+  assert.equal(scene.fogMode,core.Scene.FOGMODE_EXP2);
   assert.equal(lighting.setQuality('not-a-profile').name,'medium');
+  assert.equal(scene.fogMode,core.Scene.FOGMODE_NONE);
   const midnight=lighting.update(24);
   assert.equal(midnight.hour,0);
   assert.equal(lighting.update(0).hour,0);
