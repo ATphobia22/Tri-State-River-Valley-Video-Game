@@ -267,6 +267,9 @@ export async function createPhysicsRuntime(scene, {
       capsuleHeight, capsuleRadius
     }, scene);
     let controllerDisposed = false;
+    const stepHeight = 0.32;
+    controller.maxSlopeCosine = Math.cos(38 * Math.PI / 180);
+    controller.maxCastIterations = 12;
     const readPosition = () => {
       const p = controller.getPosition();
       return Object.freeze({x:p.x,y:p.y,z:p.z});
@@ -274,7 +277,26 @@ export async function createPhysicsRuntime(scene, {
     const moveBy = displacement => {
       if (disposed || controllerDisposed ||
           ![displacement?.x,displacement?.y,displacement?.z].every(finite)) return null;
+      const before=controller.getPosition().clone();
       controller.moveWithCollisions(vector(displacement));
+      let after=controller.getPosition();
+      const requested=Math.hypot(displacement.x,displacement.z);
+      const moved=Math.hypot(after.x-before.x,after.z-before.z);
+      // A short vertical-clearance retry lets the capsule step onto low curbs/thresholds.
+      // Tall walls/buildings remain blocking; this is an arcade game step height, not a code-compliance value.
+      if(requested>.05 && moved<requested*.45 && Math.abs(displacement.y)<.06){
+        controller.setPosition(before);
+        controller.moveWithCollisions(new Vector3(0,stepHeight,0));
+        const raised=controller.getPosition();
+        if(raised.y>=before.y+stepHeight*.72){
+          controller.moveWithCollisions(new Vector3(displacement.x,0,displacement.z));
+          controller.moveWithCollisions(new Vector3(0,-stepHeight-.06,0));
+          after=controller.getPosition();
+          const stepped=Math.hypot(after.x-before.x,after.z-before.z);
+          if(stepped>moved+.03)return readPosition();
+        }
+        controller.setPosition(before);
+      }
       return readPosition();
     };
     const teleportTo = target => {
@@ -318,6 +340,7 @@ export async function createPhysicsRuntime(scene, {
       buildingColliderCount,
       dynamicBodyCount,
       characterControllerCount:characterControllers.size,
+      characterCapsule:{height:3,radius:.8,maxSlopeDegrees:38,stepHeightMeters:.32},
       worldColliderPolicy:HAVOK_RUNTIME_POLICY.worldColliderPolicy,
       fallback:HAVOK_RUNTIME_POLICY.fallback
     });
