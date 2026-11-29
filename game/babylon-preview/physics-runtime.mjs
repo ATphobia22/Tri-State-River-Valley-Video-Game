@@ -284,7 +284,7 @@ export async function createPhysicsRuntime(scene, {
       const moved=Math.hypot(after.x-before.x,after.z-before.z);
       // A short vertical-clearance retry lets the capsule step onto low curbs/thresholds.
       // Tall walls/buildings remain blocking; this is an arcade game step height, not a code-compliance value.
-      if(requested>.05 && moved<requested*.45 && Math.abs(displacement.y)<.06){
+      if(requested>.05 && moved<requested*.75 && Math.abs(displacement.y)<.06){
         controller.setPosition(before);
         controller.moveWithCollisions(new Vector3(0,stepHeight,0));
         const raised=controller.getPosition();
