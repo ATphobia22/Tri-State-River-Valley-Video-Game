@@ -10,16 +10,13 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
  const scout=createScoutCompanion(scene);
  const outfit=new PBRMaterial('explorer-cloth',scene);outfit.albedoColor=new Color3(.89,.65,.31);outfit.roughness=.92;player.material=outfit;
  const markers=new Map();
- function groundAt(x,z){
+ function groundSample(x,z){
   try{
    const height=getTerrainHeight(x,z),sampled=Number.isFinite(height);
-   qa.terrainGroundSampled=sampled;
-   return sampled?height:0;
-  }catch{
-   qa.terrainGroundSampled=false;
-   return 0;
-  }
+   return {height:sampled?height:0,sampled};
+  }catch{return {height:0,sampled:false};}
  }
+ const groundAt=(x,z)=>groundSample(x,z).height;
  for(const stop of STOPS){
   // Ground-level rings mark destinations without placing a tall opaque beacon over the player.
   const marker=MeshBuilder.CreateTorus('waypoint-'+stop.id,{diameter:2.6,thickness:.11,tessellation:32},scene);
@@ -105,7 +102,10 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
   const snapshot=game.move(dx,dz,dt,sprint);
   const traveled=Math.hypot(snapshot.position.x-before.x,snapshot.position.z-before.z);
   if(traveled>0.0001)heading=Math.atan2(snapshot.position.x-before.x,snapshot.position.z-before.z);
-  const groundY=groundAt(snapshot.position.x,snapshot.position.z);
+  const playerGround=groundSample(snapshot.position.x,snapshot.position.z);
+  const groundY=playerGround.height;
+  qa.playerGroundSampled=playerGround.sampled;
+  qa.terrainGroundSampled=playerGround.sampled;
   const worldPosition={...snapshot.position,y:groundY};
   for(const stop of STOPS){const marker=markers.get(stop.id);if(marker)marker.position.y=groundAt(stop.x,stop.z)+.09;}
   if(heroVisual){
