@@ -41,6 +41,7 @@ export function installSharedActivities({scene,adventure,qa}){
  const bobber=tracked(MeshBuilder.CreateSphere('fishing-bobber',{diameter:.35,segments:10},scene));
  bobber.position.set(ACTIVITY_SITES.fish.x,.5,ACTIVITY_SITES.fish.z+4);
  bobber.material=material('fishing-bobber-red','#d65a48');
+ let physicsRuntime=null,bobberAggregate=null;
  const recipes=find('cook-recipe');
  for(const [id,recipe] of Object.entries(session.recipes())){
   const option=document.createElement('option');option.value=id;option.textContent=recipe.title;recipes?.append(option);
@@ -60,13 +61,33 @@ export function installSharedActivities({scene,adventure,qa}){
   node.addEventListener('click',listener);
   listeners.push([node,listener]);
  }
- onClick('fishing-cast','fish',()=>session.castFish(find('fish-kind').value));
+ onClick('fishing-cast','fish',()=>{
+  const result=session.castFish(find('fish-kind').value);
+  if(result.result==='cast'&&bobberAggregate)
+   physicsRuntime.setLinearVelocity('fishing-bobber',{x:0,y:2.2,z:3.5});
+  return result;
+ });
  onClick('fishing-reel','fish',()=>session.reelFish(Number(find('activity-aim').value)/100));
  onClick('hunting-track','hunt',()=>session.trackAnimal(find('hunt-kind').value));
  onClick('hunting-shoot','hunt',()=>session.shootAnimal(Number(find('activity-aim').value)/100));
  onClick('farm-action','farm',()=>session.farm(Number(find('farm-plot').value)));
  onClick('farm-water','farm',()=>session.waterFarm());
  onClick('cook-action','cook',()=>session.cook(find('cook-recipe').value));
+ function setPhysicsRuntime(runtime){
+  if(!runtime?.enabled)return false;
+  physicsRuntime=runtime;
+  const site=ACTIVITY_SITES.fish;
+  runtime.addStaticBox('fishing-water-surface',{x:site.x,y:.1,z:site.z+4,
+   width:14,height:.2,depth:14,friction:.12,restitution:.02});
+  bobber.position.set(site.x,.9,site.z+4);
+  bobberAggregate=runtime.addDynamicSphere('fishing-bobber',bobber,{
+   mass:.18,friction:.22,restitution:.08,linearDamping:.48,angularDamping:.72
+  });
+  qa.activitiesPhysics={state:bobberAggregate?'havok':'fallback',
+   engine:'Havok Physics V2',bobberDynamic:Boolean(bobberAggregate),
+   staticWaterCollider:true};
+  return Boolean(bobberAggregate);
+ }
  const controls={fish:['fishing-cast','fishing-reel'],hunt:['hunting-track','hunting-shoot'],
   farm:['farm-action','farm-water'],cook:['cook-action']};
  function updateUI(){
@@ -84,8 +105,11 @@ export function installSharedActivities({scene,adventure,qa}){
    :s.hunting
     ?'Tracking '+s.hunting.kind+' · aim '+Math.round(s.hunting.target*100)+'% · '+Math.max(0,Math.ceil((s.hunting.expiresAt-now)/1000))+' seconds'
     :'Use the aim slider for the original bite/reel and moving wildlife challenges.';
+  const bobberState=bobberAggregate?physicsRuntime.getBodyState('fishing-bobber'):null;
   qa.activities={rules:'canonical-ValleyCore',wildlifeSpecies:3,recipes:Object.keys(session.recipes()).length,
-   wildlifeArt:wildlife.metadata,quests:s.save.completed.length,inventory:{...inventory},saveSlot:0};
+   wildlifeArt:wildlife.metadata,quests:s.save.completed.length,inventory:{...inventory},saveSlot:0,
+   physics:{state:bobberAggregate?'havok':'kinematic-fallback',engine:bobberAggregate?'Havok Physics V2':'deterministic fallback',
+    bobberDynamic:Boolean(bobberAggregate),bobber:bobberState}};
   for(let i=0;i<plots.length;i++){
    const due=s.save.farmPlots[i],age=due?Math.max(.1,Math.min(1,1-(due-now)/8000)):0;
    plots[i].setEnabled(!!due);
@@ -104,12 +128,12 @@ export function installSharedActivities({scene,adventure,qa}){
   lastUpdate=now;
   const position=adventure.snapshot().position,animals=session.wildlife(Date.now(),position);
   wildlife.update(animals,now,position);
-  bobber.position.y=.45+Math.sin(now*.004)*.13;
+  if(!bobberAggregate)bobber.position.y=.45+Math.sin(now*.004)*.13;
   updateUI();
  });
  updateUI();
  return Object.freeze({
-  onDiscover,session,
+  onDiscover,session,setPhysicsRuntime,
   dispose(){
    scene.onBeforeRenderObservable.remove(observer);
    wildlife.dispose();

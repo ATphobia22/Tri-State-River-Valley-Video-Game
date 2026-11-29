@@ -202,6 +202,25 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert hero["heroRootNodeCount"] >= 1, hero
                 # Babylon now runs the canonical family game rules, not a separate scoring demo.
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.activities?.rules === 'canonical-ValleyCore'", timeout=10000)
+                page.wait_for_function("""() => {
+                  const qa=window.__RIVER_BABYLON_QA__;
+                  const physics=qa?.physics;
+                  const activity=qa?.activities?.physics;
+                  const bobber=activity?.bobber;
+                  return physics?.state==='enabled' && physics.simdSupported===true &&
+                    physics.staticColliderCount>0 && physics.buildingColliderCount>0 &&
+                    physics.dynamicBodyCount>0 && activity?.state==='havok' &&
+                    activity.bobberDynamic===true && bobber?.position?.y<0.46 &&
+                    bobber?.position?.y>0.2;
+                }""", timeout=45000, polling=100)
+                physics = page.evaluate("window.__RIVER_BABYLON_QA__.physics")
+                assert physics["backend"] == "Havok Physics V2" and physics["version"] == "1.3.14", physics
+                assert physics["license"] == "MIT" and physics["simdSupported"] is True, physics
+                assert physics["staticColliderCount"] >= 1 and physics["buildingColliderCount"] > 0, physics
+                assert physics["dynamicBodyCount"] >= 1 and physics["gravityY"] == -9.81, physics
+                activity_physics = page.evaluate("window.__RIVER_BABYLON_QA__.activities.physics")
+                assert activity_physics["state"] == "havok" and activity_physics["bobberDynamic"] is True, activity_physics
+                assert activity_physics["bobber"]["position"]["y"] < 0.46, activity_physics
                 activities = page.evaluate("window.__RIVER_BABYLON_QA__.activities")
                 assert activities["wildlifeSpecies"] == 3 and activities["recipes"] == 6, activities
                 for control in ["fishing-cast", "fishing-reel", "farm-action", "cook-action", "hunting-track"]:
