@@ -127,8 +127,8 @@ function appendCylinder(batch,item,center,radius,height,segments=12,budget) {
   }
  }
  for(let i=0;i<segments;i++) {
-  const a=base+i,b=a+1,c=base+segments+2+i,d=c+1;
-  batch.indices.push(a,b,d,a,d,c);
+  const a=base+i,b=a+1,d=base+segments+1+i,c=d+1;
+  batch.indices.push(a,b,c,a,c,d);
  }
  const bottom=base+(segments+1)*2,top=bottom+1;
  batch.positions.push(item.x+cx,item.y+cy-half,item.z+cz,item.x+cx,item.y+cy+half,item.z+cz);
