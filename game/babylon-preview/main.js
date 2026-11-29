@@ -10,6 +10,7 @@ import {installSharedActivities} from './activities-ui.mjs';
 import {createFrameSupervisor} from './frame-supervisor.mjs';
 import {mountGeographicStage} from './geo-stage.mjs';
 import {createPhysicsRuntime} from './physics-runtime.mjs';
+import {createCinematicLighting} from './cinematic-lighting.mjs';
 import {detectBrowserCapabilities,chooseComputeProfile} from './runtime-capabilities.mjs';
 const canvas=document.getElementById('babylon-world');
 const status=document.getElementById('status');
@@ -37,11 +38,13 @@ scene.clearColor=new Color4(.49,.66,.71,1);
 const camera=new ArcRotateCamera('valley-camera',Math.PI/3,1.15,65,new Vector3(0,0,0),scene);
 camera.attachControl(canvas,true);
 camera.lowerRadiusLimit=12;camera.upperRadiusLimit=140;
-new HemisphericLight('ambient',new Vector3(0,1,0),scene).intensity=.75;
+const ambient=new HemisphericLight('ambient',new Vector3(0,1,0),scene);
+ambient.intensity=.75;
 const sun=new DirectionalLight('sun',new Vector3(-.5,-1,-.35),scene);
 sun.position=new Vector3(50,90,35);sun.intensity=2;
 let shadows=new ShadowGenerator(1024,sun);
 shadows.usePercentageCloserFiltering=true;
+const cinematicLighting=createCinematicLighting(scene,{sun,ambient});
 const staticShadowCasters=new Set();
 const physicsAbort=new AbortController();
 let physicsRuntime=null,geographyInfo=null,worldPhysicsRegistered=false,activityPhysicsAttached=false;
@@ -50,6 +53,7 @@ let geographicState='loading';
 let geography=null,qa=null;
 function applyQuality(name){
  const p=resolve(name);
+ cinematicLighting.setQuality(p.name);
  engine.setHardwareScalingLevel(p.hardwareScaling);
  if(shadows.getShadowMap()?.getSize().width!==p.shadowMap){
   shadows.dispose();
@@ -155,6 +159,10 @@ adventure=installPlayable({
  getTerrainHeight:(x,z)=>geography?.terrain?.heightAtLocal(x,z),
  getInteriorManager:()=>geography?.interiorManager
 });
+qa.lighting=cinematicLighting.snapshot;
+const lightingObserver=scene.onBeforeRenderObservable.add(()=>{
+ qa.lighting=cinematicLighting.update(qa.hour??16);
+});
 sharedActivities=installSharedActivities({scene,adventure,qa});
 attachPhysicsRuntime();
 // Checkpoint reconciliation: existing discovered waypoints earn canonical legacy
@@ -195,4 +203,4 @@ const renderSupervisor=createFrameSupervisor({
 });
 engine.runRenderLoop(()=>renderSupervisor.tick());
 window.addEventListener('resize',()=>engine.resize());
-window.addEventListener('pagehide',()=>{panelToggle?.removeEventListener('click',togglePanel);heroAbort.abort();physicsAbort.abort();physicsRuntime?.dispose();media?.dispose();sharedActivities?.dispose();geography.dispose();engine.stopRenderLoop();scene.dispose();engine.dispose();},{once:true});
+window.addEventListener('pagehide',()=>{panelToggle?.removeEventListener('click',togglePanel);heroAbort.abort();physicsAbort.abort();physicsRuntime?.dispose();media?.dispose();sharedActivities?.dispose();scene.onBeforeRenderObservable.remove(lightingObserver);cinematicLighting.dispose();geography.dispose();engine.stopRenderLoop();scene.dispose();engine.dispose();},{once:true});
