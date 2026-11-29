@@ -110,6 +110,10 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
  assert.ok(main.includes('const sampledGround=geography?.terrain?.heightAtLocal(position.x,position.z);') &&
   main.includes('const ground=Number.isFinite(sampledGround)?sampledGround:0;'),
   'the live player capsule must spawn on a finite sampled height, with a safe fallback outside the terrain grid');
+ assert.ok(main.includes('if(!sceneHasRendered)return;'),
+  'the live Havok capsule must wait until the first Babylon render/physics step');
+ assert.ok(main.includes('scene.onAfterRenderObservable.addOnce(()=>{sceneHasRendered=true;attachPhysicsRuntime();})'),
+  'the first completed render must retry the deferred player-capsule attachment');
  const attachStart=main.indexOf('function attachPhysicsRuntime()');
  const attachRegister=main.indexOf('physicsRuntime.registerWorld',attachStart);
  const attachController=main.indexOf('physicsRuntime.createCharacterController',attachStart);
