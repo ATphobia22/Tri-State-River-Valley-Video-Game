@@ -86,7 +86,7 @@ export function installSharedActivities({scene,adventure,qa}){
    updateUI();
   };
   node.addEventListener('click',listener);
-  listeners.push([node,listener]);
+  listeners.push([node,listener,'click']);
  }
  onClick('fishing-cast','fish',()=>{
   const result=session.castFish(find('fish-kind').value);
@@ -103,7 +103,7 @@ export function installSharedActivities({scene,adventure,qa}){
  function onControl(id,event,handler){
   const node=find(id);if(!node)return;
   const listener=()=>{try{handler(node);}catch(error){updateOutcome('Unavailable: '+String(error?.message||error));}updateUI();};
-  node.addEventListener(event,listener);listeners.push([node,listener]);
+  node.addEventListener(event,listener);listeners.push([node,listener,event]);
  }
  function emitEnvironment(){
   const save=session.snapshot().save;
@@ -229,7 +229,7 @@ export function installSharedActivities({scene,adventure,qa}){
   dispose(){
    scene.onBeforeRenderObservable.remove(observer);
    wildlife.dispose();homeRoot.dispose(false,false);
-   for(const [node,listener] of listeners){node.removeEventListener('click',listener);node.removeEventListener('change',listener);}
+   for(const [node,listener,event='click'] of listeners)node.removeEventListener(event,listener);
    for(const node of nodes)node.dispose();
    for(const mat of materials)mat.dispose();
   }
