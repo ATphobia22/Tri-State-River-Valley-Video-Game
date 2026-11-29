@@ -127,7 +127,7 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
   'world colliders must be registered before the live Havok player capsule is created');
  assert.ok(browser.indexOf("g?.state==='source-plotted'")<browser.indexOf('physics_acceptance = await asyncio.wait_for'),
   'source-plotted geography must be ready before the isolated Havok probe');
- assert.ok(browser.indexOf('player_capsule_preflight_failure')<browser.indexOf('physics_acceptance = page.evaluate'),
+ assert.ok(browser.indexOf('player_capsule_preflight_failure')<browser.indexOf('physics_acceptance = await asyncio.wait_for'),
   'desktop/mobile acceptance must attach the live player capsule before the isolated Havok probe');
  assert.ok(playable.includes('performance.now()-lastPositionSave>=1500'),
   'physics movement must persist position at a bounded cadence, not every render frame');
