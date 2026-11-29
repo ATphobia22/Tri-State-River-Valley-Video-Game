@@ -363,11 +363,15 @@ function mountSurfaceBatches(prefix,batch,assignedMaterial,detailTier){
    radiusMeters:500,maxFeatures:180,maxSegments:1800,cellSize:36,maxCandidatePairs:120000,
    maxIntersections:18,maxCrosswalkSets:64,maxParkingStalls:36,maxGeneratedVertices:32000
   });
-  mountDetailBatch('Mount-Vernon-3D-zebra-crosswalks',roadDetails.batches.crosswalks,roadMarkingMaterial,'3D-zebra-crosswalks');
-  mountDetailBatch('Mount-Vernon-3D-parallel-parking-stalls',roadDetails.batches.parking,roadMarkingMaterial,'3D-parallel-parking-stalls');
-  mountDetailBatch('Mount-Vernon-3D-curb-cut-ramps',roadDetails.batches.curbRamps,sidewalkMaterial,'3D-curb-cut-ramps');
-  mountDetailBatch('Mount-Vernon-3D-tactile-warning-pads',roadDetails.batches.tactile,tactileMaterial,'3D-tactile-warning-pads');
+  const roadDetailMeshes=[
+   mountDetailBatch('Mount-Vernon-3D-zebra-crosswalks',roadDetails.batches.crosswalks,roadMarkingMaterial,'3D-zebra-crosswalks'),
+   mountDetailBatch('Mount-Vernon-3D-parallel-parking-stalls',roadDetails.batches.parking,roadMarkingMaterial,'3D-parallel-parking-stalls'),
+   mountDetailBatch('Mount-Vernon-3D-curb-cut-ramps',roadDetails.batches.curbRamps,sidewalkMaterial,'3D-curb-cut-ramps'),
+   mountDetailBatch('Mount-Vernon-3D-tactile-warning-pads',roadDetails.batches.tactile,tactileMaterial,'3D-tactile-warning-pads')
+  ].filter(Boolean);
   roadDetailsMetadata=Object.freeze({...roadDetails.metadata,
+   mountedMeshCount:roadDetailMeshes.length,
+   mountedMeshNames:Object.freeze(roadDetailMeshes.map(mesh=>mesh.name)),
    markingMaterial:'project-original high-visibility road paint',
    curbRampMaterial:'ambientCG Concrete049',tactileMaterial:'project-original warning-paver ochre',
    provenance:ROAD_DETAILS_PROVENANCE
