@@ -59,7 +59,13 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert version["webgl2"] and version["width"] > 0 and version["height"] > 0 and version["render"]["frames"] >= 3 and version["render"]["meshCount"] >= 3 and version["render"]["activeMeshes"] > 0, version
                 # Source-admitted geography is more meaningful than the old fabricated-box mesh count.
                 try:
+                    try:
                     page.wait_for_function("() => { const g=window.__RIVER_BABYLON_QA__?.geography; return g?.state==='source-plotted' && g.terrain?.state==='loaded' && g.terrain.heightRangeMeters>0; }", timeout=30000)
+                except Exception:
+                    print(json.dumps({"geography_failure": name, "errors": errors,
+                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
+                    page.screenshot(path=str(out / f"{name}-geography-failure.png"))
+                    raise
                 except Exception:
                     print(json.dumps({"geography_failure": name, "errors": errors,
                         "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
@@ -69,8 +75,16 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert geo["sourceImageryYear"] == 2023, geo
                 interiors = geo.get("interiors") or {}
                 assert interiors.get("state") == "loaded" and interiors.get("enterable") is True, interiors
-                assert interiors.get("roomCount") == 1 and interiors.get("meshCount", 0) >= 60, interiors
+                assert interiors.get("roomCount") == 1 and interiors.get("meshCount", 0) >= 75, interiors
+                assert interiors.get("stainedGlassWindowCount") == 6, interiors
+                assert interiors.get("cofferedCeilingPanels") == 6, interiors
                 assert interiors.get("surveyAuthority") is False, interiors
+                grounds = geo.get("courthouseGrounds") or {}
+                assert grounds.get("state") == "loaded" and grounds.get("paverCount") == 72, grounds
+                assert grounds.get("stairStepCount") == 4 and grounds.get("accessibleRampCount") == 1, grounds
+                assert grounds.get("lampPostCount") == 4 and grounds.get("benchCount") == 2, grounds
+                assert grounds.get("planterCount") == 2 and grounds.get("flagpoleCount") == 1, grounds
+                assert grounds.get("thinInstanceBatches") == 4 and grounds.get("surveyAuthority") is False, grounds
                 assert geo["artisticBuildings"] > 0 and geo["facadeDetailBoxes"] > 0, geo
                 assert geo["entryDoors"] > 0 and 0 < geo["facadeDrawBatches"] <= 15, geo
                 assert geo["roadSegments"] > 0 and geo["buildingOutlines"] > 0, geo
