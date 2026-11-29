@@ -110,6 +110,10 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert road_details.get("curbRampCount", 0) > 0, road_details
                 assert road_details.get("tactilePadCount", 0) > 0 and road_details.get("tactileDotCount", 0) > 0, road_details
                 assert road_details.get("parkingStallCount", 0) > 0, road_details
+                assert road_details.get("mountedMeshCount", 0) == 4, road_details
+                mounted_names = set(road_details.get("mountedMeshNames", []))
+                assert {"Mount-Vernon-3D-zebra-crosswalks", "Mount-Vernon-3D-parallel-parking-stalls",
+                        "Mount-Vernon-3D-curb-cut-ramps", "Mount-Vernon-3D-tactile-warning-pads"} <= mounted_names, road_details
                 assert road_details.get("generatedVertices", 32001) <= road_details.get("maxGeneratedVertices", 32000), road_details
                 assert road_details.get("dimensionsAreArtistic") is True and road_details.get("surveyAuthority") is False, road_details
                 assert road_details.get("source") == "Indiana-GIO-road-centerlines", road_details
