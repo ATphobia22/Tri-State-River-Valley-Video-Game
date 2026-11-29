@@ -79,3 +79,13 @@ test('courthouse interior includes authored LOD5 room details and no external mo
  assert.match(source,/surveyAuthority:false/);
  assert.doesNotMatch(source,/https?:\/\//);
 });
+
+test('downtown spawn has a collision-free street route to the courthouse entry portal',async()=>{
+ const {createAdventure}=await import(pathToFileURL(path.join(root,'babylon-preview','gameplay.mjs')));
+ const game=createAdventure();
+ let position=game.snapshot().position;
+ for(let i=0;i<100&&position.x>0.5;i++)position=game.move(-1,0,.05,true).position;
+ assert.ok(position.x>=0&&position.x<=.5,position);
+ for(let i=0;i<100&&position.z<16;i++)position=game.move(0,1,.05,true).position;
+ assert.ok(position.z>=16,position);
+});
