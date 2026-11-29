@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const fs=require('node:fs');
+const os=require('node:os');
 const root=path.resolve(__dirname,'..');
 const modulePromise=import(pathToFileURL(path.join(root,'tools','ingest-external-assets.mjs')).href);
 function makeGlb(document){
@@ -42,4 +43,30 @@ test('ingestion source records pin official model and surface-material allowlist
  assert.deepEqual(plan.materialIds,['Bricks097','Asphalt033','Concrete049','Wood099']);
  assert.equal(plan.limits.modelCount,plan.models.length);
  assert.equal(plan.limits.materialCount,plan.materialIds.length);
+});
+
+test('ingestAll honors a caller-supplied root and counts publisher license bytes in the download budget',async()=>{
+ const {ingestAll}=await modulePromise;
+ const tempRoot=fs.mkdtempSync(path.join(os.tmpdir(),'river-valley-ingest-root-'));
+ const gameRoot=path.join(tempRoot,'game');
+ const externalRoot=path.join(gameRoot,'assets','external');
+ fs.mkdirSync(externalRoot,{recursive:true});
+ const plan={
+  schemaVersion:1,license:'CC0-1.0',licenseUrl:'https://creativecommons.org/publicdomain/zero/1.0/',
+  publisher:'Grab3D',publisherPack:'https://grab3d.com/packs/city-builder-pack/',
+  models:[],materialPublisher:'ambientCG',materialLicense:'CC0-1.0',
+  materialLicenseUrl:'https://ambientcg.com/license.html',materialVariant:'1K-JPG',materialIds:[],
+  limits:{modelBytesEach:1024,materialArchiveBytesEach:1024,totalDownloadBytes:1024,modelCount:0,materialCount:0}
+ };
+ fs.writeFileSync(path.join(externalRoot,'ingestion-plan.json'),JSON.stringify(plan));
+ const fetchImpl=async()=>new Response('CC0-1.0',{status:200,headers:{'content-length':'6'}});
+ try{
+  const manifest=await ingestAll({root:gameRoot,fetchImpl});
+  const output=path.join(externalRoot,'imported');
+  assert.equal(manifest.totalDownloadBytes,6);
+  assert.equal(manifest.materialLicenseFile.bytes,6);
+  assert.ok(fs.existsSync(path.join(output,'manifest.json')));
+  assert.ok(fs.existsSync(path.join(output,'ambientcg','SOURCE-LICENSE.html')));
+  assert.equal(fs.readFileSync(path.join(output,'ambientcg','SOURCE-LICENSE.html'),'utf8'),'CC0-1.0');
+ }finally{fs.rmSync(tempRoot,{recursive:true,force:true});}
 });
