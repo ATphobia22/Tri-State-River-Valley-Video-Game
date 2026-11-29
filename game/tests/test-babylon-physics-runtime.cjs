@@ -58,6 +58,8 @@ test('Havok creates real static and dynamic bodies and reports bounded world col
   assert.ok(Number.isFinite(initial.x)&&Number.isFinite(initial.y)&&Number.isFinite(initial.z),initial);
   const movedCharacter=character.moveTo({x:1,y:1.7,z:0});
   assert.ok(movedCharacter && Number.isFinite(movedCharacter.x),movedCharacter);
+  const teleported=character.teleportTo({x:2,y:1.7,z:0});
+  assert.ok(teleported && Math.abs(teleported.x-2)<.05,teleported);
   assert.equal(runtime.snapshot().characterControllerCount,1);
   character.dispose();
   assert.equal(runtime.snapshot().characterControllerCount,0);
