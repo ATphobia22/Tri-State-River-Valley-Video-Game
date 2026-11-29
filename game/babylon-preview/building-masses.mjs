@@ -115,18 +115,35 @@ function appendRoofTriangle(target,a,b,c){
  target.indices.push(base,base+1,base+2);
 }
 /** Bounded, deterministic LOD4 roof silhouettes and small rooftop equipment. */
+/** Bounded, deterministic LOD4 roof assemblies with true hip ridges and architectural fittings. */
 function createRoofAssembly(points,height,area,properties){
- const {axis,normal}=longestFootprintAxis(points),center=points.reduce((sum,p)=>[sum[0]+p[0]/points.length,sum[1]+p[1]/points.length],[0,0]);
+ const {axis,normal}=longestFootprintAxis(points);
+ const center=points.reduce((sum,p)=>[sum[0]+p[0]/points.length,sum[1]+p[1]/points.length],[0,0]);
  const normalValues=points.map(p=>p[0]*normal[0]+p[1]*normal[1]);
- const minNormal=Math.min(...normalValues),maxNormal=Math.max(...normalValues);
- const span=Math.max(.2,maxNormal-minNormal),midNormal=(minNormal+maxNormal)/2,halfSpan=span/2;
  const axisValues=points.map(p=>p[0]*axis[0]+p[1]*axis[1]);
- const axisSpan=Math.max(...axisValues)-Math.min(...axisValues);
- const aspect=axisSpan/span,seed=roofSeed(points,area);
+ const minNormal=Math.min(...normalValues),maxNormal=Math.max(...normalValues);
+ const minAxis=Math.min(...axisValues),maxAxis=Math.max(...axisValues);
+ const span=Math.max(.2,maxNormal-minNormal),midNormal=(minNormal+maxNormal)/2,halfSpan=span/2;
+ const axisSpan=Math.max(.2,maxAxis-minAxis),aspect=axisSpan/span,seed=roofSeed(points,area);
  const style=selectRoofStyle(properties,aspect,area,seed);
  const material=selectRoofMaterial(properties,style,seed);
- const baseY=height+.14,rise=style==='flat'||style==='parapet'?0:Math.min(3.6,Math.max(.65,halfSpan*(style==='shed'?.2:.28)));
+ const baseY=height+.14;
+ const rise=style==='flat'||style==='parapet'?0:Math.min(3.6,Math.max(.65,halfSpan*(style==='shed'?.2:.28)));
  const roof={positions:[],indices:[],style,material,rise,details:{positions:[],indices:[],boxCount:0}};
+ const features={fasciaSegments:0,gutterSegments:0,downspouts:0,ridgeCapCount:0,dormers:0,vents:0,skylights:0,standingSeams:0};
+ const point=(along,across,y)=>[axis[0]*along+normal[0]*across,y,axis[1]*along+normal[1]*across];
+ let ridge=null;
+ let ridgeStartAxis=minAxis,ridgeEndAxis=maxAxis;
+ if(style==='hip') {
+  const inset=Math.min(halfSpan,axisSpan*.35);
+  ridgeStartAxis=minAxis+inset;
+  ridgeEndAxis=maxAxis-inset;
+ }
+ const ridgeLength=Math.max(0,ridgeEndAxis-ridgeStartAxis);
+ if((style==='hip'||style==='gable')&&ridgeLength>.5){
+  ridge={start:point(ridgeStartAxis,midNormal,baseY+rise),
+   end:point(ridgeEndAxis,midNormal,baseY+rise),length:ridgeLength};
+ }
  if(style==='flat'||style==='parapet'){
   appendRoofPolygon(roof,points,()=>baseY);
   if(style==='parapet'){
@@ -138,11 +155,16 @@ function createRoofAssembly(points,height,area,properties){
      halfHeight:.27,halfDepth:.12,offset:0});
    }
   }
-  if(area>180){
+  if(area>120){
    for(const side of [-1,1]){
-    pushFacadeBox(roof.details,{x:center[0]+axis[0]*side*1.15,z:center[1]+axis[1]*side*1.15,
-     tx:axis[0],tz:axis[1],nx:normal[0],nz:normal[1],y:height+.49,
-     halfWidth:.58,halfHeight:.35,halfDepth:.43,offset:0});
+    const equipment=point(center[0]+axis[0]*side*1.2,midNormal+normal[0]*0,baseY+.22);
+    pushFacadeBox(roof.details,{x:equipment[0],z:equipment[2],tx:axis[0],tz:axis[1],
+     nx:normal[0],nz:normal[1],y:baseY+.22,halfWidth:.58,halfHeight:.31,halfDepth:.42,offset:0});
+    features.vents++;
+    const skylight=point(center[0]-axis[0]*side*1.5,midNormal,baseY+.12);
+    pushFacadeBox(roof.details,{x:skylight[0],z:skylight[2],tx:axis[0],tz:axis[1],
+     nx:normal[0],nz:normal[1],y:baseY+.12,halfWidth:.68,halfHeight:.055,halfDepth:.48,offset:0});
+    features.skylights++;
    }
   }
  }else if(style==='gable'){
@@ -160,13 +182,101 @@ function createRoofAssembly(points,height,area,properties){
  }else if(style==='shed'){
   appendRoofPolygon(roof,points,(x,z)=>baseY+rise*((x*normal[0]+z*normal[1]-minNormal)/span));
  }else{
-  const apex=[center[0],baseY+rise,center[1]];
-  for(let i=0;i<points.length;i++){
-   const a=points[i],b=points[(i+1)%points.length];
-   appendRoofTriangle(roof,apex,[a[0],baseY,a[1]],[b[0],baseY,b[1]]);
+  if(ridge){
+   // A true hip roof has a shortened horizontal ridge and triangular end planes,
+   // not the single central apex used by a pyramidal roof.
+   const midpoint=(minAxis+maxAxis)/2;
+   for(let i=0;i<points.length;i++){
+    const a=points[i],b=points[(i+1)%points.length];
+    const aAxis=a[0]*axis[0]+a[1]*axis[1],bAxis=b[0]*axis[0]+b[1]*axis[1];
+    const aNormal=a[0]*normal[0]+a[1]*normal[1],bNormal=b[0]*normal[0]+b[1]*normal[1];
+    const eaveA=[a[0],baseY,a[1]],eaveB=[b[0],baseY,b[1]];
+    if(Math.abs(bAxis-aAxis)>=Math.abs(bNormal-aNormal)*.75){
+     appendRoofTriangle(roof,eaveA,eaveB,ridge.end);
+     appendRoofTriangle(roof,eaveA,ridge.end,ridge.start);
+    }else{
+     appendRoofTriangle(roof,aAxis<midpoint?ridge.start:ridge.end,eaveA,eaveB);
+    }
+   }
+  }else{
+   const apex=[center[0],baseY+rise,center[1]];
+   for(let i=0;i<points.length;i++){
+    const a=points[i],b=points[(i+1)%points.length];
+    appendRoofTriangle(roof,apex,[a[0],baseY,a[1]],[b[0],baseY,b[1]]);
+   }
   }
  }
- return Object.freeze({...roof,details:Object.freeze(roof.details),provenance:'artistic-roof-form-from-footprint'});
+ // Fascia and gutters follow every usable eave edge; downspouts are deliberately
+ // limited to two corners per building to keep the downtown detail budget bounded.
+ for(let i=0;i<points.length;i++){
+  const [x,z]=points[i],[u,v]=points[(i+1)%points.length],dx=u-x,dz=v-z,length=Math.hypot(dx,dz);
+  if(length<.5)continue;
+  const tx=dx/length,tz=dz/length,nx=dz/length,nz=-dx/length;
+  const midpointX=(x+u)/2,midpointZ=(z+v)/2;
+  pushFacadeBox(roof.details,{x:midpointX,z:midpointZ,tx,tz,nx,nz,y:height+.06,
+   halfWidth:length/2-.025,halfHeight:.075,halfDepth:.105,offset:.09});
+  features.fasciaSegments++;
+  if(style!=='parapet'){
+   pushFacadeBox(roof.details,{x:midpointX,z:midpointZ,tx,tz,nx,nz,y:height-.075,
+    halfWidth:length/2-.035,halfHeight:.045,halfDepth:.07,offset:.19});
+   features.gutterSegments++;
+  }
+ }
+ if(height>3.5&&area>80){
+  for(const index of [0,Math.floor(points.length/2)]){
+   const p=points[index],next=points[(index+1)%points.length],dx=next[0]-p[0],dz=next[1]-p[1],length=Math.hypot(dx,dz);
+   if(length<.5)continue;
+   pushFacadeBox(roof.details,{x:p[0],z:p[1],tx:dx/length,tz:dz/length,
+    nx:dz/length,nz:-dx/length,y:height/2,halfWidth:.055,
+    halfHeight:height/2,halfDepth:.055,offset:.2});
+   features.downspouts++;
+  }
+ }
+ if(ridge){
+  const ridgeCenter=[(ridge.start[0]+ridge.end[0])/2,(ridge.start[2]+ridge.end[2])/2];
+  pushFacadeBox(roof.details,{x:ridgeCenter[0],z:ridgeCenter[1],tx:axis[0],tz:axis[1],
+   nx:normal[0],nz:normal[1],y:baseY+rise+.055,halfWidth:ridgeLength/2,
+   halfHeight:.055,halfDepth:.095,offset:0});
+  features.ridgeCapCount=1;
+ }
+ // Raised metal standing seams run from eave to ridge on both roof planes.
+ if(material==='metal'&&rise>0&&ridge){
+  const seamCount=Math.min(8,Math.max(3,Math.floor(ridgeLength/3)));
+  for(const side of [-1,1])for(let i=0;i<seamCount;i++){
+   const along=ridgeStartAxis+(i+.5)*(ridgeLength/seamCount);
+   const halfWidth=.025;
+   const eaveN=midNormal+side*halfSpan;
+   const eaveY=baseY+.025,ridgeY=baseY+rise+.025;
+   const a=point(along-halfWidth,eaveN,eaveY),b=point(along+halfWidth,eaveN,eaveY);
+   const c=point(along+halfWidth,midNormal,ridgeY),d=point(along-halfWidth,midNormal,ridgeY);
+   appendRoofTriangle(roof,a,b,c);appendRoofTriangle(roof,a,c,d);
+   features.standingSeams++;
+  }
+ }
+ // Larger pitched roofs receive a small number of dormers with framed glazing.
+ if((style==='gable'||style==='hip')&&area>160&&axisSpan>14&&halfSpan>3){
+  const alongPositions=axisSpan>34
+   ?[minAxis+axisSpan*.34,minAxis+axisSpan*.66]
+   :[(minAxis+maxAxis)/2];
+  for(const side of [-1,1])for(const along of alongPositions){
+   const across=midNormal+side*halfSpan*.56;
+   const surfaceY=baseY+rise*(1-Math.min(1,Math.abs(across-midNormal)/halfSpan));
+   const location=point(along,across,surfaceY+.5);
+   const orientationNormal=[normal[0]*side,normal[1]*side];
+   const frame={tx:axis[0],tz:axis[1],nx:orientationNormal[0],nz:orientationNormal[1]};
+   pushFacadeBox(roof.details,{x:location[0],z:location[2],...frame,y:location[1],
+    halfWidth:.78,halfHeight:.56,halfDepth:.2,offset:.04});
+   pushFacadeBox(roof.details,{x:location[0],z:location[2],...frame,y:location[1],
+    halfWidth:.44,halfHeight:.34,halfDepth:.07,offset:.27});
+   pushFacadeBox(roof.details,{x:location[0],z:location[2],...frame,y:location[1]+.66,
+    halfWidth:.88,halfHeight:.08,halfDepth:.29,offset:.04});
+   features.dormers++;
+  }
+ }
+ return Object.freeze({...roof,details:Object.freeze(roof.details),ridge:ridge?Object.freeze({
+  start:Object.freeze(ridge.start),end:Object.freeze(ridge.end),length:ridge.length
+ }):null,features:Object.freeze(features),provenance:'artistic-roof-form-from-footprint',
+  detailTier:'LOD4-roof-assembly'});
 }
 
 export function buildingMasses(collection,origin,{radius=500,limit=300,excludeObjectIds=[]}={}){
