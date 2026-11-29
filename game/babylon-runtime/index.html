@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>River Valley — Babylon Runtime (WebGPU / WebGL2)</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #0d242a;
+        color: #eff5e5;
+        font: 14px system-ui, sans-serif;
+      }
+      #river-world {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+      #status {
+        position: fixed;
+        left: 12px;
+        top: 12px;
+        padding: 10px 12px;
+        background: #0c2530e8;
+        border: 1px solid #b9ceae55;
+        border-radius: 10px;
+        max-width: 420px;
+        z-index: 2;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="river-world" tabindex="0" aria-label="River Valley Babylon runtime"></canvas>
+    <p id="status" role="status">Booting WebGPU / WebGL2…</p>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
