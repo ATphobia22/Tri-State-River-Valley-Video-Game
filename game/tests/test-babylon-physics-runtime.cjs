@@ -56,10 +56,16 @@ test('Havok creates real static and dynamic bodies and reports bounded world col
   assert.ok(character,'Babylon Physics V2 creates a capsule character controller');
   const initial=character.getPosition();
   assert.ok(Number.isFinite(initial.x)&&Number.isFinite(initial.y)&&Number.isFinite(initial.z),initial);
-  const movedCharacter=character.moveBy({x:1,y:0,z:0});
-  assert.ok(movedCharacter && Number.isFinite(movedCharacter.x),movedCharacter);
-  const teleported=character.teleportTo({x:2,y:1.7,z:0});
-  assert.ok(teleported && Math.abs(teleported.x-2)<.05,teleported);
+  const wall=runtime.addStaticBox('test-character-wall',{x:2.5,y:2.5,z:0,width:.2,height:5,depth:6});
+  assert.ok(wall,'static wall aggregate is created');
+  const movedCharacter=character.moveBy({x:4,y:0,z:0});
+  assert.ok(movedCharacter && movedCharacter.x>1 && movedCharacter.x<2.1,
+   {movedCharacter,expected:'capsule stops before wall near x=1.6'});
+  const slidCharacter=character.moveBy({x:0,y:0,z:2});
+  assert.ok(slidCharacter && slidCharacter.z>1,
+   {slidCharacter,expected:'capsule continues sliding parallel to wall'});
+  const teleported=character.teleportTo({x:4,y:1.7,z:0});
+  assert.ok(teleported && Math.abs(teleported.x-4)<.05,teleported);
   assert.equal(runtime.snapshot().characterControllerCount,1);
   character.dispose();
   assert.equal(runtime.snapshot().characterControllerCount,0);
