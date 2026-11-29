@@ -11,12 +11,17 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null}){
  const outfit=new PBRMaterial('explorer-cloth',scene);outfit.albedoColor=new Color3(.89,.65,.31);outfit.roughness=.92;player.material=outfit;
  const markers=new Map();
  for(const stop of STOPS){
-  const marker=MeshBuilder.CreateCylinder('waypoint-'+stop.id,{height:5,diameter:1.7,tessellation:8},scene);
-  marker.position.set(stop.x,3,stop.z);
+  // Ground-level rings mark destinations without placing a tall opaque beacon over the player.
+  const marker=MeshBuilder.CreateTorus('waypoint-'+stop.id,{diameter:2.6,thickness:.11,tessellation:32},scene);
+  marker.position.set(stop.x,.09,stop.z);
+  marker.isPickable=false;
+  marker.metadata={kind:'gameplay-waypoint-ring',id:stop.id,occludesPlayer:false};
   const mat=new PBRMaterial('waypoint-color-'+stop.id,scene);
   mat.albedoColor=new Color3(.16,.72,.62);mat.emissiveColor=new Color3(.08,.2,.16);mat.roughness=.4;
   marker.material=mat;markers.set(stop.id,marker);
  }
+ qa.waypointMarkerType='ground-ring';
+ qa.waypointMarkerCount=markers.size;
  const lamp=new PointLight('explorer-lamp',new Vector3(0,4,0),scene);
  lamp.diffuse=new Color3(1,.76,.42);lamp.intensity=0;lamp.range=14;
  const stateNode=document.getElementById('adventure-status');
