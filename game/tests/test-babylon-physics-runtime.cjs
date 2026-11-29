@@ -112,8 +112,9 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
  assert.ok(playable.includes('performance.now()-lastPositionSave>=1500'),
   'physics movement must persist position at a bounded cadence, not every render frame');
  assert.ok(playable.includes('const finalPosition=game.snapshot().position;')&&
-  playable.includes('game.setPosition(finalPosition.x,finalPosition.z,true)'),
-  'pagehide must flush the final in-memory player position');
+  playable.includes('lastPersistedPosition')&&playable.includes('game.setPosition(finalPosition.x,finalPosition.z,true)'),
+  'pagehide must flush unsaved player movement without overwriting a newer external save');
+ assert.ok(playable.includes('Math.hypot(finalPosition.x-lastPersistedPosition.x,finalPosition.z-lastPersistedPosition.z)>.01'));
 });
 
 test('physics movement updates transient position without writing localStorage every frame',async()=>{
