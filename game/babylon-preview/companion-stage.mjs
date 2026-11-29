@@ -70,7 +70,7 @@ export function mountCompanionStage(scene,{heightAtLocal=()=>0}={}){
   return Object.freeze({x:root.position.x,y:root.position.y,z:root.position.z,speed,tailAngle});
  }
  function dispose(){
-  root.dispose(false,false);
+  root.dispose(true,false);
   for(const mesh of meshes)mesh.dispose(false,false);
   for(const mat of [bodyMaterial,creamMaterial,darkMaterial,eyeMaterial])mat.dispose(false,false);
  }
