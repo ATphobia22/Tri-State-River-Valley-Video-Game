@@ -189,16 +189,26 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 # Walk to the courthouse exterior portal, enter the generated lobby,
                 # approach its interior exit doors and return to the street through the
                 # same keyboard/mobile Interact path available to players.
-                def walk_until(key, expression, timeout=45000):
+                def walk_until(key, expression, timeout=45000, sprint=True):
                     page.locator("#babylon-world").focus()
-                    page.keyboard.down("Shift")
+                    if sprint:
+                        page.keyboard.down("Shift")
                     page.keyboard.down(key)
                     try:
-                        page.wait_for_function(expression, timeout=timeout, polling=100)
+                        page.wait_for_function(expression, timeout=timeout, polling="raf")
                     finally:
                         page.keyboard.up(key)
-                        page.keyboard.up("Shift")
-                walk_until("a", "window.__RIVER_BABYLON_QA__.playerPosition.x <= 1")
+                        if sprint:
+                            page.keyboard.up("Shift")
+                # Reach the clear central street corridor, then use a slower final alignment
+                # so SwiftShader frame polling cannot overshoot into adjacent building proxies.
+                walk_until("a", "window.__RIVER_BABYLON_QA__.playerPosition.x <= 5")
+                walk_until("a", "window.__RIVER_BABYLON_QA__.playerPosition.x <= 0.5", sprint=False)
+                page.wait_for_function(
+                    "window.__RIVER_BABYLON_QA__.playerPosition.x >= -0.1",
+                    timeout=5000,
+                    polling="raf"
+                )
                 walk_until("s", "window.__RIVER_BABYLON_QA__.playerPosition.z >= 16")
                 page.wait_for_function(
                     "window.__RIVER_BABYLON_QA__?.interiorPrompt?.includes('enter the Posey County Courthouse')",
