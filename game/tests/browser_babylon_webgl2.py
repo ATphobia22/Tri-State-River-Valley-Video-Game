@@ -89,6 +89,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.heroState !== 'loading'", timeout=45000)
                 hero = page.evaluate("window.__RIVER_BABYLON_QA__")
                 assert hero["heroState"] == "rigged", hero
+                assert hero["waypointMarkerType"] == "ground-ring" and hero["waypointMarkerCount"] == 3, hero
                 assert hero["heroBoneCount"] == 27, hero
                 assert hero["heroClipCount"] >= 13, hero
                 assert hero["heroPbrMaterials"] >= 1, hero
