@@ -111,3 +111,14 @@ test('Babylon UI wires save-slot, season, weather, regional travel and homestead
  assert.match(ui,/saveSlot:activeSlot/);
  assert.match(ui,/river-valley-environment-change/);
 });
+
+test('saved Scout state drives an animated Babylon companion in the live activity loop',()=>{
+ const ui=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/activities-ui.mjs'),'utf8');
+ const companion=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/companion-stage.mjs'),'utf8');
+ assert.match(ui,/mountCompanionStage/);
+ assert.match(ui,/companion\.setEnabled\(Boolean\(session\.snapshot\(\)\.save\.pet\)\)/);
+ assert.match(ui,/companion\.update\(position/);
+ assert.match(ui,/companion\.dispose\(\)/);
+ assert.match(companion,/scout-wagging-tail/);
+ assert.match(companion,/scout-leg/);
+});
