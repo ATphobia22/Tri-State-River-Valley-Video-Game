@@ -1,0 +1,47 @@
+{
+  "slug": "bookstore",
+  "triangles": 18624,
+  "texture_px": 2048,
+  "triangles_light": null,
+  "texture_px_light": null,
+  "files": {
+    "glb": {
+      "name": "bookstore.glb",
+      "bytes": 1573600
+    },
+    "blend": {
+      "name": "bookstore.blend",
+      "bytes": 1029418
+    },
+    "fbx": {
+      "name": "bookstore.fbx",
+      "bytes": 1970956
+    },
+    "obj": {
+      "name": "bookstore-obj.zip",
+      "bytes": 907150
+    },
+    "usdz": {
+      "name": "bookstore.usdz",
+      "bytes": 2078726
+    }
+  },
+  "extras": {
+    "license": "CC0-1.0",
+    "source": "grab3d.com",
+    "dimensions_m": "6.000 x 13.385 x 16.275",
+    "triangles": 18624,
+    "textures": "PBR 2048px: base color, roughness, metallic, normal (baked)",
+    "generator": "Created by grab3d",
+    "created": "2026-09-26",
+    "real_size": "narrow three-storey old-town bookstore on a 6 x 12 m lot, 10.9 m to the eaves, 15.1 m to the stepped gable",
+    "notes": "exterior only (closed building, no interior); front faces -Y with a stepped gable, ridge runs front to back; side and rear walls are flush with the lot lines so it fits between neighbours; transparent shop window with book stacks, leaning and displayed books; blade sign with an open-book symbol, no text, no brand; no movable parts",
+    "set": "Cozy Downtown City Kit"
+  },
+  "origin": {
+    "method": "procedural",
+    "detail": "Built procedurally with Blender scripts. The scripts were written with the help of an AI coding assistant. No generative AI model produced the geometry or textures directly.",
+    "ai_content": false,
+    "ai_assisted_code": true
+  }
+}

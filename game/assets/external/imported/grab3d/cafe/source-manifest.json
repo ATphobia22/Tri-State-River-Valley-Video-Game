@@ -1,0 +1,55 @@
+{
+  "slug": "cafe",
+  "triangles": 33878,
+  "texture_px": 4096,
+  "triangles_light": 18890,
+  "texture_px_light": 1024,
+  "files": {
+    "glb": {
+      "name": "cafe.glb",
+      "bytes": 3467312
+    },
+    "blend": {
+      "name": "cafe.blend",
+      "bytes": 1832095
+    },
+    "fbx": {
+      "name": "cafe.fbx",
+      "bytes": 5189388
+    },
+    "obj": {
+      "name": "cafe-obj.zip",
+      "bytes": 1919162
+    },
+    "usdz": {
+      "name": "cafe.usdz",
+      "bytes": 5050822
+    },
+    "glb_light": {
+      "name": "cafe-light.glb",
+      "bytes": 1198180
+    },
+    "fbx_light": {
+      "name": "cafe-light.fbx",
+      "bytes": 1767676
+    }
+  },
+  "extras": {
+    "license": "CC0-1.0",
+    "source": "grab3d.com",
+    "dimensions_m": "10.680 x 10.100 x 10.054",
+    "triangles": 33878,
+    "textures": "PBR 4096px: base color, roughness, metallic, normal (baked)",
+    "generator": "Created by grab3d",
+    "created": "2026-09-26",
+    "real_size": "two-storey corner cafe, house 8 x 7 m (10 m tall incl. chimney), paved terrace with bistro tables, overall approx. 10.7 x 10.1 m",
+    "notes": "exterior only (closed building, opaque windows, no interior); front faces -Y, second shop front on +X; coffee-cup symbol on the blade sign, no text, no brand; no movable parts",
+    "set": "Cozy Buildings Kit"
+  },
+  "origin": {
+    "method": "procedural",
+    "detail": "Built procedurally with Blender scripts. The scripts were written with the help of an AI coding assistant. No generative AI model produced the geometry or textures directly.",
+    "ai_content": false,
+    "ai_assisted_code": true
+  }
+}

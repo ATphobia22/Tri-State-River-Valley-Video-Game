@@ -1,0 +1,55 @@
+{
+  "slug": "pizzeria",
+  "triangles": 32002,
+  "texture_px": 2048,
+  "triangles_light": 20536,
+  "texture_px_light": 1024,
+  "files": {
+    "glb": {
+      "name": "pizzeria.glb",
+      "bytes": 2134280
+    },
+    "blend": {
+      "name": "pizzeria.blend",
+      "bytes": 1308330
+    },
+    "fbx": {
+      "name": "pizzeria.fbx",
+      "bytes": 2477964
+    },
+    "obj": {
+      "name": "pizzeria-obj.zip",
+      "bytes": 1106242
+    },
+    "usdz": {
+      "name": "pizzeria.usdz",
+      "bytes": 2879614
+    },
+    "glb_light": {
+      "name": "pizzeria-light.glb",
+      "bytes": 1354560
+    },
+    "fbx_light": {
+      "name": "pizzeria-light.fbx",
+      "bytes": 1642860
+    }
+  },
+  "extras": {
+    "license": "CC0-1.0",
+    "source": "grab3d.com",
+    "dimensions_m": "12.000 x 13.460 x 11.809",
+    "triangles": 32002,
+    "textures": "PBR 2048px: base color, roughness, metallic, normal (baked)",
+    "generator": "Created by grab3d",
+    "created": "2026-09-26",
+    "real_size": "two-storey pizzeria on a 12 x 12 m city lot, 8.5 m to the parapet, 11.9 m to the top of the pizza-oven chimney",
+    "notes": "exterior only (closed building, no interior); front faces -Y; side and rear walls are flush with the lot lines; transparent shop windows with a wood-fired oven and pizzas on stands; round pizza signs with slices, no text, no brand; two small outdoor tables with checked cloths, four chairs and a parasol within 1.5 m of the facade; no movable parts",
+    "set": "Cozy Downtown City Kit"
+  },
+  "origin": {
+    "method": "procedural",
+    "detail": "Built procedurally with Blender scripts. The scripts were written with the help of an AI coding assistant. No generative AI model produced the geometry or textures directly.",
+    "ai_content": false,
+    "ai_assisted_code": true
+  }
+}

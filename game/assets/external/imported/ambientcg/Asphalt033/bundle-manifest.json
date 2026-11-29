@@ -1,0 +1,73 @@
+{
+  "archiveBytes": 9722569,
+  "expandedBytes": 9720473,
+  "extractedBytes": 8391807,
+  "files": [
+    {
+      "bytes": 931127,
+      "kind": "pbr-texture",
+      "path": "Asphalt033_1K-JPG_AmbientOcclusion.jpg",
+      "sha256": "3df2051b62cfbdbca1d493a078d5cdcd9f9f7727e5fa5bf3b648426badc08911"
+    },
+    {
+      "bytes": 1229353,
+      "kind": "pbr-texture",
+      "path": "Asphalt033_1K-JPG_Color.jpg",
+      "sha256": "126edfd31019dcc0e108ce6966eb0c23f772f130a3abcc3be6daedc590cbb7f8"
+    },
+    {
+      "bytes": 690009,
+      "kind": "pbr-texture",
+      "path": "Asphalt033_1K-JPG_Displacement.jpg",
+      "sha256": "c20231712f016fee9e7d61e29bf6d2e3a858f40074826615c8c8f406748704dd"
+    },
+    {
+      "bytes": 2212114,
+      "kind": "pbr-texture",
+      "path": "Asphalt033_1K-JPG_NormalDX.jpg",
+      "sha256": "e3e234d48575b320c33255e8c639bbb45f3cc53c22ecf64e38a1fd759e6d45cc"
+    },
+    {
+      "bytes": 2213358,
+      "kind": "pbr-texture",
+      "path": "Asphalt033_1K-JPG_NormalGL.jpg",
+      "sha256": "34bf3e95a41a3856c291d2cb039dc75e5a72cc9499343248c6c7e9c1a91a9336"
+    },
+    {
+      "bytes": 715145,
+      "kind": "pbr-texture",
+      "path": "Asphalt033_1K-JPG_Roughness.jpg",
+      "sha256": "ab1dee12de196e7f1462fd01ebb629e0ae68af9de08c26d38abd2d11dfe2022a"
+    },
+    {
+      "bytes": 2287,
+      "kind": "material-description",
+      "path": "Asphalt033_1K-JPG.mtlx",
+      "sha256": "f28d34fc7a5a872719c79f05c694efed1e9a25cc0dda4fb169ebd8b3c626ee70"
+    },
+    {
+      "bytes": 398414,
+      "kind": "preview",
+      "path": "Asphalt033.png",
+      "sha256": "a950b15fb4af83c709eb05717ffac9e668f6b6e20301b5f720bb9e55cace4189"
+    }
+  ],
+  "schemaVersion": 2,
+  "skippedArtifacts": [
+    {
+      "bytes": 3128,
+      "kind": "publisher-source-artifact-not-needed-by-browser-runtime",
+      "path": "Asphalt033_1K-JPG.usdc"
+    },
+    {
+      "bytes": 1324513,
+      "kind": "publisher-source-artifact-not-needed-by-browser-runtime",
+      "path": "Asphalt033_1K-JPG.blend"
+    },
+    {
+      "bytes": 1025,
+      "kind": "publisher-source-artifact-not-needed-by-browser-runtime",
+      "path": "Asphalt033_1K-JPG.tres"
+    }
+  ]
+}

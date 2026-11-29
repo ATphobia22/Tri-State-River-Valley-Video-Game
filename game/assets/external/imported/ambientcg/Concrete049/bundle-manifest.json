@@ -1,0 +1,73 @@
+{
+  "archiveBytes": 10406004,
+  "expandedBytes": 10403842,
+  "extractedBytes": 9050527,
+  "files": [
+    {
+      "bytes": 818237,
+      "kind": "pbr-texture",
+      "path": "Concrete049_1K-JPG_AmbientOcclusion.jpg",
+      "sha256": "60527dff22e6ab90086d75189614cfd8517910c2fbea24d954508fc7178b24fe"
+    },
+    {
+      "bytes": 1984712,
+      "kind": "pbr-texture",
+      "path": "Concrete049_1K-JPG_Color.jpg",
+      "sha256": "23a477f55b07c12be10eac862a84b7287ad74133f3c3dc640e8e604dc9fde797"
+    },
+    {
+      "bytes": 704030,
+      "kind": "pbr-texture",
+      "path": "Concrete049_1K-JPG_Displacement.jpg",
+      "sha256": "c6f164022642aeb0466caa137702d8fa0ecffb3e76de0365f5d9b2d3ff813953"
+    },
+    {
+      "bytes": 2145305,
+      "kind": "pbr-texture",
+      "path": "Concrete049_1K-JPG_NormalDX.jpg",
+      "sha256": "44b1bafd20eb4dc8cd3fac5306ba5ae77be73215429b94ec0816ea34e50bedf6"
+    },
+    {
+      "bytes": 2144102,
+      "kind": "pbr-texture",
+      "path": "Concrete049_1K-JPG_NormalGL.jpg",
+      "sha256": "976b5475b8e25ff46095ad33206769f9329bdb91ba34e64e8308314c9d4a2e90"
+    },
+    {
+      "bytes": 755943,
+      "kind": "pbr-texture",
+      "path": "Concrete049_1K-JPG_Roughness.jpg",
+      "sha256": "3f1cf265727b768dab07f74089b58e4c639b6ce1d9c9b0dd60cb5eb403fef45e"
+    },
+    {
+      "bytes": 2302,
+      "kind": "material-description",
+      "path": "Concrete049_1K-JPG.mtlx",
+      "sha256": "369242a67fa5223cc9823ee2d515ed213fd36ab072fa5dd9a1fed319a28e5ff4"
+    },
+    {
+      "bytes": 495896,
+      "kind": "preview",
+      "path": "Concrete049.png",
+      "sha256": "7d2c8a7b3e6289fdb78a9cd891188f5923246c932d47e850422425bde6df95f4"
+    }
+  ],
+  "schemaVersion": 2,
+  "skippedArtifacts": [
+    {
+      "bytes": 3020,
+      "kind": "publisher-source-artifact-not-needed-by-browser-runtime",
+      "path": "Concrete049_1K-JPG.usdc"
+    },
+    {
+      "bytes": 1349265,
+      "kind": "publisher-source-artifact-not-needed-by-browser-runtime",
+      "path": "Concrete049_1K-JPG.blend"
+    },
+    {
+      "bytes": 1030,
+      "kind": "publisher-source-artifact-not-needed-by-browser-runtime",
+      "path": "Concrete049_1K-JPG.tres"
+    }
+  ]
+}

@@ -1,0 +1,745 @@
+{
+  "schemaVersion": 1,
+  "createdAt": "2026-11-29T02:28:50.786Z",
+  "classification": "third-party-game-art",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "publisher": "Grab3D",
+  "publisherPack": "https://grab3d.com/packs/city-builder-pack/",
+  "materialPublisher": "ambientCG",
+  "materialLicense": "CC0-1.0",
+  "materialLicenseUrl": "https://docs.ambientcg.com/license/",
+  "materialLicenseFile": {
+    "path": "assets/external/imported/ambientcg/SOURCE-LICENSE.html",
+    "bytes": 34349,
+    "sha256": "86d690c1384e979c84fcb607c66dcd4802ff75f917a2fbef1658add632d1b11b"
+  },
+  "importedModelCount": 6,
+  "importedMaterialCount": 4,
+  "totalDownloadBytes": 43290413,
+  "models": [
+    {
+      "slug": "corner-shop",
+      "name": "Corner Shop",
+      "summary": "Three-storey corner shop with red brick upper floors, a striped awning that wraps the corner and a fruit stand. Fits a 12 x 12 m corner lot.",
+      "sourcePage": "https://grab3d.com/models/buildings/corner-shop/",
+      "publisherApi": "https://grab3d.com/api/v1/models/corner-shop.json",
+      "license": "CC0-1.0",
+      "licenseEvidenceUrl": "https://grab3d.com/dl/corner-shop/LICENSE.txt",
+      "sourceManifestUrl": "https://grab3d.com/dl/corner-shop/manifest.json",
+      "origin": {
+        "method": "procedural",
+        "aiContent": false,
+        "aiAssistedCode": true,
+        "detail": "Built procedurally with Blender scripts. The scripts were written with the help of an AI coding assistant. No generative AI model produced the geometry or textures directly.",
+        "licenseUrl": "https://grab3d.com/dl/corner-shop/LICENSE.txt",
+        "manifestUrl": "https://grab3d.com/dl/corner-shop/manifest.json"
+      },
+      "dimensionsMeters": [
+        13.351,
+        13.351,
+        15.8
+      ],
+      "maps": [
+        "baseColor",
+        "roughness",
+        "metallic",
+        "normal"
+      ],
+      "sourceTriangles": 39976,
+      "textureResolution": 2048,
+      "geometry": {
+        "meshes": 9,
+        "materials": 21,
+        "nodes": 10,
+        "skins": 0,
+        "animations": 0,
+        "images": 3,
+        "extensionsUsed": []
+      },
+      "downloadBytes": 2981874,
+      "files": {
+        "model": {
+          "path": "assets/external/imported/grab3d/corner-shop.glb",
+          "bytes": 2975920,
+          "sha256": "232b382ff1a6a36e65e69bb6cad25f4ca38fb63c3555eb80ec961f97bf321023"
+        },
+        "license": {
+          "path": "assets/external/imported/grab3d/corner-shop/LICENSE.txt",
+          "bytes": 760,
+          "sha256": "01908a56d6cada52704b20c5094c2aa16c9d8be6f124349c986764067abfd921"
+        },
+        "sourceManifest": {
+          "path": "assets/external/imported/grab3d/corner-shop/source-manifest.json",
+          "bytes": 1851,
+          "sha256": "f42a57a63516f31250fc6c3f47b718ce20bb1ce4b7be6ce117460a47fb717d84"
+        }
+      }
+    },
+    {
+      "slug": "bookstore",
+      "name": "Bookstore",
+      "summary": "Narrow old town bookstore with a stepped pink gable, a green shop front and a window full of book stacks. Three storeys on a slim 6 x 12 m lot.",
+      "sourcePage": "https://grab3d.com/models/buildings/bookstore/",
+      "publisherApi": "https://grab3d.com/api/v1/models/bookstore.json",
+      "license": "CC0-1.0",
+      "licenseEvidenceUrl": "https://grab3d.com/dl/bookstore/LICENSE.txt",
+      "sourceManifestUrl": "https://grab3d.com/dl/bookstore/manifest.json",
+      "origin": {
+        "method": "procedural",
+        "aiContent": false,
+        "aiAssistedCode": true,
+        "detail": "Built procedurally with Blender scripts. The scripts were written with the help of an AI coding assistant. No generative AI model produced the geometry or textures directly.",
+        "licenseUrl": "https://grab3d.com/dl/bookstore/LICENSE.txt",
+        "manifestUrl": "https://grab3d.com/dl/bookstore/manifest.json"
+      },
+      "dimensionsMeters": [
+        6,
+        13.385,
+        16.275
+      ],
+      "maps": [
+        "baseColor",
+        "roughness",
+        "metallic",
+        "normal"
+      ],
+      "sourceTriangles": 18624,
+      "textureResolution": 2048,
+      "geometry": {
+        "meshes": 5,
+        "materials": 21,
+        "nodes": 6,
+        "skins": 0,
+        "animations": 0,
+        "images": 3,
+        "extensionsUsed": []
+      },
+      "downloadBytes": 1578877,
+      "files": {
+        "model": {
+          "path": "assets/external/imported/grab3d/bookstore.glb",
+          "bytes": 1573600,
+          "sha256": "6957b3a85eeba886533920bae2b85fef8761860068546b66aaef0d96c605bcd5"
+        },
+        "license": {
+          "path": "assets/external/imported/grab3d/bookstore/LICENSE.txt",
+          "bytes": 760,
+          "sha256": "01908a56d6cada52704b20c5094c2aa16c9d8be6f124349c986764067abfd921"
+        },
+        "sourceManifest": {
+          "path": "assets/external/imported/grab3d/bookstore/source-manifest.json",
+          "bytes": 1615,
+          "sha256": "4ccb0e9a98500093030b90496432f72cf0925bcaa979af9cc9f3eef241bdd2e1"
+        }
+      }
+    },
+    {
+      "slug": "pizzeria",
+      "name": "Pizzeria",
+      "summary": "Two storey pizzeria with a striped awning, a wood fired oven in the window, round pizza signs and a little terrace with checked tablecloths. For 12 x 12 m.",
+      "sourcePage": "https://grab3d.com/models/buildings/pizzeria/",
+      "publisherApi": "https://grab3d.com/api/v1/models/pizzeria.json",
+      "license": "CC0-1.0",
+      "licenseEvidenceUrl": "https://grab3d.com/dl/pizzeria/LICENSE.txt",
+      "sourceManifestUrl": "https://grab3d.com/dl/pizzeria/manifest.json",
+      "origin": {
+        "method": "procedural",
+        "aiContent": false,
+        "aiAssistedCode": true,
+        "detail": "Built procedurally with Blender scripts. The scripts were written with the help of an AI coding assistant. No generative AI model produced the geometry or textures directly.",
+        "licenseUrl": "https://grab3d.com/dl/pizzeria/LICENSE.txt",
+        "manifestUrl": "https://grab3d.com/dl/pizzeria/manifest.json"
+      },
+      "dimensionsMeters": [
+        12,
+        13.46,
+        11.809
+      ],
+      "maps": [
+        "baseColor",
+        "roughness",
+        "metallic",
+        "normal"
+      ],
+      "sourceTriangles": 32002,
+      "textureResolution": 2048,
+      "geometry": {
+        "meshes": 9,
+        "materials": 19,
+        "nodes": 10,
+        "skins": 0,
+        "animations": 0,
+        "images": 3,
+        "extensionsUsed": []
+      },
+      "downloadBytes": 2140099,
+      "files": {
+        "model": {
+          "path": "assets/external/imported/grab3d/pizzeria.glb",
+          "bytes": 2134280,
+          "sha256": "391d577ca16b5ca6a90282f8c5bd503d6f16776b194517dc4fe3bde2a574ecfb"
+        },
+        "license": {
+          "path": "assets/external/imported/grab3d/pizzeria/LICENSE.txt",
+          "bytes": 760,
+          "sha256": "01908a56d6cada52704b20c5094c2aa16c9d8be6f124349c986764067abfd921"
+        },
+        "sourceManifest": {
+          "path": "assets/external/imported/grab3d/pizzeria/source-manifest.json",
+          "bytes": 1802,
+          "sha256": "022dbc1f469fdbcc1e7d897b1cb652f8e5e4407d60ed23bd1d9184e704464cbc"
+        }
+      }
+    },
+    {
+      "slug": "cafe",
+      "name": "Cafe",
+      "summary": "Pink two-storey corner café with mint striped awnings, a paved terrace with bistro tables and a coffee-cup blade sign: a sweet spot for cozy towns.",
+      "sourcePage": "https://grab3d.com/models/buildings/cafe/",
+      "publisherApi": "https://grab3d.com/api/v1/models/cafe.json",
+      "license": "CC0-1.0",
+      "licenseEvidenceUrl": "https://grab3d.com/dl/cafe/LICENSE.txt",
+      "sourceManifestUrl": "https://grab3d.com/dl/cafe/manifest.json",
+      "origin": {
+        "method": "procedural",
+        "aiContent": false,
+        "aiAssistedCode": true,
+        "detail": "Built procedurally with Blender scripts. The scripts were written with the help of an AI coding assistant. No generative AI model produced the geometry or textures directly.",
+        "licenseUrl": "https://grab3d.com/dl/cafe/LICENSE.txt",
+        "manifestUrl": "https://grab3d.com/dl/cafe/manifest.json"
+      },
+      "dimensionsMeters": [
+        10.68,
+        10.1,
+        10.054
+      ],
+      "maps": [
+        "baseColor",
+        "roughness",
+        "metallic",
+        "normal"
+      ],
+      "sourceTriangles": 33878,
+      "textureResolution": 4096,
+      "geometry": {
+        "meshes": 3,
+        "materials": 11,
+        "nodes": 4,
+        "skins": 0,
+        "animations": 0,
+        "images": 3,
+        "extensionsUsed": []
+      },
+      "downloadBytes": 3472715,
+      "files": {
+        "model": {
+          "path": "assets/external/imported/grab3d/cafe.glb",
+          "bytes": 3467312,
+          "sha256": "028651eece431e470048bf4d64c7c7e488bc3b91850674a5c8d00d75d55b3ff4"
+        },
+        "license": {
+          "path": "assets/external/imported/grab3d/cafe/LICENSE.txt",
+          "bytes": 760,
+          "sha256": "01908a56d6cada52704b20c5094c2aa16c9d8be6f124349c986764067abfd921"
+        },
+        "sourceManifest": {
+          "path": "assets/external/imported/grab3d/cafe/source-manifest.json",
+          "bytes": 1611,
+          "sha256": "2e875ed04ce4af3b862e3df6e39fbde15ad2a9fa04b49b0e8fb1ae3816e85a9c"
+        }
+      }
+    },
+    {
+      "slug": "suburban-family-house",
+      "name": "Suburban Family House",
+      "summary": "Two-storey suburban family house in sage siding with a dark roof, columned front porch, attached garage with tilting door and a tall stone chimney.",
+      "sourcePage": "https://grab3d.com/models/buildings/suburban-family-house/",
+      "publisherApi": "https://grab3d.com/api/v1/models/suburban-family-house.json",
+      "license": "CC0-1.0",
+      "licenseEvidenceUrl": "https://grab3d.com/dl/suburban-family-house/LICENSE.txt",
+      "sourceManifestUrl": "https://grab3d.com/dl/suburban-family-house/manifest.json",
+      "origin": {
+        "method": "procedural",
+        "aiContent": false,
+        "aiAssistedCode": true,
+        "detail": "Built procedurally with Blender scripts. The scripts were written with the help of an AI coding assistant. No generative AI model produced the geometry or textures directly.",
+        "licenseUrl": "https://grab3d.com/dl/suburban-family-house/LICENSE.txt",
+        "manifestUrl": "https://grab3d.com/dl/suburban-family-house/manifest.json"
+      },
+      "dimensionsMeters": [
+        12.98,
+        11.1,
+        10.051
+      ],
+      "maps": [
+        "baseColor",
+        "roughness",
+        "metallic",
+        "normal"
+      ],
+      "sourceTriangles": 29644,
+      "textureResolution": 2048,
+      "geometry": {
+        "meshes": 5,
+        "materials": 7,
+        "nodes": 6,
+        "skins": 0,
+        "animations": 0,
+        "images": 6,
+        "extensionsUsed": []
+      },
+      "downloadBytes": 2715321,
+      "files": {
+        "model": {
+          "path": "assets/external/imported/grab3d/suburban-family-house.glb",
+          "bytes": 2709752,
+          "sha256": "f9f2b76c72fac94e10b2a4cc70e916d626ea5a3f87efaa0a89edb6e4f35b8f0c"
+        },
+        "license": {
+          "path": "assets/external/imported/grab3d/suburban-family-house/LICENSE.txt",
+          "bytes": 760,
+          "sha256": "01908a56d6cada52704b20c5094c2aa16c9d8be6f124349c986764067abfd921"
+        },
+        "sourceManifest": {
+          "path": "assets/external/imported/grab3d/suburban-family-house/source-manifest.json",
+          "bytes": 1615,
+          "sha256": "b2d142f06a1456ccf4a8d835490d62069ec069cc8f4814e964c40feda7087eb3"
+        }
+      }
+    },
+    {
+      "slug": "market-hall",
+      "name": "Market Hall",
+      "summary": "Red brick market hall with a barrel roof, a glazed ridge lantern and tall arched windows, plus an open gate with two fruit and vegetable stalls.",
+      "sourcePage": "https://grab3d.com/models/buildings/market-hall/",
+      "publisherApi": "https://grab3d.com/api/v1/models/market-hall.json",
+      "license": "CC0-1.0",
+      "licenseEvidenceUrl": "https://grab3d.com/dl/market-hall/LICENSE.txt",
+      "sourceManifestUrl": "https://grab3d.com/dl/market-hall/manifest.json",
+      "origin": {
+        "method": "procedural",
+        "aiContent": false,
+        "aiAssistedCode": true,
+        "detail": "Built procedurally with Blender scripts. The scripts were written with the help of an AI coding assistant. No generative AI model produced the geometry or textures directly.",
+        "licenseUrl": "https://grab3d.com/dl/market-hall/LICENSE.txt",
+        "manifestUrl": "https://grab3d.com/dl/market-hall/manifest.json"
+      },
+      "dimensionsMeters": [
+        24,
+        24.51,
+        14.89
+      ],
+      "maps": [
+        "baseColor",
+        "roughness",
+        "metallic",
+        "normal"
+      ],
+      "sourceTriangles": 39166,
+      "textureResolution": 2048,
+      "geometry": {
+        "meshes": 8,
+        "materials": 17,
+        "nodes": 9,
+        "skins": 0,
+        "animations": 0,
+        "images": 3,
+        "extensionsUsed": []
+      },
+      "downloadBytes": 2150209,
+      "files": {
+        "model": {
+          "path": "assets/external/imported/grab3d/market-hall.glb",
+          "bytes": 2144360,
+          "sha256": "c7efb2c270cb1472deee94b0a3fc66c7464dcc40f2d81b0cc2d3f445d5bb20c1"
+        },
+        "license": {
+          "path": "assets/external/imported/grab3d/market-hall/LICENSE.txt",
+          "bytes": 760,
+          "sha256": "01908a56d6cada52704b20c5094c2aa16c9d8be6f124349c986764067abfd921"
+        },
+        "sourceManifest": {
+          "path": "assets/external/imported/grab3d/market-hall/source-manifest.json",
+          "bytes": 1732,
+          "sha256": "be4200b8b97c3f40bcc9370f90200359dc361e132109abd98cd93490b26b43b3"
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "id": "Bricks097",
+      "title": "Bricks 097",
+      "publisher": "ambientCG",
+      "sourceApi": "https://ambientcg.com/api/v3/assets?id=Bricks097&type=material&include=title,downloads,maps",
+      "downloadUrl": "https://ambientcg.com/get?file=Bricks097_1K-JPG.zip",
+      "variant": "1K-JPG",
+      "license": "CC0-1.0",
+      "licenseEvidenceUrl": "https://docs.ambientcg.com/license/",
+      "maps": [
+        "color",
+        "displacement",
+        "normal",
+        "roughness",
+        "ambient-occlusion"
+      ],
+      "downloadBytes": 5174565,
+      "archive": {
+        "bytes": 5172084,
+        "sha256": "97b5df360161e48bcfed609aef361e8115b680ddc0aea4ad9321d4b00e222ad0"
+      },
+      "extracted": {
+        "archiveBytes": 5172084,
+        "expandedBytes": 5169826,
+        "extractedBytes": 4054825,
+        "files": [
+          {
+            "bytes": 355118,
+            "kind": "pbr-texture",
+            "path": "Bricks097_1K-JPG_AmbientOcclusion.jpg",
+            "sha256": "80e610cfe7149e3759b3c49c93566cbcd07da89fb5de332a4d64b0a1d29acd28"
+          },
+          {
+            "bytes": 831880,
+            "kind": "pbr-texture",
+            "path": "Bricks097_1K-JPG_Color.jpg",
+            "sha256": "218f7343091f1c0d9044fd642247d23dd322087271df1b45c8f51fdff91042dd"
+          },
+          {
+            "bytes": 199314,
+            "kind": "pbr-texture",
+            "path": "Bricks097_1K-JPG_Displacement.jpg",
+            "sha256": "01118cacc0b4d8d10b0c9af494d294041e1e3403bf0bc05b8182a91e93c203f7"
+          },
+          {
+            "bytes": 909490,
+            "kind": "pbr-texture",
+            "path": "Bricks097_1K-JPG_NormalDX.jpg",
+            "sha256": "18fce615c116cf0292a2cdf93d89352d341ffc99b2df6982c4e4ac6a55ef49bf"
+          },
+          {
+            "bytes": 907097,
+            "kind": "pbr-texture",
+            "path": "Bricks097_1K-JPG_NormalGL.jpg",
+            "sha256": "3c13ff7b8018983e0d1529fa330b2d4494f92da299b72db19dbc76282f3f23e7"
+          },
+          {
+            "bytes": 386766,
+            "kind": "pbr-texture",
+            "path": "Bricks097_1K-JPG_Roughness.jpg",
+            "sha256": "a629784339b79cff67079a34f313ec5de18b8b6eb478455ac9b8df09c615b37d"
+          },
+          {
+            "bytes": 2272,
+            "kind": "material-description",
+            "path": "Bricks097_1K-JPG.mtlx",
+            "sha256": "47056a28367b3515277769c5df087d3eacf0edbe58837e4ba31177ee399a3731"
+          },
+          {
+            "bytes": 462888,
+            "kind": "preview",
+            "path": "Bricks097.png",
+            "sha256": "b831208d9df60e7e0d85f43f88a13978fef19fd028d1da06304c14628c37223d"
+          }
+        ],
+        "schemaVersion": 2,
+        "skippedArtifacts": [
+          {
+            "bytes": 3097,
+            "kind": "publisher-source-artifact-not-needed-by-browser-runtime",
+            "path": "Bricks097_1K-JPG.usdc"
+          },
+          {
+            "bytes": 1110884,
+            "kind": "publisher-source-artifact-not-needed-by-browser-runtime",
+            "path": "Bricks097_1K-JPG.blend"
+          },
+          {
+            "bytes": 1020,
+            "kind": "publisher-source-artifact-not-needed-by-browser-runtime",
+            "path": "Bricks097_1K-JPG.tres"
+          }
+        ]
+      }
+    },
+    {
+      "id": "Asphalt033",
+      "title": "Asphalt 033",
+      "publisher": "ambientCG",
+      "sourceApi": "https://ambientcg.com/api/v3/assets?id=Asphalt033&type=material&include=title,downloads,maps",
+      "downloadUrl": "https://ambientcg.com/get?file=Asphalt033_1K-JPG.zip",
+      "variant": "1K-JPG",
+      "license": "CC0-1.0",
+      "licenseEvidenceUrl": "https://docs.ambientcg.com/license/",
+      "maps": [
+        "color",
+        "displacement",
+        "normal",
+        "roughness",
+        "ambient-occlusion"
+      ],
+      "downloadBytes": 9725064,
+      "archive": {
+        "bytes": 9722569,
+        "sha256": "c71801b342dbea594dbdd0bd2ddc0a6d13f813c923fca408b9f5b9ee5e58aba2"
+      },
+      "extracted": {
+        "archiveBytes": 9722569,
+        "expandedBytes": 9720473,
+        "extractedBytes": 8391807,
+        "files": [
+          {
+            "bytes": 931127,
+            "kind": "pbr-texture",
+            "path": "Asphalt033_1K-JPG_AmbientOcclusion.jpg",
+            "sha256": "3df2051b62cfbdbca1d493a078d5cdcd9f9f7727e5fa5bf3b648426badc08911"
+          },
+          {
+            "bytes": 1229353,
+            "kind": "pbr-texture",
+            "path": "Asphalt033_1K-JPG_Color.jpg",
+            "sha256": "126edfd31019dcc0e108ce6966eb0c23f772f130a3abcc3be6daedc590cbb7f8"
+          },
+          {
+            "bytes": 690009,
+            "kind": "pbr-texture",
+            "path": "Asphalt033_1K-JPG_Displacement.jpg",
+            "sha256": "c20231712f016fee9e7d61e29bf6d2e3a858f40074826615c8c8f406748704dd"
+          },
+          {
+            "bytes": 2212114,
+            "kind": "pbr-texture",
+            "path": "Asphalt033_1K-JPG_NormalDX.jpg",
+            "sha256": "e3e234d48575b320c33255e8c639bbb45f3cc53c22ecf64e38a1fd759e6d45cc"
+          },
+          {
+            "bytes": 2213358,
+            "kind": "pbr-texture",
+            "path": "Asphalt033_1K-JPG_NormalGL.jpg",
+            "sha256": "34bf3e95a41a3856c291d2cb039dc75e5a72cc9499343248c6c7e9c1a91a9336"
+          },
+          {
+            "bytes": 715145,
+            "kind": "pbr-texture",
+            "path": "Asphalt033_1K-JPG_Roughness.jpg",
+            "sha256": "ab1dee12de196e7f1462fd01ebb629e0ae68af9de08c26d38abd2d11dfe2022a"
+          },
+          {
+            "bytes": 2287,
+            "kind": "material-description",
+            "path": "Asphalt033_1K-JPG.mtlx",
+            "sha256": "f28d34fc7a5a872719c79f05c694efed1e9a25cc0dda4fb169ebd8b3c626ee70"
+          },
+          {
+            "bytes": 398414,
+            "kind": "preview",
+            "path": "Asphalt033.png",
+            "sha256": "a950b15fb4af83c709eb05717ffac9e668f6b6e20301b5f720bb9e55cace4189"
+          }
+        ],
+        "schemaVersion": 2,
+        "skippedArtifacts": [
+          {
+            "bytes": 3128,
+            "kind": "publisher-source-artifact-not-needed-by-browser-runtime",
+            "path": "Asphalt033_1K-JPG.usdc"
+          },
+          {
+            "bytes": 1324513,
+            "kind": "publisher-source-artifact-not-needed-by-browser-runtime",
+            "path": "Asphalt033_1K-JPG.blend"
+          },
+          {
+            "bytes": 1025,
+            "kind": "publisher-source-artifact-not-needed-by-browser-runtime",
+            "path": "Asphalt033_1K-JPG.tres"
+          }
+        ]
+      }
+    },
+    {
+      "id": "Concrete049",
+      "title": "Concrete 049",
+      "publisher": "ambientCG",
+      "sourceApi": "https://ambientcg.com/api/v3/assets?id=Concrete049&type=material&include=title,downloads,maps",
+      "downloadUrl": "https://ambientcg.com/get?file=Concrete049_1K-JPG.zip",
+      "variant": "1K-JPG",
+      "license": "CC0-1.0",
+      "licenseEvidenceUrl": "https://docs.ambientcg.com/license/",
+      "maps": [
+        "color",
+        "displacement",
+        "normal",
+        "roughness",
+        "ambient-occlusion"
+      ],
+      "downloadBytes": 10408511,
+      "archive": {
+        "bytes": 10406004,
+        "sha256": "9059f073d3424a8eefdf87dfa9deaf227c5ca9fe47b9f54f47a761ea96ad199d"
+      },
+      "extracted": {
+        "archiveBytes": 10406004,
+        "expandedBytes": 10403842,
+        "extractedBytes": 9050527,
+        "files": [
+          {
+            "bytes": 818237,
+            "kind": "pbr-texture",
+            "path": "Concrete049_1K-JPG_AmbientOcclusion.jpg",
+            "sha256": "60527dff22e6ab90086d75189614cfd8517910c2fbea24d954508fc7178b24fe"
+          },
+          {
+            "bytes": 1984712,
+            "kind": "pbr-texture",
+            "path": "Concrete049_1K-JPG_Color.jpg",
+            "sha256": "23a477f55b07c12be10eac862a84b7287ad74133f3c3dc640e8e604dc9fde797"
+          },
+          {
+            "bytes": 704030,
+            "kind": "pbr-texture",
+            "path": "Concrete049_1K-JPG_Displacement.jpg",
+            "sha256": "c6f164022642aeb0466caa137702d8fa0ecffb3e76de0365f5d9b2d3ff813953"
+          },
+          {
+            "bytes": 2145305,
+            "kind": "pbr-texture",
+            "path": "Concrete049_1K-JPG_NormalDX.jpg",
+            "sha256": "44b1bafd20eb4dc8cd3fac5306ba5ae77be73215429b94ec0816ea34e50bedf6"
+          },
+          {
+            "bytes": 2144102,
+            "kind": "pbr-texture",
+            "path": "Concrete049_1K-JPG_NormalGL.jpg",
+            "sha256": "976b5475b8e25ff46095ad33206769f9329bdb91ba34e64e8308314c9d4a2e90"
+          },
+          {
+            "bytes": 755943,
+            "kind": "pbr-texture",
+            "path": "Concrete049_1K-JPG_Roughness.jpg",
+            "sha256": "3f1cf265727b768dab07f74089b58e4c639b6ce1d9c9b0dd60cb5eb403fef45e"
+          },
+          {
+            "bytes": 2302,
+            "kind": "material-description",
+            "path": "Concrete049_1K-JPG.mtlx",
+            "sha256": "369242a67fa5223cc9823ee2d515ed213fd36ab072fa5dd9a1fed319a28e5ff4"
+          },
+          {
+            "bytes": 495896,
+            "kind": "preview",
+            "path": "Concrete049.png",
+            "sha256": "7d2c8a7b3e6289fdb78a9cd891188f5923246c932d47e850422425bde6df95f4"
+          }
+        ],
+        "schemaVersion": 2,
+        "skippedArtifacts": [
+          {
+            "bytes": 3020,
+            "kind": "publisher-source-artifact-not-needed-by-browser-runtime",
+            "path": "Concrete049_1K-JPG.usdc"
+          },
+          {
+            "bytes": 1349265,
+            "kind": "publisher-source-artifact-not-needed-by-browser-runtime",
+            "path": "Concrete049_1K-JPG.blend"
+          },
+          {
+            "bytes": 1030,
+            "kind": "publisher-source-artifact-not-needed-by-browser-runtime",
+            "path": "Concrete049_1K-JPG.tres"
+          }
+        ]
+      }
+    },
+    {
+      "id": "Wood099",
+      "title": "Wood 099",
+      "publisher": "ambientCG",
+      "sourceApi": "https://ambientcg.com/api/v3/assets?id=Wood099&type=material&include=title,downloads,maps",
+      "downloadUrl": "https://ambientcg.com/get?file=Wood099_1K-JPG.zip",
+      "variant": "1K-JPG",
+      "license": "CC0-1.0",
+      "licenseEvidenceUrl": "https://docs.ambientcg.com/license/",
+      "maps": [
+        "color",
+        "displacement",
+        "normal",
+        "roughness"
+      ],
+      "downloadBytes": 2908829,
+      "archive": {
+        "bytes": 2906408,
+        "sha256": "0079225aac7c93679f1a263a79f1d698c15069cea6e5898a262a489083eb7558"
+      },
+      "extracted": {
+        "archiveBytes": 2906408,
+        "expandedBytes": 2904614,
+        "extractedBytes": 1562431,
+        "files": [
+          {
+            "bytes": 424563,
+            "kind": "pbr-texture",
+            "path": "Wood099_1K-JPG_Color.jpg",
+            "sha256": "75185eb5b6989ff8cc222e7b4e1de67207783c12ba9420359ef0edebb2f2b067"
+          },
+          {
+            "bytes": 202329,
+            "kind": "pbr-texture",
+            "path": "Wood099_1K-JPG_Displacement.jpg",
+            "sha256": "c26e8e26a68cc23bd0c2b9d97c197c15aa6f0bc90c5bef2eed31713d5153445a"
+          },
+          {
+            "bytes": 217931,
+            "kind": "pbr-texture",
+            "path": "Wood099_1K-JPG_NormalDX.jpg",
+            "sha256": "24d5f001c886b18a8fef0568125098f989606919ea7ef76618b19701297cd81e"
+          },
+          {
+            "bytes": 215632,
+            "kind": "pbr-texture",
+            "path": "Wood099_1K-JPG_NormalGL.jpg",
+            "sha256": "1e1d67f88e4a0cb08b54927f8784e07d62e35af40dd06a73f4237d5ea226405f"
+          },
+          {
+            "bytes": 231050,
+            "kind": "pbr-texture",
+            "path": "Wood099_1K-JPG_Roughness.jpg",
+            "sha256": "b163e01c886f94e44d62d2d8dd649dde4e46da1eef1f069c8fd07edb702f0a60"
+          },
+          {
+            "bytes": 2242,
+            "kind": "material-description",
+            "path": "Wood099_1K-JPG.mtlx",
+            "sha256": "88ff9c9ee7d1294f1f8a63ed3e994972bb9af57eada4a03b11d3c8afea26ae79"
+          },
+          {
+            "bytes": 268684,
+            "kind": "preview",
+            "path": "Wood099.png",
+            "sha256": "f186d1ea695375cab4227d9852b39f4e9866b110b961778b7b442741270d1730"
+          }
+        ],
+        "schemaVersion": 2,
+        "skippedArtifacts": [
+          {
+            "bytes": 2886,
+            "kind": "publisher-source-artifact-not-needed-by-browser-runtime",
+            "path": "Wood099_1K-JPG.usdc"
+          },
+          {
+            "bytes": 1338497,
+            "kind": "publisher-source-artifact-not-needed-by-browser-runtime",
+            "path": "Wood099_1K-JPG.blend"
+          },
+          {
+            "bytes": 800,
+            "kind": "publisher-source-artifact-not-needed-by-browser-runtime",
+            "path": "Wood099_1K-JPG.tres"
+          }
+        ]
+      }
+    }
+  ]
+}

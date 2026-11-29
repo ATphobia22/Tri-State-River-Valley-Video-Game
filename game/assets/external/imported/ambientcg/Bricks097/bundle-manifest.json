@@ -1,0 +1,73 @@
+{
+  "archiveBytes": 5172084,
+  "expandedBytes": 5169826,
+  "extractedBytes": 4054825,
+  "files": [
+    {
+      "bytes": 355118,
+      "kind": "pbr-texture",
+      "path": "Bricks097_1K-JPG_AmbientOcclusion.jpg",
+      "sha256": "80e610cfe7149e3759b3c49c93566cbcd07da89fb5de332a4d64b0a1d29acd28"
+    },
+    {
+      "bytes": 831880,
+      "kind": "pbr-texture",
+      "path": "Bricks097_1K-JPG_Color.jpg",
+      "sha256": "218f7343091f1c0d9044fd642247d23dd322087271df1b45c8f51fdff91042dd"
+    },
+    {
+      "bytes": 199314,
+      "kind": "pbr-texture",
+      "path": "Bricks097_1K-JPG_Displacement.jpg",
+      "sha256": "01118cacc0b4d8d10b0c9af494d294041e1e3403bf0bc05b8182a91e93c203f7"
+    },
+    {
+      "bytes": 909490,
+      "kind": "pbr-texture",
+      "path": "Bricks097_1K-JPG_NormalDX.jpg",
+      "sha256": "18fce615c116cf0292a2cdf93d89352d341ffc99b2df6982c4e4ac6a55ef49bf"
+    },
+    {
+      "bytes": 907097,
+      "kind": "pbr-texture",
+      "path": "Bricks097_1K-JPG_NormalGL.jpg",
+      "sha256": "3c13ff7b8018983e0d1529fa330b2d4494f92da299b72db19dbc76282f3f23e7"
+    },
+    {
+      "bytes": 386766,
+      "kind": "pbr-texture",
+      "path": "Bricks097_1K-JPG_Roughness.jpg",
+      "sha256": "a629784339b79cff67079a34f313ec5de18b8b6eb478455ac9b8df09c615b37d"
+    },
+    {
+      "bytes": 2272,
+      "kind": "material-description",
+      "path": "Bricks097_1K-JPG.mtlx",
+      "sha256": "47056a28367b3515277769c5df087d3eacf0edbe58837e4ba31177ee399a3731"
+    },
+    {
+      "bytes": 462888,
+      "kind": "preview",
+      "path": "Bricks097.png",
+      "sha256": "b831208d9df60e7e0d85f43f88a13978fef19fd028d1da06304c14628c37223d"
+    }
+  ],
+  "schemaVersion": 2,
+  "skippedArtifacts": [
+    {
+      "bytes": 3097,
+      "kind": "publisher-source-artifact-not-needed-by-browser-runtime",
+      "path": "Bricks097_1K-JPG.usdc"
+    },
+    {
+      "bytes": 1110884,
+      "kind": "publisher-source-artifact-not-needed-by-browser-runtime",
+      "path": "Bricks097_1K-JPG.blend"
+    },
+    {
+      "bytes": 1020,
+      "kind": "publisher-source-artifact-not-needed-by-browser-runtime",
+      "path": "Bricks097_1K-JPG.tres"
+    }
+  ]
+}

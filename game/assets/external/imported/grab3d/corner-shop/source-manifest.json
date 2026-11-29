@@ -1,0 +1,55 @@
+{
+  "slug": "corner-shop",
+  "triangles": 39976,
+  "texture_px": 2048,
+  "triangles_light": 20389,
+  "texture_px_light": 1024,
+  "files": {
+    "glb": {
+      "name": "corner-shop.glb",
+      "bytes": 2975920
+    },
+    "blend": {
+      "name": "corner-shop.blend",
+      "bytes": 2035485
+    },
+    "fbx": {
+      "name": "corner-shop.fbx",
+      "bytes": 3749772
+    },
+    "obj": {
+      "name": "corner-shop-obj.zip",
+      "bytes": 1824492
+    },
+    "usdz": {
+      "name": "corner-shop.usdz",
+      "bytes": 3929242
+    },
+    "glb_light": {
+      "name": "corner-shop-light.glb",
+      "bytes": 1463096
+    },
+    "fbx_light": {
+      "name": "corner-shop-light.fbx",
+      "bytes": 2044508
+    }
+  },
+  "extras": {
+    "license": "CC0-1.0",
+    "source": "grab3d.com",
+    "dimensions_m": "13.351 x 13.351 x 15.800",
+    "triangles": 39976,
+    "textures": "PBR 2048px: base color, roughness, metallic, normal (baked)",
+    "generator": "Created by grab3d",
+    "created": "2026-09-26",
+    "real_size": "three-storey corner shop on a 12 x 12 m corner lot, 11.8 m to the parapet, 15.5 m to the rooftop water tank",
+    "notes": "exterior only (closed building, no interior); front faces -Y and the right side (+X) is a second shop front for a corner lot, with a chamfered corner entrance; left and rear walls are flush with the lot lines; transparent shop windows with shelves; striped awning wraps the corner; fruit stand with wooden crates; apple symbol on the signs, no text, no brand; no movable parts",
+    "set": "Cozy Downtown City Kit"
+  },
+  "origin": {
+    "method": "procedural",
+    "detail": "Built procedurally with Blender scripts. The scripts were written with the help of an AI coding assistant. No generative AI model produced the geometry or textures directly.",
+    "ai_content": false,
+    "ai_assisted_code": true
+  }
+}

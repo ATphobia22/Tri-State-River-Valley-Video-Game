@@ -1,0 +1,55 @@
+{
+  "slug": "market-hall",
+  "triangles": 39166,
+  "texture_px": 2048,
+  "triangles_light": 24024,
+  "texture_px_light": 1024,
+  "files": {
+    "glb": {
+      "name": "market-hall.glb",
+      "bytes": 2144360
+    },
+    "blend": {
+      "name": "market-hall.blend",
+      "bytes": 1499684
+    },
+    "fbx": {
+      "name": "market-hall.fbx",
+      "bytes": 2890396
+    },
+    "obj": {
+      "name": "market-hall-obj.zip",
+      "bytes": 1187553
+    },
+    "usdz": {
+      "name": "market-hall.usdz",
+      "bytes": 3092141
+    },
+    "glb_light": {
+      "name": "market-hall-light.glb",
+      "bytes": 1297084
+    },
+    "fbx_light": {
+      "name": "market-hall-light.fbx",
+      "bytes": 1886972
+    }
+  },
+  "extras": {
+    "license": "CC0-1.0",
+    "source": "grab3d.com",
+    "dimensions_m": "24.000 x 24.510 x 14.890",
+    "triangles": 39166,
+    "textures": "PBR 2048px: base color, roughness, metallic, normal (baked)",
+    "generator": "Created by grab3d",
+    "created": "2026-09-26",
+    "real_size": "brick and steel market hall on a 24 x 24 m plot, barrel roof with glazed ridge lantern, 14.3 m tall",
+    "notes": "exterior only, except the open centre gate: a shallow gate hall with two market stalls (striped awnings, crates of apples, lemons, oranges, pears, cabbages, grapes); street side faces -Y; apple medallion in the gable instead of lettering, no brand; no movable parts",
+    "set": "Cozy Downtown City Kit"
+  },
+  "origin": {
+    "method": "procedural",
+    "detail": "Built procedurally with Blender scripts. The scripts were written with the help of an AI coding assistant. No generative AI model produced the geometry or textures directly.",
+    "ai_content": false,
+    "ai_assisted_code": true
+  }
+}

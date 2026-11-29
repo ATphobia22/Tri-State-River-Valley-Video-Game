@@ -1,0 +1,67 @@
+{
+  "archiveBytes": 2906408,
+  "expandedBytes": 2904614,
+  "extractedBytes": 1562431,
+  "files": [
+    {
+      "bytes": 424563,
+      "kind": "pbr-texture",
+      "path": "Wood099_1K-JPG_Color.jpg",
+      "sha256": "75185eb5b6989ff8cc222e7b4e1de67207783c12ba9420359ef0edebb2f2b067"
+    },
+    {
+      "bytes": 202329,
+      "kind": "pbr-texture",
+      "path": "Wood099_1K-JPG_Displacement.jpg",
+      "sha256": "c26e8e26a68cc23bd0c2b9d97c197c15aa6f0bc90c5bef2eed31713d5153445a"
+    },
+    {
+      "bytes": 217931,
+      "kind": "pbr-texture",
+      "path": "Wood099_1K-JPG_NormalDX.jpg",
+      "sha256": "24d5f001c886b18a8fef0568125098f989606919ea7ef76618b19701297cd81e"
+    },
+    {
+      "bytes": 215632,
+      "kind": "pbr-texture",
+      "path": "Wood099_1K-JPG_NormalGL.jpg",
+      "sha256": "1e1d67f88e4a0cb08b54927f8784e07d62e35af40dd06a73f4237d5ea226405f"
+    },
+    {
+      "bytes": 231050,
+      "kind": "pbr-texture",
+      "path": "Wood099_1K-JPG_Roughness.jpg",
+      "sha256": "b163e01c886f94e44d62d2d8dd649dde4e46da1eef1f069c8fd07edb702f0a60"
+    },
+    {
+      "bytes": 2242,
+      "kind": "material-description",
+      "path": "Wood099_1K-JPG.mtlx",
+      "sha256": "88ff9c9ee7d1294f1f8a63ed3e994972bb9af57eada4a03b11d3c8afea26ae79"
+    },
+    {
+      "bytes": 268684,
+      "kind": "preview",
+      "path": "Wood099.png",
+      "sha256": "f186d1ea695375cab4227d9852b39f4e9866b110b961778b7b442741270d1730"
+    }
+  ],
+  "schemaVersion": 2,
+  "skippedArtifacts": [
+    {
+      "bytes": 2886,
+      "kind": "publisher-source-artifact-not-needed-by-browser-runtime",
+      "path": "Wood099_1K-JPG.usdc"
+    },
+    {
+      "bytes": 1338497,
+      "kind": "publisher-source-artifact-not-needed-by-browser-runtime",
+      "path": "Wood099_1K-JPG.blend"
+    },
+    {
+      "bytes": 800,
+      "kind": "publisher-source-artifact-not-needed-by-browser-runtime",
+      "path": "Wood099_1K-JPG.tres"
+    }
+  ]
+}
