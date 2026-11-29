@@ -11,6 +11,27 @@ const ALLOWED_MODELS=Object.freeze([
 ]);
 const SHA256=/^[0-9a-f]{64}$/i;
 
+export function resolveAllowedModelPath(filePath,baseUrl){
+ if(typeof filePath!=='string'||filePath.length>256||
+    !/^assets\/external\/imported\/grab3d\/[a-z0-9]+(?:-[a-z0-9]+)*\.glb$/i.test(filePath))
+  throw new Error('external model path is outside the fixed local GLB allowlist');
+ const base=new URL(baseUrl),url=new URL(filePath,base);
+ const prefix=new URL('assets/external/imported/grab3d/',base).pathname;
+ if(url.origin!==base.origin||!url.pathname.startsWith(prefix)||url.search||url.hash)
+  throw new Error('external model path escapes the local import directory');
+ return url;
+}
+function resolveManifestPath(filePath,baseUrl){
+ if(typeof filePath!=='string'||filePath.length>256||
+    filePath!=='assets/external/imported/manifest.json')
+  throw new Error('external model manifest path is not the fixed local manifest');
+ const base=new URL(baseUrl),url=new URL(filePath,base);
+ const prefix=new URL('assets/external/imported/',base).pathname;
+ if(url.origin!==base.origin||!url.pathname.startsWith(prefix)||url.search||url.hash)
+  throw new Error('external model manifest must remain inside the local import directory');
+ return url;
+}
+
 function disposeImported(imported){
  if(!imported)return;
  for(const group of imported.animationGroups||[])try{group.dispose();}catch{}
@@ -77,8 +98,7 @@ export function mountExternalTownAssets(scene,{
  const ready=(async()=>{
   try{
    const base=new URL(baseUrl);
-   const manifestUrl=new URL(manifestPath,base);
-   if(manifestUrl.origin!==base.origin)throw new Error('third-party manifest must be served from the game origin');
+   const manifestUrl=resolveManifestPath(manifestPath,base.href);
    const manifest=await readManifest(manifestUrl.href,fetchImpl,signal);
    const transport=createAssetTransport({origin:base.origin,fetchImpl,maxBytes:12*1024*1024});
    const usedIds=new Set((excludeObjectIds||[]).map(String)),loaded=[],errors=[];
@@ -87,8 +107,7 @@ export function mountExternalTownAssets(scene,{
     const asset=manifest.models.find(item=>item.slug===slug);
     if(!asset)continue;
     const file=asset.files?.model;
-    if(!file||typeof file.path!=='string'||!file.path.startsWith('assets/external/imported/grab3d/')||
-       file.path.includes('..')||!SHA256.test(file.sha256||'')||!Number.isSafeInteger(file.bytes)||
+    if(!file||!SHA256.test(file.sha256||'')||!Number.isSafeInteger(file.bytes)||
        file.bytes<1||file.bytes>8*1024*1024||!Array.isArray(asset.dimensionsMeters)||
        asset.dimensionsMeters.length!==3||!asset.dimensionsMeters.every(value=>Number.isFinite(value)&&value>0)){
      errors.push({slug,error:'manifest model record failed local integrity/shape checks'});continue;
@@ -96,8 +115,7 @@ export function mountExternalTownAssets(scene,{
     const placement=chooseFootprint(features,origin,asset.dimensionsMeters,usedIds);
     if(!placement){errors.push({slug,error:'no matching local building footprint for this asset size'});continue;}
     try{
-     const url=new URL(file.path,base);
-     if(url.origin!==base.origin)throw new Error('external model must be same-origin');
+     const url=resolveAllowedModelPath(file.path,base.href);
      const verified=await transport.fetchVerified(url.href,{sha256:file.sha256,expectedBytes:file.bytes,kind:'glb',signal});
      if(disposed||signal?.aborted)throw new Error('external town-art load cancelled');
      const blobUrl=URL.createObjectURL(new Blob([verified.bytes],{type:'model/gltf-binary'}));
