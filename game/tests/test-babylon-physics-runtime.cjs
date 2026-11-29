@@ -52,6 +52,7 @@ test('Havok creates real static and dynamic bodies and reports bounded world col
   for(let i=0;i<30;i++)scene.render();
   const state=runtime.getBodyState('test-dynamic-ball');
   assert.ok(Number.isFinite(state.position.y)&&Number.isFinite(state.velocity.y),state);
+  assert.ok(runtime.addStaticBox('test-step-obstacle',{x:2,y:.25,z:0,width:.5,height:.5,depth:2}));
   const character=runtime.createCharacterController({x:0,y:1.7,z:0},{capsuleHeight:3,capsuleRadius:.8});
   assert.ok(character,'Babylon Physics V2 creates a capsule character controller');
   const initial=character.getPosition();
@@ -89,6 +90,8 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
  assert.ok(source.includes('moveWithCollisions'));
  assert.ok(source.includes('moveBy'));
  assert.ok(source.includes('setPosition(vector(target))'));
+ assert.ok(source.includes('stepHeight = 0.32'));
+ assert.ok(source.includes('maxSlopeCosine = Math.cos(38 * Math.PI / 180)'));
  assert.ok(!source.includes('cdn.babylonjs.com')&&!source.includes('https://'));
  assert.ok(vite.includes('assetsInclude'));
  assert.ok(main.includes('let sharedActivities=null,playerPhysicsAttached=false,adventure=null;'));
