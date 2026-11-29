@@ -1,9 +1,9 @@
 import HavokPhysics from '@babylonjs/havok';
-import {Vector3} from '@babylonjs/core/Maths/math.vector';
-import {MeshBuilder} from '@babylonjs/core/Meshes/meshBuilder';
-import {HavokPlugin} from '@babylonjs/core/Physics/v2/Plugins/havokPlugin';
-import {PhysicsAggregate} from '@babylonjs/core/Physics/v2/physicsAggregate';
-import {PhysicsShapeType} from '@babylonjs/core/Physics/v2/IPhysicsEnginePlugin';
+import {Vector3} from '@babylonjs/core/Maths/math.vector.js';
+import {MeshBuilder} from '@babylonjs/core/Meshes/meshBuilder.js';
+import {HavokPlugin} from '@babylonjs/core/Physics/v2/Plugins/havokPlugin.js';
+import {PhysicsAggregate} from '@babylonjs/core/Physics/v2/physicsAggregate.js';
+import {PhysicsShapeType} from '@babylonjs/core/Physics/v2/IPhysicsEnginePlugin.js';
 
 const SIMD_PROBE = new Uint8Array([
   0x00,0x61,0x73,0x6d,0x01,0x00,0x00,0x00,0x01,0x05,0x01,0x60,0x00,0x01,0x7b,
