@@ -120,7 +120,14 @@ export function createAdventure({storage=null,slot=0}={}){
  function setTime(t){if(!finite(t)||t<0||t>=24)return false;hour=t;save();return true;}
  function setWorldObstacles(records){worldObstacles=normalizeWorldObstacles(records);return worldObstacles.length;}
  function setPosition(nx,nz,persist=true){if(!validPosition(nx,nz,worldObstacles))return false;x=nx;z=nz;if(persist)save();return true;}
+ // Entering a detached interior intentionally crosses its exterior building footprint.
+ // It still respects the playable bounds and all authored interior wall colliders.
+ function setInteriorPosition(nx,nz,persist=true){
+  if(!finite(nx)||!finite(nz)||Math.abs(nx)>PLAYABLE_WORLD_BOUNDS||
+     Math.abs(nz)>PLAYABLE_WORLD_BOUNDS||staticCollision(nx,nz))return false;
+  x=nx;z=nz;if(persist)save();return true;
+ }
  function snapshot(){return {position:{x,z},hour,discovered:[...discovered],total:STOPS.length,
   nearby:nearby()?.id||null,saveSlot:activeSlot,worldObstacleCount:worldObstacles.length};}
- return Object.freeze({move,nearby,discover,setTime,setPosition,setSaveSlot,setWorldObstacles,snapshot});
+ return Object.freeze({move,nearby,discover,setTime,setPosition,setInteriorPosition,setSaveSlot,setWorldObstacles,snapshot});
 }
