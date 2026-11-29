@@ -1,0 +1,83 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {pathToFileURL}=require('node:url');
+const path=require('node:path');
+
+const moduleUrl=pathToFileURL(path.resolve(__dirname,'../babylon-preview/engine-bootstrap.mjs')).href;
+
+test('production engine selects WebGPU before WebGL2 and returns before scene construction',async()=>{
+ const {createProductionEngine}=await import(moduleUrl);
+ const events=[];
+ class WebGPU {
+  static IsSupportedAsync=Promise.resolve(true);
+  constructor(canvas,options){events.push(['webgpu-create',canvas,options]);}
+  async initAsync(){events.push(['webgpu-init']);}
+  dispose(){events.push(['webgpu-dispose']);}
+ }
+ class WebGL {
+  constructor(){events.push(['webgl-create']);this.webGLVersion=2;}
+  dispose(){events.push(['webgl-dispose']);}
+ }
+ const canvas={};
+ const result=await createProductionEngine(canvas,{WebGPUEngineClass:WebGPU,EngineClass:WebGL});
+ assert.equal(result.backend,'webgpu');
+ assert.ok(result.engine instanceof WebGPU);
+ assert.deepEqual(events.map(e=>e[0]),['webgpu-create','webgpu-init']);
+});
+
+test('unsupported WebGPU falls back to a WebGL2 engine with WebGL1 disabled',async()=>{
+ const {createProductionEngine}=await import(moduleUrl);
+ let options;
+ class WebGPU {static IsSupportedAsync=Promise.resolve(false);}
+ class WebGL {
+  constructor(canvas,antialias,engineOptions){options={canvas,antialias,engineOptions};this.webGLVersion=2;}
+  dispose(){}
+ }
+ const canvas={};
+ const result=await createProductionEngine(canvas,{WebGPUEngineClass:WebGPU,EngineClass:WebGL});
+ assert.equal(result.backend,'webgl2');
+ assert.equal(options.canvas,canvas);
+ assert.equal(options.antialias,true);
+ assert.equal(options.engineOptions.disableWebGL1Support,true);
+ assert.equal(options.engineOptions.preserveDrawingBuffer,false);
+});
+
+test('failed WebGPU initialization disposes the partial engine before WebGL2 fallback',async()=>{
+ const {createProductionEngine}=await import(moduleUrl);
+ const events=[];
+ class WebGPU {
+  static IsSupportedAsync=Promise.resolve(true);
+  constructor(){events.push('webgpu-create');}
+  async initAsync(){events.push('webgpu-init');throw new Error('adapter lost');}
+  dispose(){events.push('webgpu-dispose');}
+ }
+ class WebGL {constructor(){events.push('webgl-create');this.webGLVersion=2;}dispose(){}}
+ const result=await createProductionEngine({}, {WebGPUEngineClass:WebGPU,EngineClass:WebGL});
+ assert.equal(result.backend,'webgl2');
+ assert.deepEqual(events,['webgpu-create','webgpu-init','webgpu-dispose','webgl-create']);
+});
+
+test('WebGL1-only fallback is disposed and rejected instead of silently degrading',async()=>{
+ const {createProductionEngine}=await import(moduleUrl);
+ let disposed=false;
+ class WebGPU {static IsSupportedAsync=Promise.resolve(false);}
+ class WebGL {constructor(){this.webGLVersion=1;}dispose(){disposed=true;}}
+ await assert.rejects(()=>createProductionEngine({}, {WebGPUEngineClass:WebGPU,EngineClass:WebGL}),/WebGL2 is required/);
+ assert.equal(disposed,true);
+});
+
+
+test('production entrypoint awaits backend selection before constructing a Scene',()=>{
+ const fs=require('node:fs');
+ const root=path.resolve(__dirname,'..');
+ const app=fs.readFileSync(path.join(root,'babylon-preview/main.js'),'utf8');
+ const bootstrap=fs.readFileSync(path.join(root,'babylon-preview/engine-bootstrap.mjs'),'utf8');
+ assert.ok(app.indexOf('await createProductionEngine(canvas')>=0);
+ assert.ok(app.indexOf('await createProductionEngine(canvas')<app.indexOf('new Scene(engine)'));
+ assert.match(bootstrap,/WebGPUEngineClass\.IsSupportedAsync/);
+ assert.match(bootstrap,/candidate\.initAsync\(\)/);
+ assert.match(bootstrap,/candidate\?\.dispose\(\)/);
+ assert.match(bootstrap,/disableWebGL1Support:true/);
+ assert.doesNotMatch(app,/getContext\('webgl2'/);
+});
