@@ -61,7 +61,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
    if(transition.position&&!game.setPosition(transition.position.x,transition.position.z)){
     qa.interiorError='courthouse portal destination was blocked by the game collision map';
    }else{
-    physicsCharacterController?.moveTo({x:transition.position.x,y:groundAt(transition.position.x,transition.position.z)+1.5,z:transition.position.z});
+    physicsCharacterController?.teleportTo({x:transition.position.x,y:groundAt(transition.position.x,transition.position.z)+1.5,z:transition.position.z});
     qa.interiorState=transition.action;
     qa.interiorId=transition.interiorId||'posey-county-courthouse-lobby';
     qa.interiorTitle=transition.title||'Posey County Courthouse';
@@ -173,12 +173,12 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
  });
  function attachPhysicsController(controller){
   if(!controller||typeof controller.moveTo!=='function'||
-     typeof controller.getPosition!=='function'||typeof controller.dispose!=='function')
+     typeof controller.getPosition!=='function'||typeof controller.teleportTo!=='function'||typeof controller.dispose!=='function')
    throw Error('a disposable Havok capsule controller is required');
   if(physicsCharacterController)physicsCharacterController.dispose();
   physicsCharacterController=controller;
   const position=game.snapshot().position;
-  const moved=physicsCharacterController.moveTo({x:position.x,y:groundAt(position.x,position.z)+1.5,z:position.z});
+  const moved=physicsCharacterController.getPosition();
   if(!moved){physicsCharacterController.dispose();physicsCharacterController=null;return false;}
   qa.characterController={state:'enabled',backend:'Babylon Physics V2 / Havok',
    movement:'swept-capsule',capsuleHeight:3,capsuleRadius:.8};
