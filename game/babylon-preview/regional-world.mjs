@@ -173,10 +173,26 @@ export function mountRegionalWorld(scene,{origin,signal,nearRadiusMeters=520}={}
  const roofMaterial=new PBRMaterial('regional-building-proxy-roof',scene);
  roofMaterial.albedoColor=Color3.White();roofMaterial.roughness=.82;roofMaterial.metallic=.035;
  const waterMaterial=new PBRMaterial('posey-county-river-water',scene);
- waterMaterial.albedoColor=new Color3(.11,.30,.35);waterMaterial.emissiveColor=new Color3(.008,.022,.026);
+ const waterSeasonPalette=Object.freeze({
+  spring:new Color3(.12,.34,.38),summer:new Color3(.11,.30,.35),
+  autumn:new Color3(.17,.31,.34),winter:new Color3(.25,.39,.47)
+ });
+ let activeSeason='summer',activeWeather='clear';
+ waterMaterial.albedoColor=waterSeasonPalette.summer;waterMaterial.emissiveColor=new Color3(.008,.022,.026);
  waterMaterial.roughness=.2;waterMaterial.metallic=.07;waterMaterial.alpha=.9;
  waterMaterial.transparencyMode=PBRMaterial.PBRMATERIAL_ALPHABLEND;
  waterMaterial.backFaceCulling=false;waterMaterial.twoSidedLighting=true;waterMaterial.disableDepthWrite=true;
+ function setEnvironment({season=activeSeason,weather=activeWeather}={}){
+  if(!Object.hasOwn(waterSeasonPalette,season)||!['clear','rain','mist'].includes(weather))return false;
+  activeSeason=season;activeWeather=weather;
+  waterMaterial.albedoColor.copyFrom(waterSeasonPalette[season]);
+  waterMaterial.roughness=weather==='rain'?.14:weather==='mist'?.58:season==='winter'?.38:.2;
+  waterMaterial.alpha=weather==='mist'?.78:.9;
+  waterMaterial.emissiveColor.copyFrom(weather==='mist'?new Color3(.012,.02,.025):
+   weather==='rain'?new Color3(.004,.014,.02):new Color3(.008,.022,.026));
+  metadata=Object.freeze({...metadata,season:activeSeason,weather:activeWeather});
+  return true;
+ }
  const waterNormal=createWaterNormalTexture(scene);waterMaterial.bumpTexture=waterNormal;
  const proxyInfo=collectBuildingProxies(origin,nearRadiusMeters);
  const facadeProxy=createProxyMesh(scene,'Posey-regional-building-proxy-facades',proxyInfo.proxies,FACADE_PALETTE,facadeMaterial,false);
@@ -253,6 +269,7 @@ export function mountRegionalWorld(scene,{origin,signal,nearRadiusMeters=520}={}
     {provider:'Indiana GIO 2025',role:'building footprint-derived regional proxies'}
    ],
    geometryPolicy:'approximate game art; estimated building heights and water surfaces',
+   season:activeSeason,weather:activeWeather,
    verticalDatumVerified:false,surveyAuthority:false,
    errors:Object.freeze({...errors})
   });
@@ -279,7 +296,7 @@ export function mountRegionalWorld(scene,{origin,signal,nearRadiusMeters=520}={}
   waterMaterial.dispose(false,false);waterNormal.dispose();
   facadeMaterial.dispose(false,false);roofMaterial.dispose(false,false);
  }
- return Object.freeze({ready,setLod,dispose,get metadata(){return metadata;},
+ return Object.freeze({ready,setLod,setEnvironment,dispose,get metadata(){return metadata;},
   get riverMeshes(){return riverMeshes.length;},get riverMeshList(){return riverMeshes.slice();},
   get tileMeshes(){return [...countyMeshes,...downtownHighMeshes,...downtownLowMeshes];},
   get buildingProxyMeshes(){return proxyMeshes.slice();},
