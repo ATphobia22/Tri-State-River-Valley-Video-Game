@@ -2,9 +2,15 @@
  * Geometry, dimensions and placement are fictional game art; no survey authority is implied.
  */
 import {
- MeshBuilder,TransformNode,PBRMaterial,Color3,Vector3,Matrix,Quaternion,PointLight
+ MeshBuilder,TransformNode,PBRMaterial,Texture,Color3,Vector3,Matrix,Quaternion,PointLight
 } from '@babylonjs/core';
 import {COURTHOUSE_INTERIOR,courthouseInteriorPrompt,interactWithCourthouseInterior} from './interior-contract.mjs';
+import concreteColorUrl from '../assets/external/imported/ambientcg/Concrete049/Concrete049_1K-JPG_Color.jpg?url';
+import concreteNormalUrl from '../assets/external/imported/ambientcg/Concrete049/Concrete049_1K-JPG_NormalGL.jpg?url';
+import concreteRoughnessUrl from '../assets/external/imported/ambientcg/Concrete049/Concrete049_1K-JPG_Roughness.jpg?url';
+import woodColorUrl from '../assets/external/imported/ambientcg/Wood099/Wood099_1K-JPG_Color.jpg?url';
+import woodNormalUrl from '../assets/external/imported/ambientcg/Wood099/Wood099_1K-JPG_NormalGL.jpg?url';
+import woodRoughnessUrl from '../assets/external/imported/ambientcg/Wood099/Wood099_1K-JPG_Roughness.jpg?url';
 
 export function mountCourthouseInterior(scene,{heightAtLocal=()=>0}={}){
  if(!scene)throw new TypeError('Babylon scene is required');
@@ -15,7 +21,7 @@ export function mountCourthouseInterior(scene,{heightAtLocal=()=>0}={}){
  root.metadata={kind:'enterable-game-interior',id:spec.id,gameArt:true,
   provenance:'project-original-procedural-interior',surveyAuthority:false};
  root.setEnabled(false);
- const meshes=[],materials=[],lights=[];
+ const meshes=[],materials=[],textures=[],lights=[];
  const makeMaterial=(name,color,{roughness=.82,metallic=0,emissive=null}={})=>{
   const material=new PBRMaterial(name,scene);
   material.albedoColor=Color3.FromHexString(color);
@@ -35,6 +41,29 @@ export function mountCourthouseInterior(scene,{heightAtLocal=()=>0}={}){
  const plaster=makeMaterial('courthouse-interior-plaster','#e1d8c8');
  const dark=makeMaterial('courthouse-interior-dark-metal','#292d2e',{roughness:.36,metallic:.55});
  const emit=makeMaterial('courthouse-interior-lamp-glow','#f4d99b',{roughness:.2,emissive:'#f4bf66'});
+ const loadTexture=(url,name,tiling=1)=>{
+  const texture=new Texture(url,scene,false,false,Texture.TRILINEAR_SAMPLINGMODE);
+  texture.name=name;texture.uScale=tiling;texture.vScale=tiling;
+  textures.push(texture);return texture;
+ };
+ const concreteColor=loadTexture(concreteColorUrl,'ambientCG-Concrete049-color',2.2);
+ const concreteNormal=loadTexture(concreteNormalUrl,'ambientCG-Concrete049-normalGL',2.2);
+ const concreteRoughness=loadTexture(concreteRoughnessUrl,'ambientCG-Concrete049-roughness',2.2);
+ const woodColor=loadTexture(woodColorUrl,'ambientCG-Wood099-color',1.6);
+ const woodNormal=loadTexture(woodNormalUrl,'ambientCG-Wood099-normalGL',1.6);
+ const woodRoughness=loadTexture(woodRoughnessUrl,'ambientCG-Wood099-roughness',1.6);
+ for(const material of [stone,marble,marbleAlt]){
+  material.albedoTexture=concreteColor;material.bumpTexture=concreteNormal;
+  material.metallicTexture=concreteRoughness;
+  material.useRoughnessFromMetallicTextureGreen=true;
+  material.useMetallnessFromMetallicTextureBlue=false;material.metallic=0;
+ }
+ for(const material of [walnut,walnutLight]){
+  material.albedoTexture=woodColor;material.bumpTexture=woodNormal;
+  material.metallicTexture=woodRoughness;
+  material.useRoughnessFromMetallicTextureGreen=true;
+  material.useMetallnessFromMetallicTextureBlue=false;material.metallic=0;
+ }
  const attach=(mesh,material,position,rotationY=0)=>{
   mesh.parent=root;mesh.position.set(position[0],position[1],position[2]);
   mesh.rotation.y=rotationY;mesh.material=material;mesh.isPickable=false;
@@ -191,7 +220,7 @@ export function mountCourthouseInterior(scene,{heightAtLocal=()=>0}={}){
   architecturalFeatures:['marble tile floor','classical columns','courtroom bench','public gallery benches',
    'clerk counter','stair landing','history panels','brass chandelier','double entry doors'],
   portal:{outside:spec.outside,inside:spec.inside,exit:spec.exit},
-  provenance:'project-original procedural interior game art',surveyAuthority:false
+  provenance:'project-original procedural interior game art',materialSources:['ambientCG Concrete049 CC0-1.0','ambientCG Wood099 CC0-1.0'],surveyAuthority:false
  });
  let disposed=false;
  function dispose(){
@@ -200,6 +229,7 @@ export function mountCourthouseInterior(scene,{heightAtLocal=()=>0}={}){
   for(const mesh of meshes)try{mesh.dispose(false,false);}catch{}
   root.dispose(false,false);
   for(const material of materials)material.dispose(false,false);
+  for(const texture of textures)texture.dispose();
  }
  function prompt(position){
   const inside=!!position&&Number.isFinite(position.x)&&Number.isFinite(position.z)&&
