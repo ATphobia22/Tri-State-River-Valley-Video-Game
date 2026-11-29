@@ -130,6 +130,7 @@ test('Babylon character, Scout and waypoint rings follow sampled terrain elevati
  const main=fs.readFileSync(path.join(root,'main.js'),'utf8');
  assert.match(playable,/getTerrainHeight/);
  assert.match(playable,/qa\.playerGroundY=groundY/);
+ assert.match(playable,/qa\.terrainGroundSampled=sampled/);
  assert.match(playable,/player\.position\.set\(snapshot\.position\.x,groundY\+1\.5/);
  assert.match(hero,/root\.position\.set\(position\.x,groundY-groundOffset/);
  assert.match(scout,/root\.position\.y\+=/);
