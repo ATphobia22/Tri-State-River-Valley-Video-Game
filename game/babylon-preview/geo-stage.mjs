@@ -289,7 +289,7 @@ function mountSurfaceBatches(prefix,batch,assignedMaterial,detailTier){
   const roadLines=geographicLines(roads,origin,{radiusMeters:500,maxLines:250,maxVertices:9500});
   const buildingLines=geographicLines(buildings,origin,{radiusMeters:500,maxLines:500,maxVertices:14000});
   const roadSurfaces=buildRoadSurfaceGeometry(roads,origin,terrain?.heightAtLocal??(()=>0),{
-   radiusMeters:500,maxFeatures:180,maxCenterlineVertices:4200,maxGeneratedVertices:90000
+   radiusMeters:500,maxFeatures:180,maxCenterlineVertices:4200,maxGeneratedVertices:90000,terrainDraped:Boolean(terrain)
   });
   const roadSurfaceMetadata=Object.freeze({
    ...roadSurfaces.metadata,roadMaterial:'ambientCG Asphalt033',roadLicense:'CC0-1.0',
