@@ -17,6 +17,15 @@ function assets(){
  ];
 }
 
+function remoteAssets(){
+ return [
+  {slug:'bookstore',centerX:-83.47969194667724,centerZ:-61.0427632049483,width:7.878125891154056,depth:16.948910105733297,yaw:1.3023732062556108,sourceFootprintId:759631,sourcePage:'https://grab3d.com/models/buildings/bookstore/',license:'CC0-1.0'},
+  {slug:'cafe',centerX:261.6364847589418,centerZ:-210.2178018335288,width:11.088015339727008,depth:10.580879052379487,yaw:-0.39979704281455253,sourceFootprintId:759111,sourcePage:'https://grab3d.com/models/buildings/cafe/',license:'CC0-1.0'},
+  {slug:'pizzeria',centerX:378.76070149389363,centerZ:-112.39431918946354,width:11.287893426488779,depth:11.058461912907504,yaw:2.7418033906529318,sourceFootprintId:759456,sourcePage:'https://grab3d.com/models/buildings/pizzeria/',license:'CC0-1.0'},
+  {slug:'market-hall',centerX:-264.3080101628875,centerZ:-368.95567296542004,width:24.318909690905144,depth:15.189470339541401,yaw:2.846381330144147,sourceFootprintId:758613,sourcePage:'https://grab3d.com/models/buildings/market-hall/',license:'CC0-1.0'}
+ ];
+}
+
 test('four licensed exterior assets produce deterministic, collision-free enterable interior plans',async()=>{
  const {buildTownInteriorPlans,TOWN_INTERIOR_SPECS}=await contract;
  const {isGamePositionWalkable}=await gameplay;
@@ -104,4 +113,36 @@ test('Babylon town interiors use local CC0 PBR maps, distinct room dressing and 
  assert.match(geo,/townInteriors\?\.dispose/);
  assert.match(main,/getInteriorManager:\(\)=>geography\?\.interiorManager/);
  assert.match(playable,/qa\.interiorId=transition\.interiorId/);
+});
+
+test('regional downtown interiors receive reachable portals beside the imported CC0 buildings',async()=>{
+ const {buildTownInteriorPlans}=await contract;
+ const {createAdventure,isGamePositionWalkable,PLAYABLE_WORLD_BOUNDS}=await gameplay;
+ const source=remoteAssets();
+ const plans=buildTownInteriorPlans(source,{canStandAt:isGamePositionWalkable});
+ assert.equal(PLAYABLE_WORLD_BOUNDS,560);
+ assert.equal(plans.length,4,plans);
+ const game=createAdventure();
+ assert.equal(game.setWorldObstacles(source),4);
+ for(const plan of plans){
+  const asset=source.find(item=>item.slug===plan.slug);
+  assert.ok(Math.abs(plan.outside.x)<=PLAYABLE_WORLD_BOUNDS&&Math.abs(plan.outside.z)<=PLAYABLE_WORLD_BOUNDS,plan);
+  assert.equal(isGamePositionWalkable(plan.outside.x,plan.outside.z,source),true,plan);
+  assert.equal(game.setPosition(plan.outside.x,plan.outside.z),true,plan);
+  assert.equal(game.setPosition(asset.centerX,asset.centerZ),false,'imported exterior footprint blocks player entry: '+plan.slug);
+  const moved=game.move(asset.centerX-plan.outside.x,asset.centerZ-plan.outside.z,1,true).position;
+  assert.equal(isGamePositionWalkable(moved.x,moved.z,source),true,'movement cannot enter imported GLB: '+plan.slug);
+  assert.equal(game.setPosition(plan.inside.x,plan.inside.z),true,plan);
+  assert.equal(game.setPosition(plan.exit.x,plan.exit.z),true,plan);
+ }
+});
+
+test('older saved positions inside newly registered exterior assets can move outward',async()=>{
+ const {createAdventure,isGamePositionWalkable}=await gameplay;
+ const asset=remoteAssets()[0],game=createAdventure();
+ assert.equal(game.setPosition(asset.centerX,asset.centerZ),true);
+ game.setWorldObstacles([asset]);
+ const escaped=game.move(1,0,1,true).position;
+ assert.equal(isGamePositionWalkable(escaped.x,escaped.z,[asset]),true,escaped);
+ assert.ok(escaped.x>asset.centerX+asset.width/2);
 });
