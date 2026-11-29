@@ -6,7 +6,7 @@ const path=require('node:path');
 
 const moduleUrl=pathToFileURL(path.resolve(__dirname,'../babylon-preview/engine-bootstrap.mjs')).href;
 
-test('production engine selects WebGPU before WebGL2 and returns before scene construction',async()=>{
+test('explicit WebGPU opt-in selects WebGPU before WebGL2 and returns before scene construction',async()=>{
  const {createProductionEngine}=await import(moduleUrl);
  const events=[];
  class WebGPU {
@@ -20,10 +20,22 @@ test('production engine selects WebGPU before WebGL2 and returns before scene co
   dispose(){events.push(['webgl-dispose']);}
  }
  const canvas={};
- const result=await createProductionEngine(canvas,{WebGPUEngineClass:WebGPU,EngineClass:WebGL});
+ const result=await createProductionEngine(canvas,{preferWebGPU:true,WebGPUEngineClass:WebGPU,EngineClass:WebGL});
  assert.equal(result.backend,'webgpu');
  assert.ok(result.engine instanceof WebGPU);
  assert.deepEqual(events.map(e=>e[0]),['webgpu-create','webgpu-init']);
+});
+
+test('production defaults to WebGL2 even when WebGPU is supported',async()=>{
+ const {createProductionEngine,PRODUCTION_RENDERER_POLICY}=await import(moduleUrl);
+ const events=[];
+ class WebGPU {static IsSupportedAsync=Promise.resolve(true);constructor(){events.push('webgpu-create');}}
+ class WebGL {constructor(){events.push('webgl2-create');this.webGLVersion=2;}dispose(){}}
+ const result=await createProductionEngine({}, {preferWebGPU:true,WebGPUEngineClass:WebGPU,EngineClass:WebGL});
+ assert.equal(result.backend,'webgl2');
+ assert.deepEqual(events,['webgl2-create']);
+ assert.equal(PRODUCTION_RENDERER_POLICY.preferredBackend,'webgl2');
+ assert.equal(PRODUCTION_RENDERER_POLICY.optionalWebGPU,true);
 });
 
 test('unsupported WebGPU falls back to a WebGL2 engine with WebGL1 disabled',async()=>{
@@ -35,7 +47,7 @@ test('unsupported WebGPU falls back to a WebGL2 engine with WebGL1 disabled',asy
   dispose(){}
  }
  const canvas={};
- const result=await createProductionEngine(canvas,{WebGPUEngineClass:WebGPU,EngineClass:WebGL});
+ const result=await createProductionEngine(canvas,{preferWebGPU:true,WebGPUEngineClass:WebGPU,EngineClass:WebGL});
  assert.equal(result.backend,'webgl2');
  assert.equal(options.canvas,canvas);
  assert.equal(options.antialias,true);
@@ -53,7 +65,7 @@ test('failed WebGPU initialization disposes the partial engine before WebGL2 fal
   dispose(){events.push('webgpu-dispose');}
  }
  class WebGL {constructor(){events.push('webgl-create');this.webGLVersion=2;}dispose(){}}
- const result=await createProductionEngine({}, {WebGPUEngineClass:WebGPU,EngineClass:WebGL});
+ const result=await createProductionEngine({}, {preferWebGPU:true,WebGPUEngineClass:WebGPU,EngineClass:WebGL});
  assert.equal(result.backend,'webgl2');
  assert.deepEqual(events,['webgpu-create','webgpu-init','webgpu-dispose','webgl-create']);
 });
