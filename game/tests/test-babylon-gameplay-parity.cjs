@@ -99,3 +99,14 @@ test('Babylon playable map exposes six canonical landmark quests with walkable g
  assert.equal(adventure.snapshot().discovered.length,6);
  assert.equal(adventure.snapshot().total,6);
 });
+
+test('Babylon UI wires save-slot, season, weather, regional travel and homestead controls',()=>{
+ const html=fs.readFileSync(path.resolve(__dirname,'../babylon-preview.html'),'utf8');
+ const ui=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/activities-ui.mjs'),'utf8');
+ for(const id of ['save-slot','world-season','world-weather','world-time','county-region',
+  'region-travel','homestead-build','pet-toggle'])assert.match(html,new RegExp('id="'+id+'"'));
+ for(const api of ['setEnvironment','visitRegion','buildHomestead','setPet','setTime'])
+  assert.match(ui,new RegExp('session\\.'+api));
+ assert.match(ui,/saveSlot:activeSlot/);
+ assert.match(ui,/river-valley-environment-change/);
+});
