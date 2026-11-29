@@ -1,4 +1,5 @@
 /** Deterministic playable Babylon game state. All geometry here is illustrative, not surveyed. */
+import {TOWN_INTERIOR_WALL_COLLIDERS} from './town-interior-contract.mjs';
 const KEY='river-babylon-webgl2-adventure-v1';
 const BOUNDS=57,SPEED=9,MAX_FRAME_DELTA_SECONDS=.15;
 // Static collision shell for the separate courthouse interior instance at (0,-40).
@@ -7,7 +8,8 @@ export const INTERIOR_WALL_COLLIDERS=Object.freeze([
  Object.freeze({id:'courthouse-west-wall',x:-6.1,z:-40,width:.5,depth:16,padding:.65}),
  Object.freeze({id:'courthouse-east-wall',x:6.1,z:-40,width:.5,depth:16,padding:.65}),
  Object.freeze({id:'courthouse-north-wall',x:0,z:-48,width:12,depth:.5,padding:.65}),
- Object.freeze({id:'courthouse-south-wall',x:0,z:-32,width:12,depth:.5,padding:.65})
+ Object.freeze({id:'courthouse-south-wall',x:0,z:-32,width:12,depth:.5,padding:.65}),
+ ...TOWN_INTERIOR_WALL_COLLIDERS
 ]);
 /** Convert renderer milliseconds to bounded simulation seconds.
  * Larger stalls still advance gameplay, while movement subdivides distance for collision safety.
@@ -29,6 +31,7 @@ const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const collision=(x,z)=>BUILDINGS.some(b=>Math.abs(x-b.x)<b.width/2+2.5&&Math.abs(z-b.z)<b.depth/2+2.5)||
  INTERIOR_WALL_COLLIDERS.some(w=>Math.abs(x-w.x)<w.width/2+w.padding&&Math.abs(z-w.z)<w.depth/2+w.padding);
 const validPosition=(x,z)=>finite(x)&&finite(z)&&Math.abs(x)<=BOUNDS&&Math.abs(z)<=BOUNDS&&!collision(x,z);
+export function isGamePositionWalkable(x,z){return validPosition(x,z);}
 export function getBrowserStorage(host){try{return host?.localStorage??null;}catch{return null;}}
 export function createAdventure({storage=null}={}){
  let persisted={};
