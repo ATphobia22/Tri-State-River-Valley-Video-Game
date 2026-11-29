@@ -167,17 +167,18 @@ export async function createPhysicsRuntime(scene, {
   }
 
   function addStaticBox(id, {
-    x = 0, y = 0, z = 0, width = 1, height = 1, depth = 1, yaw = 0,
-    friction = 0.82, restitution = 0.02
+    x = 0, y = 0, z = 0, width = 1, height = 1, depth = 1,
+    yaw = 0, pitch = 0, roll = 0, friction = 0.82, restitution = 0.02
   } = {}) {
-    if (![x,y,z,width,height,depth,yaw].every(finite) ||
+    if (![x,y,z,width,height,depth,yaw,pitch,roll].every(finite) ||
         width < 0.1 || height < 0.1 || depth < 0.1 ||
-        width > 250 || height > 100 || depth > 250) return null;
+        width > 250 || height > 100 || depth > 250 ||
+        Math.abs(pitch)>Math.PI/2 || Math.abs(roll)>Math.PI/2) return null;
     const mesh = MeshBuilder.CreateBox('physics-collider-' + id, {
       width, height, depth
     }, scene);
     mesh.position.set(x,y,z);
-    mesh.rotation.y = yaw;
+    mesh.rotation.set(pitch,yaw,roll);
     mesh.isVisible = false;
     mesh.isPickable = false;
     mesh.metadata = {physicsCollider:true,gameArt:true,surveyAuthority:false};
@@ -185,6 +186,8 @@ export async function createPhysicsRuntime(scene, {
       mass: 0, friction, restitution, ownedMesh: true
     });
   }
+
+  function removeBody(id) { return !disposed && remove(id); }
 
   function addDynamicSphere(id, mesh, {
     mass = 0.18, friction = 0.22, restitution = 0.08,
@@ -360,6 +363,7 @@ export async function createPhysicsRuntime(scene, {
     replaceTerrain,
     registerWorld,
     addStaticBox,
+    removeBody,
     addDynamicSphere,
     setLinearVelocity,
     applyImpulse,
