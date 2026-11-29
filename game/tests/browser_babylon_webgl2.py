@@ -220,6 +220,12 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 }""", timeout=30000, polling=100)
                 physics = page.evaluate("window.__RIVER_BABYLON_QA__.physics")
                 assert physics["characterControllerCount"] == 1, physics
+                capsule = physics.get("characterCapsule") or {}
+                assert capsule.get("height") == 3 and capsule.get("radius") == 0.8, capsule
+                assert capsule.get("maxSlopeDegrees") == 38 and capsule.get("stepHeightMeters") == 0.32, capsule
+                character = page.evaluate("window.__RIVER_BABYLON_QA__.characterController")
+                assert character.get("state") == "enabled" and character.get("movement") == "swept-capsule", character
+                assert character.get("stepHeightMeters") == 0.32 and character.get("maxSlopeDegrees") == 38, character
                 assert physics["backend"] == "Havok Physics V2" and physics["version"] == "1.3.14", physics
                 assert physics["license"] == "MIT" and physics["simdSupported"] is True, physics
                 assert physics["staticColliderCount"] >= 1 and physics["buildingColliderCount"] > 0, physics
