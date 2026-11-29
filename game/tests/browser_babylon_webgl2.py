@@ -85,6 +85,14 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 external = geo.get("externalTownAssets") or {}
                 assert external.get("state") == "loaded" and external.get("count", 0) > 0, external
                 assert external.get("materialsAvailable") == 4, external
+                town_interiors = geo.get("townInteriors") or {}
+                assert town_interiors.get("state") == "loaded", town_interiors
+                assert town_interiors.get("roomCount", 0) >= 3, town_interiors
+                assert town_interiors.get("enterableCount") == town_interiors.get("roomCount"), town_interiors
+                assert len(town_interiors.get("rooms", [])) == town_interiors.get("roomCount"), town_interiors
+                assert all(room.get("license") == "CC0-1.0" and room.get("surveyAuthority") is False
+                           and room.get("sourcePage") and room.get("outside") and room.get("inside")
+                           for room in town_interiors.get("rooms", [])), town_interiors
                 assert all(asset.get("meshCount", 0) > 0 and len(asset.get("sha256", "")) == 64
                            for asset in external.get("assets", [])), external
                 roof_styles = geo.get("roofStyles") or {}
