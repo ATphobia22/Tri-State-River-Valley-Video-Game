@@ -24,7 +24,7 @@ const makeInside=spec=>Object.freeze({x:spec.center.x,z:spec.center.z-3.4});
 const makeExit=spec=>Object.freeze({x:spec.center.x,z:spec.center.z+5.05});
 
 /** Find a nearby, collision-free exterior interaction point around the imported GLB. */
-export function findTownInteriorPortal(asset,{canStandAt=()=>true,used=[]}={}){
+export function findTownInteriorPortal(asset,{canStandAt=()=>true,used=[],blockedAreas=[]}={}){
  if(!asset||!finite(asset.centerX)||!finite(asset.centerZ)||
     !finite(asset.width)||!finite(asset.depth)||asset.width<4||asset.depth<4)return null;
  const preferred=finite(asset.yaw)?asset.yaw+Math.PI/2:0;
@@ -40,6 +40,7 @@ export function findTownInteriorPortal(asset,{canStandAt=()=>true,used=[]}={}){
     z:Number((asset.centerZ+Math.sin(angle)*radius).toFixed(3))
    });
    if(!canStandAt(point.x,point.z))continue;
+   if(blockedAreas.some(bounds=>point.x>=bounds.minX&&point.x<=bounds.maxX&&point.z>=bounds.minZ&&point.z<=bounds.maxZ))continue;
    if(occupied.some(other=>distance(point,other)<8))continue;
    candidates.push({point,score:ring*10+Math.abs(Math.atan2(Math.sin(angle-preferred),Math.cos(angle-preferred)))});
   }
@@ -52,11 +53,11 @@ export function findTownInteriorPortal(asset,{canStandAt=()=>true,used=[]}={}){
 /** Build only rooms whose corresponding local GLB was loaded and has a safe exterior portal. */
 export function buildTownInteriorPlans(assets,{canStandAt=()=>true}={}){
  const bySlug=new Map((assets||[]).filter(asset=>asset&&typeof asset.slug==='string').map(asset=>[asset.slug,asset]));
- const plans=[],used=[];
+ const plans=[],used=[],blockedAreas=TOWN_INTERIOR_SPECS.map(makeBounds);
  for(const spec of TOWN_INTERIOR_SPECS){
   const asset=bySlug.get(spec.slug);
   if(!asset)continue;
-  const outside=findTownInteriorPortal(asset,{canStandAt,used});
+  const outside=findTownInteriorPortal(asset,{canStandAt,used,blockedAreas});
   if(!outside)continue;
   used.push(outside);
   plans.push(Object.freeze({
