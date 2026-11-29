@@ -3,6 +3,7 @@ import functools
 import io
 import wave
 import http.server
+import asyncio
 import json
 import os
 from pathlib import Path
@@ -72,7 +73,15 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     print(json.dumps({"player_capsule_preflight_failure": name,
                         "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
                     raise
-                physics_acceptance = page.evaluate("window.__RIVER_BABYLON_QA__.runPhysicsAcceptance()")
+                try:
+                    physics_acceptance = await asyncio.wait_for(
+                        page.evaluate("window.__RIVER_BABYLON_QA__.runPhysicsAcceptance()"),
+                        timeout=45
+                    )
+                except asyncio.TimeoutError:
+                    print(json.dumps({"physics_acceptance_timeout": name,
+                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
+                    raise TimeoutError("Havok collision acceptance probe exceeded 45 seconds")
                 assert physics_acceptance.get("state") == "completed", physics_acceptance
                 assert physics_acceptance.get("backend") == "Havok Physics V2", physics_acceptance
                 assert physics_acceptance.get("slope", {}).get("passed") is True, physics_acceptance
