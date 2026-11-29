@@ -210,7 +210,7 @@ export function buildRoadSurfaceGeometry(collection,origin,heightAtLocal=()=>0,{
     pushCurb(batches.curb,path,half,profile.curb,heightAtLocal,budget);
     curbSegments+=2*Math.max(0,path.length-1);
    }
-   if(profile.markings&&path.length>2)pushLaneDashes(batches.markings,path,heightAtLocal,budget);
+   if(profile.markings&&path.length>=2)pushLaneDashes(batches.markings,path,heightAtLocal,budget);
    if(budget.exhausted)break;
   }
  }
