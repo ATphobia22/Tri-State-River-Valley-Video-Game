@@ -171,5 +171,5 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
   interactButton?.removeEventListener('click',handleInteraction);cycleButton?.removeEventListener('click',cycleTime);
  }
  window.addEventListener('pagehide',stop,{once:true});
- return Object.freeze({snapshot:game.snapshot,stop,attachHeroVisual,scout});
+ return Object.freeze({snapshot:game.snapshot,stop,attachHeroVisual,setWorldObstacles:game.setWorldObstacles,scout});
 }
