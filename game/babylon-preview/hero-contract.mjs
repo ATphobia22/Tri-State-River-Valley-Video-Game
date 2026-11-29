@@ -1,6 +1,10 @@
 /** Deterministic runtime admission for the repository's generated River Explorer GLB. */
 const HEX_SHA=/^[0-9a-f]{64}$/i;
 const ACTIONS=Object.freeze(['Idle','Walk','Run','Sprint','FishingCast','Cook','Track','Drive','Interact','Jump','Land','Farm','Wave']);
+// The authored source rig is approximately 17 game units tall; normalize it to the 3-unit player capsule.
+export const HERO_MODEL_HEIGHT_UNITS=17;
+export const HERO_TARGET_HEIGHT_UNITS=3;
+export const HERO_SCALE=HERO_TARGET_HEIGHT_UNITS/HERO_MODEL_HEIGHT_UNITS;
 export function chooseHeroAction(distance,dt,sprint=false){
  if(!Number.isFinite(distance)||distance<=0||!Number.isFinite(dt)||dt<=0)return 'Idle';
  const speed=distance/dt;

@@ -3,24 +3,39 @@ import {createAdventure,STOPS,getBrowserStorage,frameDeltaSeconds} from './gamep
 import {chooseHeroAction} from './hero-contract.mjs';
 import {createScoutCompanion} from './scout-companion.mjs';
 /** Illustrative world gameplay; never reports unsurveyed locations as authoritative geography. */
-export function installPlayable({scene,engine,camera,qa,onDiscover=null}){
+export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerrainHeight=()=>0}){
  const game=createAdventure({storage:getBrowserStorage(window)});
  const player=MeshBuilder.CreateCapsule('playable-explorer',{height:3,radius:.8},scene);
  let heroVisual=null,heading=0;
  const scout=createScoutCompanion(scene);
  const outfit=new PBRMaterial('explorer-cloth',scene);outfit.albedoColor=new Color3(.89,.65,.31);outfit.roughness=.92;player.material=outfit;
  const markers=new Map();
+ function groundSample(x,z){
+  try{
+   const height=getTerrainHeight(x,z),sampled=Number.isFinite(height);
+   return {height:sampled?height:0,sampled};
+  }catch{return {height:0,sampled:false};}
+ }
+ const groundAt=(x,z)=>groundSample(x,z).height;
  for(const stop of STOPS){
-  const marker=MeshBuilder.CreateCylinder('waypoint-'+stop.id,{height:5,diameter:1.7,tessellation:8},scene);
-  marker.position.set(stop.x,3,stop.z);
+  // Ground-level rings mark destinations without placing a tall opaque beacon over the player.
+  const marker=MeshBuilder.CreateTorus('waypoint-'+stop.id,{diameter:2.6,thickness:.11,tessellation:32},scene);
+  marker.position.set(stop.x,groundAt(stop.x,stop.z)+.09,stop.z);
+  marker.isPickable=false;
+  marker.metadata={kind:'gameplay-waypoint-ring',id:stop.id,occludesPlayer:false};
   const mat=new PBRMaterial('waypoint-color-'+stop.id,scene);
   mat.albedoColor=new Color3(.16,.72,.62);mat.emissiveColor=new Color3(.08,.2,.16);mat.roughness=.4;
   marker.material=mat;markers.set(stop.id,marker);
  }
+ qa.waypointMarkerType='ground-ring';
+ qa.waypointMarkerCount=markers.size;
+ qa.terrainGroundFollow=true;
  const lamp=new PointLight('explorer-lamp',new Vector3(0,4,0),scene);
  lamp.diffuse=new Color3(1,.76,.42);lamp.intensity=0;lamp.range=14;
  const stateNode=document.getElementById('adventure-status');
- const keys=new Set();
+ const keys=new Set(),keyboardKeys=new Set(),activePointers=new Map();
+ qa.activeMovementKeys=[];
+ const syncMovementKeys=()=>{qa.activeMovementKeys=[...keys];};
  const interactButton=document.getElementById('discover-waypoint');
  const cycleButton=document.getElementById('cycle-time');
  function updateHUD(){
@@ -36,22 +51,43 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null}){
   const tag=event.target?.tagName?.toLowerCase();if(tag==='select'||tag==='input')return;
   const key=event.key.toLowerCase();
   if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(key)){
-   keys.add(key);if(key.startsWith('arrow'))event.preventDefault();
+   keys.add(key);keyboardKeys.add(key);syncMovementKeys();
+   if(key.startsWith('arrow'))event.preventDefault();
   }
   if(key==='e'&&!event.repeat)interact();
   if(key==='t'&&!event.repeat)cycleTime();
  }
- const onKeyUp=event=>keys.delete(event.key.toLowerCase());
- const onBlur=()=>keys.clear();
+ const onKeyUp=event=>{
+  const key=event.key.toLowerCase();
+  keyboardKeys.delete(key);
+  if(![...activePointers.values()].includes(key))keys.delete(key);
+  syncMovementKeys();
+ };
+ const onBlur=()=>{keys.clear();keyboardKeys.clear();activePointers.clear();syncMovementKeys();};
  window.addEventListener('keydown',onKeyDown);window.addEventListener('keyup',onKeyUp);window.addEventListener('blur',onBlur);
  const pointerControls=[];
+ // Pointer capture is best-effort: release is also observed at window capture phase so
+ // a touch/mouse release outside the button cannot leave a movement key latched.
+ const releasePointer=event=>{
+  const name=activePointers.get(event.pointerId);
+  if(!name)return;
+  activePointers.delete(event.pointerId);
+  if(!keyboardKeys.has(name)&&![...activePointers.values()].includes(name))keys.delete(name);
+  syncMovementKeys();
+ };
  for(const node of document.querySelectorAll('[data-move]')){
   const name=node.dataset.move;
-  const down=event=>{node.setPointerCapture?.(event.pointerId);keys.add(name);event.preventDefault();};
-  const up=()=>keys.delete(name);
-  node.addEventListener('pointerdown',down);node.addEventListener('pointerup',up);node.addEventListener('pointercancel',up);
-  pointerControls.push([node,down,up]);
+  const down=event=>{
+   activePointers.set(event.pointerId,name);keys.add(name);syncMovementKeys();
+   try{node.setPointerCapture?.(event.pointerId);}catch{/* Window-level release remains active. */}
+   event.preventDefault();
+  };
+  const lost=event=>releasePointer(event);
+  node.addEventListener('pointerdown',down);node.addEventListener('lostpointercapture',lost);
+  pointerControls.push([node,down,lost]);
  }
+ window.addEventListener('pointerup',releasePointer,true);
+ window.addEventListener('pointercancel',releasePointer,true);
  interactButton?.addEventListener('click',interact);cycleButton?.addEventListener('click',cycleTime);
  updateHUD();
  let lastHUD=0;
@@ -66,27 +102,36 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null}){
   const snapshot=game.move(dx,dz,dt,sprint);
   const traveled=Math.hypot(snapshot.position.x-before.x,snapshot.position.z-before.z);
   if(traveled>0.0001)heading=Math.atan2(snapshot.position.x-before.x,snapshot.position.z-before.z);
+  const playerGround=groundSample(snapshot.position.x,snapshot.position.z);
+  const groundY=playerGround.height;
+  qa.playerGroundSampled=playerGround.sampled;
+  qa.terrainGroundSampled=playerGround.sampled;
+  const worldPosition={...snapshot.position,y:groundY};
+  for(const stop of STOPS){const marker=markers.get(stop.id);if(marker)marker.position.y=groundAt(stop.x,stop.z)+.09;}
   if(heroVisual){
-   try{heroVisual.setPose({position:snapshot.position,heading,action:chooseHeroAction(traveled,dt,sprint)});}
+   try{heroVisual.setPose({position:worldPosition,heading,action:chooseHeroAction(traveled,dt,sprint)});}
    catch(error){
     qa.heroState='fallback';qa.heroError=String(error?.message||error);
     try{heroVisual.dispose();}catch(disposeError){console.error('hero disposal failed',disposeError);}
     heroVisual=null;player.setEnabled(true);
    }
   }
-  player.position.set(snapshot.position.x,1.5,snapshot.position.z);
-  scout.update(dt,new Vector3(snapshot.position.x,0,snapshot.position.z),heading,{moving:traveled>.0001});
-  lamp.position.set(snapshot.position.x,4,snapshot.position.z);
+  player.position.set(snapshot.position.x,groundY+1.5,snapshot.position.z);
+  scout.update(dt,new Vector3(snapshot.position.x,groundY,snapshot.position.z),heading,{moving:traveled>.0001});
+  qa.scoutGroundY=scout.root.position.y;
+  lamp.position.set(snapshot.position.x,groundY+4,snapshot.position.z);
   lamp.intensity=snapshot.hour>=19?1.4:0;
-  camera.setTarget(new Vector3(snapshot.position.x,1.5,snapshot.position.z));
-  qa.playable=true;qa.playerPosition={...snapshot.position};qa.discoveredCount=snapshot.discovered.length;
+  camera.setTarget(new Vector3(snapshot.position.x,groundY+1.5,snapshot.position.z));
+  qa.playable=true;qa.playerPosition={...snapshot.position};qa.playerPosition3D={...worldPosition};qa.playerGroundY=groundY;
+  syncMovementKeys();qa.discoveredCount=snapshot.discovered.length;
   qa.nearby=snapshot.nearby;qa.hour=snapshot.hour;
   if(performance.now()-lastHUD>250){updateHUD();lastHUD=performance.now();}
  });
  function attachHeroVisual(controller){
   if(!controller||typeof controller.setPose!=='function'||typeof controller.dispose!=='function')
    throw Error('a disposable skinned hero controller is required');
-  controller.setPose({position:game.snapshot().position,heading,action:'Idle'});
+  const position=game.snapshot().position;
+  controller.setPose({position:{...position,y:groundAt(position.x,position.z)},heading,action:'Idle'});
   if(heroVisual)heroVisual.dispose();
   heroVisual=controller;
   player.setEnabled(false);
@@ -97,8 +142,9 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null}){
   if(heroVisual){heroVisual.dispose();heroVisual=null;}
   scene.onBeforeRenderObservable.remove(observer);
   window.removeEventListener('keydown',onKeyDown);window.removeEventListener('keyup',onKeyUp);window.removeEventListener('blur',onBlur);
-  for(const [node,down,up] of pointerControls){
-   node.removeEventListener('pointerdown',down);node.removeEventListener('pointerup',up);node.removeEventListener('pointercancel',up);
+  window.removeEventListener('pointerup',releasePointer,true);window.removeEventListener('pointercancel',releasePointer,true);
+  for(const [node,down,lost] of pointerControls){
+   node.removeEventListener('pointerdown',down);node.removeEventListener('lostpointercapture',lost);
   }
   interactButton?.removeEventListener('click',interact);cycleButton?.removeEventListener('click',cycleTime);
  }

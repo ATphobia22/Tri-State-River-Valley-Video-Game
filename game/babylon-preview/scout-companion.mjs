@@ -58,12 +58,15 @@ export function createScoutCompanion(scene,{followDistance=3.2,followSpeed=9}={}
  let phase=0,disposed=false;
  function update(dt,playerPosition,heading=0,{moving=false}={}){
   if(disposed)throw new Error('Scout companion is disposed');
-  if(!Number.isFinite(dt)||dt<0||!playerPosition||!Number.isFinite(playerPosition.x)||!Number.isFinite(playerPosition.z)||!Number.isFinite(heading))
+  if(!Number.isFinite(dt)||dt<0||!playerPosition||!Number.isFinite(playerPosition.x)||!Number.isFinite(playerPosition.z)||
+     (playerPosition.y!==undefined&&!Number.isFinite(playerPosition.y))||!Number.isFinite(heading))
    throw new TypeError('Finite companion update inputs required');
   const targetX=playerPosition.x-Math.sin(heading)*followDistance;
   const targetZ=playerPosition.z-Math.cos(heading)*followDistance;
+  const targetY=Number.isFinite(playerPosition.y)?playerPosition.y:0;
   const alpha=1-Math.exp(-followSpeed*Math.min(dt,.25));
   root.position.x+=(targetX-root.position.x)*alpha;
+  root.position.y+=(targetY-root.position.y)*alpha;
   root.position.z+=(targetZ-root.position.z)*alpha;
   root.rotation.y=heading;
   phase+=Math.min(dt,.1)*(moving?10:2.2);

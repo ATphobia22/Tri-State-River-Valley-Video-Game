@@ -90,55 +90,60 @@ async function fetchBytes(url,{maxBytes,expectedBytes,fetchImpl=globalThis.fetch
 }
 async function fetchJson(url,fetchImpl,source='grab3d'){
   const bytes=await fetchBytes(url,{maxBytes:2*1024*1024,fetchImpl,source});
-  return JSON.parse(bytes.toString('utf8'));
+  return {value:JSON.parse(bytes.toString('utf8')),bytes:bytes.length};
 }
 async function writeVerifiedFile(filePath,bytes){
   await mkdir(path.dirname(filePath),{recursive:true});
   await writeFile(filePath,bytes);
   return {bytes:bytes.length,sha256:sha256(bytes)};
 }
-async function ingestModel(slug,plan,fetchImpl){
+async function ingestModel(slug,plan,fetchImpl,{outputRoot=OUTPUT_ROOT}={}){
   validateModelSlug(slug,plan.models);
   const apiUrl='https://grab3d.com/api/v1/models/'+slug+'.json';
-  const metadata=await fetchJson(apiUrl,fetchImpl,'grab3d');
+  const metadataResponse=await fetchJson(apiUrl,fetchImpl,'grab3d');
+  const metadata=metadataResponse.value;
   if(metadata.slug!==slug||metadata.license!=='CC0-1.0')throw new Error('publisher identity/license mismatch for '+slug);
   if(!metadata.origin||typeof metadata.origin.method!=='string'||typeof metadata.origin.aiContent!=='boolean')
     throw new Error('publisher origin/provenance metadata missing for '+slug);
   const glb=metadata.files?.find(file=>file.format==='glb'&&file.variant==='full');
   if(!glb||!Number.isSafeInteger(glb.bytes)||glb.bytes<1||glb.bytes>plan.limits.modelBytesEach||!isTrustedUrl(glb.url,'grab3d'))
     throw new Error('publisher full-quality GLB file record is invalid for '+slug);
-  const [licenseBytes,sourceManifest,modelBytes]=await Promise.all([
+  const [licenseBytes,sourceManifestResponse,modelBytes]=await Promise.all([
     fetchBytes(metadata.origin.licenseUrl||('https://grab3d.com/dl/'+slug+'/LICENSE.txt'),{maxBytes:256*1024,fetchImpl,source:'grab3d'}),
     fetchJson(metadata.origin.manifestUrl||('https://grab3d.com/dl/'+slug+'/manifest.json'),fetchImpl,'grab3d'),
     fetchBytes(glb.url,{maxBytes:plan.limits.modelBytesEach,expectedBytes:glb.bytes,fetchImpl,source:'grab3d'})
   ]);
+  const sourceManifest=sourceManifestResponse.value;
   const licenseText=licenseBytes.toString('utf8');
   if(!/CC0\s*1\.0|CC0-1\.0|public domain/i.test(licenseText))throw new Error('downloaded publisher license document does not confirm CC0 for '+slug);
   const geometry=validateGlb(modelBytes);
-  const base=path.join(OUTPUT_ROOT,'grab3d');
+  const base=path.join(outputRoot,'grab3d');
   const modelPath=path.join(base,slug+'.glb');
   const licensePath=path.join(base,slug,'LICENSE.txt');
   const sourceManifestPath=path.join(base,slug,'source-manifest.json');
   const modelIdentity=await writeVerifiedFile(modelPath,modelBytes);
   await writeVerifiedFile(licensePath,licenseBytes);
-  await writeVerifiedFile(sourceManifestPath,Buffer.from(JSON.stringify(sourceManifest,null,2)+'\n'));
+  const sourceManifestBytes=Buffer.from(JSON.stringify(sourceManifest,null,2)+'\n');
+  await writeVerifiedFile(sourceManifestPath,sourceManifestBytes);
   return {
     slug,name:metadata.name?.en||slug,summary:metadata.summary||'',sourcePage:metadata.page,
     publisherApi:apiUrl,license:metadata.license,licenseEvidenceUrl:metadata.origin.licenseUrl,
     sourceManifestUrl:metadata.origin.manifestUrl,origin:metadata.origin,
     dimensionsMeters:metadata.specs?.dimensionsMeters,maps:metadata.specs?.maps||[],
     sourceTriangles:metadata.specs?.triangles??null,textureResolution:metadata.specs?.texturePx??null,
-    geometry,files:{model:{path:'assets/external/imported/grab3d/'+slug+'.glb',...modelIdentity},
+    geometry,downloadBytes:metadataResponse.bytes+licenseBytes.length+sourceManifestResponse.bytes+modelBytes.length,
+    files:{model:{path:'assets/external/imported/grab3d/'+slug+'.glb',...modelIdentity},
       license:{path:'assets/external/imported/grab3d/'+slug+'/LICENSE.txt',bytes:licenseBytes.length,sha256:sha256(licenseBytes)},
       sourceManifest:{path:'assets/external/imported/grab3d/'+slug+'/source-manifest.json',
         bytes:Buffer.byteLength(JSON.stringify(sourceManifest,null,2)+'\n'),
         sha256:sha256(Buffer.from(JSON.stringify(sourceManifest,null,2)+'\n'))}}
   };
 }
-async function ingestMaterial(id,plan,fetchImpl){
+async function ingestMaterial(id,plan,fetchImpl,{outputRoot=OUTPUT_ROOT,tempRoot=TEMP_ROOT}={}){
   if(!plan.materialIds.includes(id)||!/^[A-Za-z0-9]+$/.test(id))throw new Error('material id is not on the fixed ambientCG allowlist');
   const apiUrl='https://ambientcg.com/api/v3/assets?id='+encodeURIComponent(id)+'&type=material&include=title,downloads,maps';
-  const result=await fetchJson(apiUrl,fetchImpl,'ambientcg');
+  const apiResponse=await fetchJson(apiUrl,fetchImpl,'ambientcg');
+  const result=apiResponse.value;
   const metadata=result.assets?.find(asset=>asset.id.toLowerCase()===id.toLowerCase());
   if(!metadata)throw new Error('ambientCG did not return the requested material id: '+id);
   const download=metadata.downloads?.find(file=>file.attributes===plan.materialVariant&&file.extension==='zip');
@@ -147,9 +152,9 @@ async function ingestMaterial(id,plan,fetchImpl){
     throw new Error('ambientCG selected archive is missing, oversized or invalid for '+id);
   const archive=await fetchBytes(download.url,{maxBytes:plan.limits.materialArchiveBytesEach,
     expectedBytes:download.size,fetchImpl,source:'ambientcg'});
-  const tempDir=path.join(TEMP_ROOT,id);
+  const tempDir=path.join(tempRoot,id);
   const archivePath=path.join(tempDir,id+'_'+plan.materialVariant+'.zip');
-  const outputDir=path.join(OUTPUT_ROOT,'ambientcg',id);
+  const outputDir=path.join(outputRoot,'ambientcg',id);
   await mkdir(tempDir,{recursive:true});
   await writeFile(archivePath,archive);
   await mkdir(outputDir,{recursive:true});
@@ -159,7 +164,7 @@ async function ingestMaterial(id,plan,fetchImpl){
   return {
     id,title:metadata.title||id,publisher:'ambientCG',sourceApi:apiUrl,downloadUrl:download.url,
     variant:plan.materialVariant,license:'CC0-1.0',licenseEvidenceUrl:plan.materialLicenseUrl,
-    maps:metadata.maps||[],archive:{bytes:archive.length,sha256:sha256(archive)},
+    maps:metadata.maps||[],downloadBytes:apiResponse.bytes+archive.length,archive:{bytes:archive.length,sha256:sha256(archive)},
     extracted
   };
 }
@@ -170,23 +175,26 @@ export async function ingestAll({root=GAME_ROOT,fetchImpl=globalThis.fetch}={}){
   if(plan.models.length!==plan.limits.modelCount||plan.materialIds.length!==plan.limits.materialCount)
     throw new Error('ingestion plan exceeds its fixed allowlist cardinalities');
     const outputRoot=path.join(root,'assets','external','imported');
+  const tempRoot=path.join(root,'.external-asset-staging');
   await mkdir(outputRoot,{recursive:true});
   let totalBytes=0;
   const models=[];
   for(const slug of plan.models){
-    const model=await ingestModel(slug,plan,fetchImpl);
-    totalBytes+=model.files.model.bytes;
+    const model=await ingestModel(slug,plan,fetchImpl,{outputRoot});
+    totalBytes+=model.downloadBytes;
     if(totalBytes>plan.limits.totalDownloadBytes)throw new Error('total asset download budget exceeded');
     models.push(model);
   }
   const materialLicenseBytes=await fetchBytes(plan.materialLicenseUrl,{maxBytes:256*1024,fetchImpl,source:'ambientcg'});
+  totalBytes+=materialLicenseBytes.length;
+  if(totalBytes>plan.limits.totalDownloadBytes)throw new Error('total asset download budget exceeded');
   const materialLicenseIdentity=await writeVerifiedFile(
-    path.join(OUTPUT_ROOT,'ambientcg','SOURCE-LICENSE.html'),materialLicenseBytes
+    path.join(outputRoot,'ambientcg','SOURCE-LICENSE.html'),materialLicenseBytes
   );
   const materials=[];
   for(const id of plan.materialIds){
-    const material=await ingestMaterial(id,plan,fetchImpl);
-    totalBytes+=material.archive.bytes;
+    const material=await ingestMaterial(id,plan,fetchImpl,{outputRoot,tempRoot});
+    totalBytes+=material.downloadBytes;
     if(totalBytes>plan.limits.totalDownloadBytes)throw new Error('total asset download budget exceeded');
     materials.push(material);
   }

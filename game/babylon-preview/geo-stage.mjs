@@ -39,7 +39,10 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
  const material=new PBRMaterial('aerial-reference-material',scene);
  material.albedoTexture=aerialTexture;material.unlit=true;material.backFaceCulling=false;ground.material=material;
  ground.position.y=-40;
- const meshes=[ground];let terrain=null,terrainError=null;
+ const meshes=[ground],streetMeshes=[],buildingMeshes=[];
+ const layerNames=['terrain','buildings','river','vegetation','courthouse','street-context','tiles'];
+ const layerVisibility=new Map(layerNames.map(layer=>[layer,true]));
+ let terrain=null,terrainError=null;
  const facadePalette={
   'red-brick':new Color3(.43,.17,.13),
   'warm-brick':new Color3(.62,.32,.22),
@@ -80,16 +83,16 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
  const regional=mountRegionalWorld(scene,{origin,signal:controller.signal,nearRadiusMeters:520});
  let courthouse=null,courthouseError=null;
  const courthouseReady=loadVerifiedCourthouse({scene,signal:controller.signal})
-  .then(asset=>{courthouse=asset;return asset;})
+  .then(asset=>{courthouse=asset;applyLayerVisibility();return asset;})
   .catch(error=>{courthouseError=String(error?.message||error);return null;});
  const terrainReady=mountTerrainStage(scene,{origin,textureBounds:registration.bboxReturnedWGS84,aerialTexture,
   aerialOverlayUrl:leafon2025Url,aerialOverlayReceipt:leafon2025Receipt,
   signal:controller.signal,extentMeters:1600,resolution:getTerrainResolution()})
-  .then(stage=>{terrain=stage;return stage;}).catch(error=>{terrainError=String(error?.message||error);return null;});
+  .then(stage=>{terrain=stage;applyLayerVisibility();return stage;}).catch(error=>{terrainError=String(error?.message||error);return null;});
  function addLines(name,source,color,y){
   if(!source.length)return;
   const mesh=MeshBuilder.CreateLineSystem(name,{lines:source.map(points=>points.map(([x,_,z])=>new Vector3(x,(terrain?.heightAtLocal(x,z)??0)+y,z)))},scene);
-  mesh.color=Color3.FromHexString(color);meshes.push(mesh);
+  mesh.color=Color3.FromHexString(color);meshes.push(mesh);streetMeshes.push(mesh);applyLayerVisibility();
  }
  function drapePositions(source){
   const positions=Float32Array.from(source);
@@ -97,6 +100,35 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
   return positions;
  }
  function densityForResolution(resolution){return resolution<=65?.25:resolution<=129?.5:resolution<=193?.8:1;}
+ function collectLayerMeshes(layer){
+  const selected=new Set();
+  if(layer==='terrain'){
+   if(ground)selected.add(ground);
+   if(terrain?.mesh)selected.add(terrain.mesh);
+   if(terrain?.overlayMesh)selected.add(terrain.overlayMesh);
+  }
+  if(layer==='buildings'){
+   for(const mesh of buildingMeshes)selected.add(mesh);
+   for(const mesh of regional.buildingProxyMeshes||[])selected.add(mesh);
+   for(const mesh of externalStage?.meshes||[])selected.add(mesh);
+  }
+  if(layer==='river')for(const mesh of regional.riverMeshList||[])selected.add(mesh);
+  if(layer==='vegetation')for(const mesh of vegetation?.meshes||[])selected.add(mesh);
+  if(layer==='courthouse')for(const mesh of courthouse?.meshes||[])selected.add(mesh);
+  if(layer==='street-context')for(const mesh of streetMeshes)selected.add(mesh);
+  if(layer==='tiles')for(const mesh of regional.tileMeshes||[])selected.add(mesh);
+  return [...selected];
+ }
+ function setLayerVisible(layer,visible){
+  if(!layerVisibility.has(layer))return {reason:'unknown world layer',count:0};
+  const state=Boolean(visible);layerVisibility.set(layer,state);
+  const selected=collectLayerMeshes(layer);
+  for(const mesh of selected)mesh.setEnabled(state);
+  return {count:selected.length,visible:state};
+ }
+ function applyLayerVisibility(){
+  for(const [layer,visible] of layerVisibility)setLayerVisible(layer,visible);
+ }
 
 function mountChunks(prefix,chunks,assignedMaterial,detailTier){
   for(let i=0;i<chunks.length;i++){
@@ -105,7 +137,7 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier){
    VertexData.ComputeNormals(data.positions,data.indices,data.normals);data.applyToMesh(mesh);
    mesh.material=assignedMaterial;mesh.metadata={gameArt:true,detailTier,buildingCount:chunk.items,
     vertexCount:chunk.positions.length/3,provenance:'artistic-estimated-height-and-generated-LOD4-detail'};
-   meshes.push(mesh);
+   meshes.push(mesh);buildingMeshes.push(mesh);applyLayerVisibility();
   }
  }
  addLines('courthouse-source-footprint-art-overlay',
@@ -135,12 +167,14 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier){
     origin,roadLines,riverMeshes:regional.riverMeshList,buildingFeatures:buildings.features,
     heightAtLocal:terrain.heightAtLocal,density:densityForResolution(getTerrainResolution()),maxTrees:120
    });
+   applyLayerVisibility();
   }
   externalStage=mountExternalTownAssets(scene,{
    features:buildings.features,origin,terrainHeightAtLocal:terrain?.heightAtLocal??(()=>0),
    signal:controller.signal,excludeObjectIds:courthouse?[anchors.courthouse.footprintObjectID]:[]
   });
   const externalTownAssets=await externalStage.ready;
+  applyLayerVisibility();
   const masses=buildingMasses(buildings,origin,{
    excludeObjectIds:[...(courthouse?[anchors.courthouse.footprintObjectID]:[]),...(externalTownAssets.footprintObjectIds||[])]
   });
@@ -173,6 +207,7 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier){
   for(const [kind,chunks] of roofChunks)
    mountChunks('downtown-lod4-roof-'+kind,chunks,roofMaterials[kind]||roofMaterials['asphalt-shingle'],'LOD4-roof-'+kind);
   mountChunks('downtown-lod4-roof-equipment',roofDetailChunks,roofDetailMaterial,'LOD4-roof-equipment');
+  applyLayerVisibility();
   const landmarkState=courthouse?Object.freeze({
    state:'loaded',
    asset:'courthouse.glb',
@@ -201,6 +236,8 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier){
   get courthouse(){return courthouse;},get terrain(){return terrain;},
   setTerrainResolution(value){const result=terrain?.setResolution(value)??0;regional.setLod(value);vegetation?.setDensity(densityForResolution(value));return result;},
   get vegetation(){return vegetation;},
+  setLayerVisible,
+  get layerVisibility(){return Object.fromEntries(layerVisibility);},
   dispose(){
    controller.abort();
    externalStage?.dispose();

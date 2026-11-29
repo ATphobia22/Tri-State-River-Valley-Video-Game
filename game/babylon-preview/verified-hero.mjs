@@ -3,11 +3,12 @@ import {SceneLoader,TransformNode} from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import heroUrl from '../assets/models/river_explorer_rigged.glb?url';
 import manifest from '../assets/models/river_explorer_manifest.json';
-import {verifyHeroBytes,REQUIRED_HERO_ACTIONS,isSceneDisposed} from './hero-contract.mjs';
+import {verifyHeroBytes,REQUIRED_HERO_ACTIONS,isSceneDisposed,HERO_SCALE,HERO_TARGET_HEIGHT_UNITS} from './hero-contract.mjs';
 
 function cleanImport(imported){
  for(const group of imported?.animationGroups||[])group.dispose();
  for(const mesh of imported?.meshes||[])if(!mesh.isDisposed())mesh.dispose(false,true);
+ for(const node of imported?.transformNodes||[])if(!node.isDisposed())node.dispose(false,false);
  for(const skeleton of imported?.skeletons||[])skeleton.dispose();
 }
 export async function loadVerifiedHero({scene,qa,signal,fetchImpl=globalThis.fetch}={}){
@@ -34,15 +35,23 @@ export async function loadVerifiedHero({scene,qa,signal,fetchImpl=globalThis.fet
   throw Error('hero GPU rig/PBR/clip contract failed: '+missing.join(','));
  }
  const root=new TransformNode('RiverExplorerWorldRoot',scene);
- for(const mesh of imported.meshes)if(!mesh.parent)mesh.parent=root;
+ root.scaling.setAll(HERO_SCALE);
+ const importedNodes=new Set([...(imported.transformNodes||[]),...(imported.meshes||[])]);
+ const rootNodes=[...importedNodes].filter(node=>!node.parent);
+ for(const node of rootNodes)node.parent=root;
+ const groundOffset=Array.isArray(manifest.footGroundY)&&Number.isFinite(manifest.footGroundY[0])
+  ?manifest.footGroundY[0]*HERO_SCALE:0;
  for(const mesh of actualMeshes)mesh.isPickable=false;
  let active=null,disposed=false;
  function setPose({position,action='Idle',heading=0}={}){
   if(disposed)throw Error('hero is disposed');
   if(!position||!Number.isFinite(position.x)||!Number.isFinite(position.z)||!Number.isFinite(heading))
    throw Error('invalid hero pose');
-  root.position.set(position.x,0,position.z);
+  const groundY=Number.isFinite(position.y)?position.y:0;
+  root.position.set(position.x,groundY-groundOffset,position.z);
   root.rotation.y=heading;
+  qa.heroGroundY=groundY;
+  qa.heroWorldY=root.position.y;
   const next=clips.has(action)?action:'Idle';
   if(next!==active){
    if(active)clips.get(active)?.stop();
@@ -58,6 +67,10 @@ export async function loadVerifiedHero({scene,qa,signal,fetchImpl=globalThis.fet
   root.dispose();
  }
  qa.heroState='rigged';
+ qa.heroScale=HERO_SCALE;
+ qa.heroHeightUnits=HERO_TARGET_HEIGHT_UNITS;
+ qa.heroRootNodeCount=rootNodes.length;
+ qa.heroTransformNodeCount=(imported.transformNodes||[]).length;
  qa.heroBoneCount=skeleton.bones.length;
  qa.heroClipCount=clips.size;
  qa.heroPbrMaterials=pbrMaterials.size;
