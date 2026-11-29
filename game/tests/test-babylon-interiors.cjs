@@ -56,6 +56,9 @@ test('Babylon stage mounts and exposes the enterable courthouse as an independen
  const html=fs.readFileSync(path.join(root,'babylon-preview.html'),'utf8');
  const playable=fs.readFileSync(path.join(root,'babylon-preview','playable.mjs'),'utf8');
  assert.match(geo,/mountCourthouseInterior/);
+ assert.match(geo,/mountCourthouseGrounds/);
+ assert.match(geo,/courthouseGrounds\?\.meshes/);
+ assert.match(geo,/get courthouseGrounds\(\)/);
  assert.match(geo,/layerNames=.*interiors/);
  assert.match(geo,/layer==='interiors'/);
  assert.match(geo,/get interiors\(\)/);
@@ -72,6 +75,11 @@ test('courthouse interior includes authored LOD5 room details and no external mo
  assert.match(source,/courthouse-interior-judge-bench/);
  assert.match(source,/courthouse-interior-chandelier-light/);
  assert.match(source,/courthouse-interior-double-door-leaf/);
+ assert.match(source,/courthouse-interior-ceiling-plaster/);
+ assert.match(source,/courthouse-interior-ceiling-coffer-panel/);
+ assert.match(source,/courthouse-interior-stained-glass-window-panel/);
+ assert.match(source,/root\.position\.set\(spec\.room\.centerX,groundY-\.15/);
+ assert.match(source,/new Vector3\(tiles\[i\]\[0\],\.1775,tiles\[i\]\[1\]\)/);
  assert.match(source,/ambientCG-Concrete049-color/);
  assert.match(source,/ambientCG-Wood099-normalGL/);
  assert.match(source,/materialSources/);

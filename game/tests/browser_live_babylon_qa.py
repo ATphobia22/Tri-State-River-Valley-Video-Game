@@ -50,6 +50,12 @@ def verify(page, device, output):
     assert geo["entryDoors"] > 0 and 0 < geo["facadeDrawBatches"] <= 15, (device, geo)
     assert geo["horizontalCRS"] == "EPSG:4326", (device, geo)
     assert geo["roadSegments"] > 0 and geo["buildingOutlines"] > 0, (device, geo)
+    interiors = geo.get("interiors") or {}
+    assert interiors.get("state") == "loaded" and interiors.get("enterable") is True, (device, interiors)
+    assert interiors.get("stainedGlassWindowCount") == 6 and interiors.get("cofferedCeilingPanels") == 6, (device, interiors)
+    grounds = geo.get("courthouseGrounds") or {}
+    assert grounds.get("state") == "loaded" and grounds.get("paverCount") == 72, (device, grounds)
+    assert grounds.get("accessibleRampCount") == 1 and grounds.get("surveyAuthority") is False, (device, grounds)
     terrain = geo["terrain"]
     assert terrain["state"] == "loaded" and terrain["heightRangeMeters"] > 0, (device, terrain)
     assert terrain["imageryReady"] is True, (device, terrain)

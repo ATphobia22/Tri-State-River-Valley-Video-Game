@@ -17,7 +17,8 @@ export function mountCourthouseInterior(scene,{heightAtLocal=()=>0}={}){
  const spec=COURTHOUSE_INTERIOR,base=heightAtLocal(0,spec.room.centerZ);
  const groundY=Number.isFinite(base)?base:0;
  const root=new TransformNode('Posey-County-Courthouse-Interior',scene);
- root.position.set(spec.room.centerX,groundY,spec.room.centerZ);
+ // The foundation top is the walking surface; align it to the sampled terrain height.
+ root.position.set(spec.room.centerX,groundY-.15,spec.room.centerZ);
  root.metadata={kind:'enterable-game-interior',id:spec.id,gameArt:true,
   provenance:'project-original-procedural-interior',surveyAuthority:false};
  root.setEnabled(false);
@@ -85,7 +86,7 @@ export function mountCourthouseInterior(scene,{heightAtLocal=()=>0}={}){
   const matrices=new Float32Array(tiles.length*16);
   for(let i=0;i<tiles.length;i++){
    Matrix.Compose(Vector3.One(),Quaternion.Identity(),
-    new Vector3(tiles[i][0],.235,tiles[i][1])).copyToArray(matrices,i*16);
+    new Vector3(tiles[i][0],.1775,tiles[i][1])).copyToArray(matrices,i*16);
   }
   mesh.thinInstanceSetBuffer('matrix',matrices,16,true);
   mesh.thinInstanceCount=tiles.length;
@@ -103,7 +104,7 @@ export function mountCourthouseInterior(scene,{heightAtLocal=()=>0}={}){
  }
  tileBatch('courthouse-interior-marble-tile-batch',marble,lightTiles);
  tileBatch('courthouse-interior-marble-alt-tile-batch',marbleAlt,darkTiles);
- box('courthouse-interior-center-runner',3.2,.035,12,[0,.275,.1],carpet);
+ box('courthouse-interior-center-runner',3.2,.035,12,[0,.2225,.1],carpet);
 
  // Perimeter walls include a framed, double-door opening on the south elevation.
  box('courthouse-interior-north-wall',12,8,.5,[0,4,-7.75],stone);
@@ -138,6 +139,32 @@ export function mountCourthouseInterior(scene,{heightAtLocal=()=>0}={}){
  }
  box('courthouse-interior-architrave-north',10.6,.42,.42,[0,7.15,-5.8],plaster);
  box('courthouse-interior-architrave-south',10.6,.42,.42,[0,7.15,5.8],plaster);
+
+ // Close the room with a coffered plaster ceiling so the chandelier and sconces read as an interior.
+ box('courthouse-interior-ceiling-plaster',12,.28,16,[0,7.96,0],plaster);
+ for(const x of [-4,0,4])
+  box('courthouse-interior-ceiling-longitudinal-beam',.24,.22,16,[x,7.68,0],stone);
+ for(const z of [-6,-2,2,6])
+  box('courthouse-interior-ceiling-cross-beam',12,.22,.24,[0,7.68,z],stone);
+ for(const x of [-2,2])for(const z of [-4,0,4])
+  box('courthouse-interior-ceiling-coffer-panel',3.55,.06,3.55,[x,7.79,z],marbleAlt);
+ cylinder('courthouse-interior-ceiling-brass-medallion',.08,2.45,[0,7.72,0],brass,
+  {top:2.45,bottom:2.45,tessellation:48});
+
+ // Six inset stained-glass window bays and brass mullions add side-wall daylight detail.
+ for(const side of [-1,1])for(const z of [-4.2,0,4.2]){
+  box('courthouse-interior-stained-glass-window-frame',.2,2.35,1.58,[side*5.45,4.75,z],walnut);
+  box('courthouse-interior-stained-glass-window-panel',.08,2.08,1.28,[side*5.34,4.75,z],glass);
+  for(const offset of [-.4,.4])
+   box('courthouse-interior-stained-glass-window-mullion',.055,2.02,.06,
+    [side*5.28,4.75,z+offset],brass);
+  box('courthouse-interior-stained-glass-window-crossbar',.055,.07,1.26,
+   [side*5.28,4.75,z],brass);
+ }
+ for(const side of [-1,1])for(const z of [-3,3]){
+  box('courthouse-interior-wall-sconce-plate',.12,.52,.4,[side*5.34,6.35,z],brass);
+  sphere('courthouse-interior-wall-sconce-globe',.26,[side*5.22,6.35,z],emit);
+ }
 
  // North-end judge's bench, counsel desks, gallery rail and public benches.
  box('courthouse-interior-judge-bench-base',6.6,1.15,1.25,[0,.9,-6.15],walnut);
@@ -216,9 +243,9 @@ export function mountCourthouseInterior(scene,{heightAtLocal=()=>0}={}){
  insideRing.metadata={kind:'interior-portal',action:'exit',interiorId:spec.id,gameArt:true,surveyAuthority:false};
  const metadata=Object.freeze({
   state:'loaded',id:spec.id,title:spec.title,enterable:true,roomCount:1,
-  meshCount:meshes.length,interiorTileInstances:lightTiles.length+darkTiles.length,
+  meshCount:meshes.length,interiorTileInstances:lightTiles.length+darkTiles.length,stainedGlassWindowCount:6,cofferedCeilingPanels:6,
   architecturalFeatures:['marble tile floor','classical columns','courtroom bench','public gallery benches',
-   'clerk counter','stair landing','history panels','brass chandelier','double entry doors'],
+   'clerk counter','stair landing','history panels','brass chandelier','coffered plaster ceiling','six stained-glass window bays','double entry doors'],
   portal:{outside:spec.outside,inside:spec.inside,exit:spec.exit},
   provenance:'project-original procedural interior game art',materialSources:['ambientCG Concrete049 CC0-1.0','ambientCG Wood099 CC0-1.0'],surveyAuthority:false
  });
