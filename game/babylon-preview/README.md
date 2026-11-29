@@ -1,6 +1,6 @@
-# Babylon.js WebGPU-first / WebGL2 game runtime
+# Babylon.js WebGL2 production runtime with optional WebGPU
 
-This directory contains the Babylon.js 9.37.2 WebGPU-first runtime with WebGL2 fallback and migration surface for the fictional River Valley family adventure. It is game software, not a survey-certified digital twin.
+This directory contains the Babylon.js 9.37.2 WebGL2 production runtime, with an explicit opt-in WebGPU experiment and a migration surface for the fictional River Valley family adventure. It is game software, not a survey-certified digital twin.
 
 
 ## Rendering backend selection
