@@ -5,6 +5,7 @@ import '../src/open-world.js';
 import {MeshBuilder,PBRMaterial,Color3} from '@babylonjs/core';
 import {ACTIVITY_SITES,createActivitySession} from './shared-activities.mjs';
 import {mountWildlifeStage} from './wildlife-stage.mjs';
+import {mountRiverFishStage} from './river-fish-stage.mjs';
 import {getBrowserStorage} from './gameplay.mjs';
 
 const PALETTE=Object.freeze({
@@ -16,6 +17,7 @@ export function installSharedActivities({scene,adventure,qa}){
  const find=id=>document.getElementById(id);
  const nodes=[],materials=[],listeners=[],plots=[];
  const wildlife=mountWildlifeStage(scene,{baseX:ACTIVITY_SITES.hunt.x,baseZ:ACTIVITY_SITES.hunt.z});
+ const fishLife=mountRiverFishStage(scene,{site:ACTIVITY_SITES.fish,waterY:-1.45,swimRadius:5.5});
  function material(name,hex){
   const mat=new PBRMaterial(name,scene);
   mat.albedoColor=Color3.FromHexString(hex);mat.metallic=0;mat.roughness=.9;
@@ -106,7 +108,9 @@ export function installSharedActivities({scene,adventure,qa}){
     ?'Tracking '+s.hunting.kind+' · aim '+Math.round(s.hunting.target*100)+'% · '+Math.max(0,Math.ceil((s.hunting.expiresAt-now)/1000))+' seconds'
     :'Use the aim slider for the original bite/reel and moving wildlife challenges.';
   const bobberState=bobberAggregate?physicsRuntime.getBodyState('fishing-bobber'):null;
-  qa.activities={rules:'canonical-ValleyCore',wildlifeSpecies:3,recipes:Object.keys(session.recipes()).length,
+  const fishArt=fishLife.update(now,s.fishing,pos);
+  qa.activities={rules:'canonical-ValleyCore',wildlifeSpecies:3,fishSpecies:fishLife.metadata.species.length,
+   fishArt:{...fishLife.metadata,...fishArt},recipes:Object.keys(session.recipes()).length,
    wildlifeArt:wildlife.metadata,quests:s.save.completed.length,inventory:{...inventory},saveSlot:0,
    physics:{state:bobberAggregate?'havok':'kinematic-fallback',engine:bobberAggregate?'Havok Physics V2':'deterministic fallback',
     bobberDynamic:Boolean(bobberAggregate),bobber:bobberState}};
@@ -136,7 +140,7 @@ export function installSharedActivities({scene,adventure,qa}){
   onDiscover,session,setPhysicsRuntime,
   dispose(){
    scene.onBeforeRenderObservable.remove(observer);
-   wildlife.dispose();
+   wildlife.dispose();fishLife.dispose();
    for(const [node,listener] of listeners)node.removeEventListener('click',listener);
    for(const node of nodes)node.dispose();
    for(const mat of materials)mat.dispose();
