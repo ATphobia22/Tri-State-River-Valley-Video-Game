@@ -29,8 +29,9 @@ export function mountStreetSignText(scene,placements,heightAtLocal=()=>0,{maxSig
   material.metallic=0;material.roughness=.62;material.backFaceCulling=false;
   const plane=MeshBuilder.CreatePlane('Mount-Vernon-readable-street-sign-'+index,{width:1.03,height:.21},scene);
   const ground=Number(heightAtLocal(item.x,item.z));
-  plane.position.set(item.x,(Number.isFinite(ground)?ground:0)+2.35,item.z+.052);
-  plane.rotation.y=Number.isFinite(item.yaw)?item.yaw:0;
+  const yaw=Number.isFinite(item.yaw)?item.yaw:0;
+  plane.position.set(item.x+Math.sin(yaw)*.052,(Number.isFinite(ground)?ground:0)+2.35,item.z+Math.cos(yaw)*.052);
+  plane.rotation.y=yaw;
   plane.material=material;plane.isPickable=false;
   plane.metadata=Object.freeze({gameArt:true,streetName:label,readableText:true,
    source:STREET_SIGN_TEXT_POLICY.source,surveyAuthority:false});
