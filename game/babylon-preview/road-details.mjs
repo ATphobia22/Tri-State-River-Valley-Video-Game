@@ -81,16 +81,22 @@ function collectSegments(collection,origin,radius,maxFeatures,maxSegments){
  }
  return {segments,featureCount,centerlineSegments};
 }
-function addToGrid(grid,segmentIndex,segment,cellSize){
+function addToGrid(grid,segmentIndex,segment,cellSize,budget){
  const minX=Math.floor(Math.min(segment.a[0],segment.b[0])/cellSize);
  const maxX=Math.floor(Math.max(segment.a[0],segment.b[0])/cellSize);
  const minZ=Math.floor(Math.min(segment.a[1],segment.b[1])/cellSize);
  const maxZ=Math.floor(Math.max(segment.a[1],segment.b[1])/cellSize);
+ const entries=(maxX-minX+1)*(maxZ-minZ+1);
+ // Bound the spatial-hash allocation itself, not only the later pair comparisons.
+ if(!Number.isSafeInteger(entries)||budget.entries+entries>budget.maxEntries){
+  budget.exhausted=true;return false;
+ }
  for(let x=minX;x<=maxX;x++)for(let z=minZ;z<=maxZ;z++){
   const key=x+','+z;let bucket=grid.get(key);
   if(!bucket){bucket=[];grid.set(key,bucket);}
   bucket.push(segmentIndex);
  }
+ budget.entries+=entries;return true;
 }
 function axisDirection(segment){
  let dx=(segment.b[0]-segment.a[0])/segment.length;
@@ -105,9 +111,11 @@ function addAxis(cluster,segment){
  if(existing){existing.width=Math.max(existing.width,axis.width);existing.curb=Math.max(existing.curb,axis.curb);existing.sidewalk=Math.max(existing.sidewalk,axis.sidewalk);}
  else if(cluster.axes.length<4)cluster.axes.push(axis);
 }
-function findIntersections(segments,{cellSize,maxCandidatePairs,maxIntersections,radius}){
- const grid=new Map();
- segments.forEach((segment,index)=>addToGrid(grid,index,segment,cellSize));
+function findIntersections(segments,{cellSize,maxCandidatePairs,maxIntersections,maxGridCellEntries,radius}){
+ const grid=new Map(),gridBudget={entries:0,maxEntries:maxGridCellEntries,exhausted:false};
+ for(let index=0;index<segments.length;index++){
+  if(!addToGrid(grid,index,segments[index],cellSize,gridBudget))break;
+ }
  const pairs=new Set(),clusters=[];let candidatePairs=0,intersectionTests=0,exhausted=false;
  for(const bucket of grid.values()){
   for(let i=0;i<bucket.length&&!exhausted;i++)for(let j=i+1;j<bucket.length;j++){
@@ -132,7 +140,7 @@ function findIntersections(segments,{cellSize,maxCandidatePairs,maxIntersections
  }
  clusters.sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z));
  const selected=clusters.slice(0,maxIntersections).filter(item=>item.axes.length>=2);
- return {clusters:selected,candidatePairs,intersectionTests,exhausted};
+ return {clusters:selected,candidatePairs,intersectionTests,exhausted,gridCellEntries:gridBudget.entries,gridBudgetExhausted:gridBudget.exhausted};
 }
 function makeBatch(){return {positions:[],indices:[],items:0};}
 function appendQuad(batch,corners,budget){
@@ -255,7 +263,7 @@ function buildParking(batch,segments,heightAtLocal,budget,{maxParkingStalls,stal
 
 /** Generate bounded crosswalks, curb cuts, tactile warning pads and parallel-parking markings. */
 export function buildRoadDetailsGeometry(collection,origin,heightAtLocal=()=>0,{
- radiusMeters=500,maxFeatures=180,maxSegments=1800,cellSize=36,maxCandidatePairs=120000,
+ radiusMeters=500,maxFeatures=180,maxSegments=1800,cellSize=36,maxCandidatePairs=120000,maxGridCellEntries=250000,
  maxIntersections=18,maxCrosswalkSets=64,maxParkingStalls=36,maxGeneratedVertices=32000,
  crosswalkOffset=6.5,parkingStallLength=6.2
 }={}){
@@ -265,6 +273,7 @@ export function buildRoadDetailsGeometry(collection,origin,heightAtLocal=()=>0,{
   !Number.isSafeInteger(maxSegments)||maxSegments<1||maxSegments>12000||
   !Number.isFinite(cellSize)||cellSize<8||cellSize>200||
   !Number.isSafeInteger(maxCandidatePairs)||maxCandidatePairs<1||maxCandidatePairs>500000||
+  !Number.isSafeInteger(maxGridCellEntries)||maxGridCellEntries<1||maxGridCellEntries>1000000||
   !Number.isSafeInteger(maxIntersections)||maxIntersections<1||maxIntersections>100||
   !Number.isSafeInteger(maxCrosswalkSets)||maxCrosswalkSets<1||maxCrosswalkSets>400||
   !Number.isSafeInteger(maxParkingStalls)||maxParkingStalls<0||maxParkingStalls>200||
@@ -274,7 +283,7 @@ export function buildRoadDetailsGeometry(collection,origin,heightAtLocal=()=>0,{
   throw Error('invalid road-detail geometry budget');
  const collected=collectSegments(collection,origin,radiusMeters,maxFeatures,maxSegments);
  const intersections=findIntersections(collected.segments,{
-  cellSize,maxCandidatePairs,maxIntersections:Math.min(maxIntersections,100),radius:radiusMeters
+  cellSize,maxCandidatePairs,maxIntersections:Math.min(maxIntersections,100),maxGridCellEntries,radius:radiusMeters
  });
  const batches={crosswalks:makeBatch(),parking:makeBatch(),curbRamps:makeBatch(),tactile:makeBatch()};
  const budget={vertices:0,maxVertices:maxGeneratedVertices,exhausted:false};
@@ -310,6 +319,7 @@ export function buildRoadDetailsGeometry(collection,origin,heightAtLocal=()=>0,{
  const metadata=Object.freeze({
   state:'generated',featureCount:collected.featureCount,centerlineSegments:collected.centerlineSegments,
   candidatePairs:intersections.candidatePairs,intersectionTests:intersections.intersectionTests,
+  gridCellEntries:intersections.gridCellEntries,maxGridCellEntries,gridBudgetExhausted:intersections.gridBudgetExhausted,
   intersectionCount:intersections.clusters.length,intersectionBudgetExhausted:intersections.exhausted,
   crosswalkCount,stripeCount,curbRampCount,tactilePadCount,tactileDotCount,
   parkingStallCount:parking.stallCount,parkingSegmentCount:parking.segmentCount,
