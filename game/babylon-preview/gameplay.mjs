@@ -108,5 +108,5 @@ export function createAdventure({storage=null}={}){
  }
  function snapshot(){return {position:{x,z},hour,discovered:[...discovered],total:STOPS.length,nearby:nearby()?.id||null,
   worldObstacleCount:worldObstacles.length};}
- return Object.freeze({move,nearby,discover,setTime,setPosition,setWorldObstacles,snapshot});
+ return Object.freeze({move,nearby,discover,setTime,setPosition,setInteriorPosition,setWorldObstacles,snapshot});
 }
