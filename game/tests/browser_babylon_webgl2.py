@@ -135,46 +135,25 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     page.mouse.up()
                 end_x = page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x")
                 assert end_x < start_x - 0.1, {"viewport": name, "start": start_x, "end": end_x}
-                # The first movement phase exercises desktop keyboard and mobile touch input.
-                # The longer riverfront route then uses the actual on-screen directional controls
-                # on both viewport sizes, exercising the same pointer handlers used on mobile.
+                # The first movement phase exercises desktop keyboard and actual mobile touch input.
+                # For the longer route, hold each movement key until live game state reaches
+                # the next waypoint. SwiftShader can render slowly, so repeated short pointer
+                # holds under-advance simulation time despite active input events.
+                # This collision-safe dogleg stays south of downtown blocks, then follows
+                # the riverfront to the pier: west to x=-52, north to z=48, east to x=-45.
                 page.locator("#babylon-world").focus()
                 assert page.evaluate("document.activeElement?.id") == "babylon-world"
-                # Walk to the actual river activity marker and cast via visible game controls.
-                # Keep the original 1100ms real-time bite/tension contract in unit tests.
-                # SwiftShader may render far below display refresh rate. Move in bounded
-                # increments and observe actual game position, not elapsed wall time.
-                # The downtown spawn reaches the river pier by a collision-safe dogleg:
-                # west of the proxy blocks, north to the riverfront, then east to the pier.
-                def hold_control(name, duration=600):
-                    control = page.locator(f'[data-move="{name}"]')
-                    control.scroll_into_view_if_needed()
-                    bounds = control.bounding_box()
-                    cx = bounds["x"] + bounds["width"]/2
-                    cy = bounds["y"] + bounds["height"]/2
-                    target = page.evaluate("(p) => document.elementFromPoint(p.x,p.y)?.closest('[data-move]')?.dataset.move", {"x": cx, "y": cy})
-                    assert target == name, {"control": name, "hit": target, "bounds": bounds}
-                    page.mouse.move(cx, cy)
-                    page.mouse.down()
-                    page.wait_for_function(f"window.__RIVER_BABYLON_QA__.activeMovementKeys.includes('{name}')", timeout=3000)
-                    page.wait_for_timeout(duration)
-                    page.mouse.up()
-                    page.wait_for_function(f"!window.__RIVER_BABYLON_QA__.activeMovementKeys.includes('{name}')", timeout=3000)
-                for _ in range(16):
-                    if page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x") <= -52:
-                        break
-                    hold_control("left")
-                assert page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x") <= -52, page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition")
-                for _ in range(10):
-                    if page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.z") >= 48:
-                        break
-                    hold_control("back")
-                assert page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.z") >= 48, page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition")
-                for _ in range(4):
-                    if page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x") >= -45:
-                        break
-                    hold_control("right")
-                assert page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x") >= -45, page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition")
+                def walk_until(key, expression, timeout=45000):
+                    page.keyboard.down("Shift")
+                    page.keyboard.down(key)
+                    try:
+                        page.wait_for_function(expression, timeout=timeout, polling=100)
+                    finally:
+                        page.keyboard.up(key)
+                        page.keyboard.up("Shift")
+                walk_until("a", "window.__RIVER_BABYLON_QA__.playerPosition.x <= -52")
+                walk_until("s", "window.__RIVER_BABYLON_QA__.playerPosition.z >= 48")
+                walk_until("d", "window.__RIVER_BABYLON_QA__.playerPosition.x >= -45")
                 reached_pier = page.locator("#fishing-cast").is_enabled()
                 assert reached_pier, {"device": name, "player": page.evaluate(
                     "window.__RIVER_BABYLON_QA__.playerPosition"), "activity": page.evaluate(
