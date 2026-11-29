@@ -61,7 +61,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
    if(transition.position&&!game.setPosition(transition.position.x,transition.position.z)){
     qa.interiorError='courthouse portal destination was blocked by the game collision map';
    }else{
-    physicsCharacterController?.teleportTo({x:transition.position.x,y:groundAt(transition.position.x,transition.position.z)+1.5,z:transition.position.z});
+    if(transition.position)physicsCharacterController?.teleportTo({x:transition.position.x,y:groundAt(transition.position.x,transition.position.z)+1.5,z:transition.position.z});
     qa.interiorState=transition.action;
     qa.interiorId=transition.interiorId||'posey-county-courthouse-lobby';
     qa.interiorTitle=transition.title||'Posey County Courthouse';
@@ -115,7 +115,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
  window.addEventListener('pointercancel',releasePointer,true);
  interactButton?.addEventListener('click',handleInteraction);cycleButton?.addEventListener('click',cycleTime);
  updateHUD();
- let lastHUD=0;
+ let lastHUD=0,lastPositionSave=performance.now();
  const observer=scene.onBeforeRenderObservable.add(()=>{
   const dt=frameDeltaSeconds(engine.getDeltaTime());
   const dx=Number(keys.has('d')||keys.has('arrowright')||keys.has('right'))-
@@ -148,6 +148,11 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
   }
   const traveled=Math.hypot(snapshot.position.x-before.x,snapshot.position.z-before.z);
   if(traveled>0.0001)heading=Math.atan2(snapshot.position.x-before.x,snapshot.position.z-before.z);
+  // Persist at a bounded cadence instead of writing localStorage on every render frame.
+  if(traveled>0.0001&&performance.now()-lastPositionSave>=1500&&
+     game.setPosition(snapshot.position.x,snapshot.position.z,true)){
+   lastPositionSave=performance.now();snapshot=game.snapshot();
+  }
   const playerGround=groundSample(snapshot.position.x,snapshot.position.z);
   const groundY=playerGround.height;
   qa.playerGroundSampled=playerGround.sampled;
@@ -197,6 +202,8 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
   return true;
  }
  function stop(){
+  const finalPosition=game.snapshot().position;
+  game.setPosition(finalPosition.x,finalPosition.z,true);
   physicsCharacterController?.dispose();physicsCharacterController=null;
   scout.dispose();
   if(heroVisual){heroVisual.dispose();heroVisual=null;}
