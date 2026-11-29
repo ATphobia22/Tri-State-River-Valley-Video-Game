@@ -41,6 +41,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
  const cycleButton=document.getElementById('cycle-time');
  function updateHUD(){
   const s=game.snapshot(),stop=game.nearby();
+  qa.hour=s.hour;
   let portalCue=null;
   try{portalCue=getInteriorManager()?.prompt?.(s.position)||null;}catch{/* Interior stage may be unloading. */}
   qa.interiorPrompt=portalCue;
