@@ -51,7 +51,7 @@ export async function createProductionEngine(canvas,{
 
 export const PRODUCTION_RENDERER_POLICY=Object.freeze({
  preferredBackend:'webgl2',
- fallbackBackend:null,
+ fallbackBackend:'webgl2',
  optionalWebGPU:true,
  webgl1Allowed:false,
  sceneCreatedAfterBackendSelection:true
