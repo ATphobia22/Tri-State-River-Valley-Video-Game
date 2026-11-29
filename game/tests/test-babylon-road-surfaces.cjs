@@ -100,14 +100,14 @@ test('geometry budgets cap output and malformed budgets are rejected',async()=>{
 test('Babylon geography stage mounts local CC0 asphalt and concrete road corridors instead of centerline-only streets',()=>{
  const stage=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/geo-stage.mjs'),'utf8');
  assert.match(stage,/buildRoadSurfaceGeometry/);
- assert.match(stage,/Asphalt033_1K-JPG_Color\\.jpg\\?url/);
- assert.match(stage,/Asphalt033_1K-JPG_NormalGL\\.jpg\\?url/);
- assert.match(stage,/Asphalt033_1K-JPG_Roughness\\.jpg\\?url/);
+ assert.match(stage,/Asphalt033_1K-JPG_Color\.jpg\?url/);
+ assert.match(stage,/Asphalt033_1K-JPG_NormalGL\.jpg\?url/);
+ assert.match(stage,/Asphalt033_1K-JPG_Roughness\.jpg\?url/);
  assert.match(stage,/Mount-Vernon-3D-asphalt-road/);
  assert.match(stage,/Mount-Vernon-3D-concrete-sidewalk/);
  assert.match(stage,/Mount-Vernon-3D-curb-and-gutter/);
  assert.match(stage,/Mount-Vernon-3D-road-markings/);
- assert.match(stage,/roadSurfaces:roadSurfaces\\.metadata/);
- assert.doesNotMatch(stage,/addLines\\('Mount-Vernon-street-centerline-context'/);
- assert.match(stage,/roadSurfaceMaterial\\.dispose\\(\\)/);
+ assert.match(stage,/roadSurfaces:roadSurfaces\.metadata/);
+ assert.doesNotMatch(stage,/addLines\('Mount-Vernon-street-centerline-context'/);
+ assert.match(stage,/roadSurfaceMaterial\.dispose\(\)/);
 });
