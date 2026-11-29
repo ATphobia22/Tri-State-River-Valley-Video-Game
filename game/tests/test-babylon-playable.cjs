@@ -155,7 +155,7 @@ test('live Havok capsule stays attached while its first physics position initial
  const fs=require('node:fs');
  const source=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/playable.mjs'),'utf8');
  assert.match(source,/physicsCharacterController=controller/);
- assert.match(source,/const currentPhysics=physicsCharacterController\.getPosition\(\);[\s\S]*if\(currentPhysics&&Number\.isFinite\(currentPhysics\.y\)\)/);
+ assert.match(source,/const\\s+currentPhysics\\s*=\\s*physicsCharacterController\\.getPosition\\(\\);[\\s\\S]*?if\\s*\\(\\s*currentPhysics\\s*&&\\s*Number\\.isFinite\\(currentPhysics\\.y\\)\\s*\\)/);
  assert.match(source,/first Havok step can publish the capsule position one frame after creation/);
  assert.doesNotMatch(source,/if\(!moved\)\{physicsCharacterController\.dispose\(\);physicsCharacterController=null;return false;\}/);
 });
