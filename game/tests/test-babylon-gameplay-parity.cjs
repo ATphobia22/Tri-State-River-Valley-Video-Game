@@ -142,3 +142,12 @@ test('Babylon player position and discovered landmarks are isolated per selected
  assert.deepEqual(adventure.snapshot().position,{x:-100,z:100});
  assert.deepEqual(adventure.snapshot().discovered,['dock']);
 });
+
+test('Babylon playable adapter exposes slot-aware position and world-time controls',()=>{
+ const playable=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/playable.mjs'),'utf8');
+ assert.match(playable,/function setTime\(hour\)/);
+ assert.match(playable,/function setPosition\(x,z,persist=true\)/);
+ assert.match(playable,/function setSaveSlot\(slot\)/);
+ assert.match(playable,/setSaveSlot,scout/);
+ assert.match(playable,/physicsCharacterController\?\.teleportTo/);
+});
