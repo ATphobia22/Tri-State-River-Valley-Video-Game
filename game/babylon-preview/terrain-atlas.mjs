@@ -54,3 +54,18 @@ export function createLayerVisibility(layerIds){
   snapshot(){return Object.freeze(Object.fromEntries(state));}
  });
 }
+
+/** Extract matching-order boundary height profiles from a regular row-major terrain grid. */
+export function terrainEdgeProfiles(positions,resolution){
+ if(!positions||positions.length!==resolution*resolution*3||!Number.isSafeInteger(resolution)||resolution<2)
+  throw Error('terrain positions must describe a square grid');
+ const north=new Float32Array(resolution),south=new Float32Array(resolution),
+  west=new Float32Array(resolution),east=new Float32Array(resolution);
+ for(let i=0;i<resolution;i++){
+  const southIndex=i*3,northIndex=((resolution-1)*resolution+i)*3,
+   westIndex=(i*resolution)*3,eastIndex=(i*resolution+resolution-1)*3;
+  south[i]=positions[southIndex+1];north[i]=positions[northIndex+1];
+  west[i]=positions[westIndex+1];east[i]=positions[eastIndex+1];
+ }
+ return Object.freeze({north,south,east,west});
+}
