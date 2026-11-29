@@ -26,7 +26,7 @@ function profileFor(properties={}){
  const name=String(properties.st_name??properties.name??'').trim();
  if(type==='drive'||type==='driveway')return ROAD_ART_PROFILES.drive;
  if(type==='circle'||type==='cul-de-sac')return ROAD_ART_PROFILES.circle;
- if(/^\\d{1,3}[a-z]?$/i.test(name)||type==='highway')return ROAD_ART_PROFILES.route;
+ if(/^\d{1,3}[a-z]?$/i.test(name)||type==='highway')return ROAD_ART_PROFILES.route;
  if(type==='road')return ROAD_ART_PROFILES.road;
  if(type==='street'||type==='avenue'||type==='boulevard')return ROAD_ART_PROFILES.street;
  return ROAD_ART_PROFILES.default;
