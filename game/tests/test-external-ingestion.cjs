@@ -43,3 +43,15 @@ test('ingestion source records pin official model and surface-material allowlist
  assert.equal(plan.limits.modelCount,plan.models.length);
  assert.equal(plan.limits.materialCount,plan.materialIds.length);
 });
+
+test('download hosts are publisher-scoped and the ambientCG redirect is narrowly allowlisted',async()=>{
+ const {isTrustedUrl}=await modulePromise;
+ assert.equal(isTrustedUrl('https://grab3d.com/api/v1/models/cafe.json','grab3d'),true);
+ assert.equal(isTrustedUrl('https://grab3d.com/dl/cafe/cafe.glb','ambientcg'),false);
+ assert.equal(isTrustedUrl('https://ambientcg.com/api/v3/assets','ambientcg'),true);
+ assert.equal(isTrustedUrl('https://acg-download.struffelproductions.com/material.zip','ambientcg'),true);
+ assert.equal(isTrustedUrl('https://acg-download.struffelproductions.com/material.zip','grab3d'),false);
+ assert.equal(isTrustedUrl('https://evil.example/material.zip','ambientcg'),false);
+ assert.equal(isTrustedUrl('http://ambientcg.com/material.zip','ambientcg'),false);
+ assert.equal(isTrustedUrl('https://user:pass@ambientcg.com/material.zip','ambientcg'),false);
+});
