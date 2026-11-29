@@ -119,20 +119,46 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 start_position = page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition")
                 assert abs(start_position["x"] - 30) < .01 and abs(start_position["z"]) < .01, start_position
                 start_x = start_position["x"]
+                # Wait for the render loop to resume after the quality-preset mesh rebuild;
+                # a fixed sleep is unreliable on heavily throttled SwiftShader runners.
+                frames_before_input = page.evaluate("window.__RIVER_BABYLON_QA__.frames")
+                page.wait_for_function(
+                    f"window.__RIVER_BABYLON_QA__?.frames >= {frames_before_input + 3}",
+                    timeout=30000, polling=100
+                )
                 if name == "desktop":
                     page.locator("#babylon-world").focus()
                     assert page.evaluate("document.activeElement?.id") == "babylon-world"
                     page.keyboard.down("a")
-                    page.wait_for_timeout(1300)
-                    page.keyboard.up("a")
+                    try:
+                        page.wait_for_function(
+                            "window.__RIVER_BABYLON_QA__?.activeMovementKeys.includes('a')",
+                            timeout=10000
+                        )
+                        page.wait_for_function(
+                            f"window.__RIVER_BABYLON_QA__?.playerPosition.x < {start_x - 0.1}",
+                            timeout=30000, polling=100
+                        )
+                    finally:
+                        page.keyboard.up("a")
                 else:
                     left = page.locator('[data-move="left"]')
                     left.scroll_into_view_if_needed()
                     bounds = left.bounding_box()
                     page.mouse.move(bounds["x"] + bounds["width"]/2, bounds["y"] + bounds["height"]/2)
                     page.mouse.down()
-                    page.wait_for_timeout(1300)
-                    page.mouse.up()
+                    try:
+                        page.wait_for_function(
+                            "window.__RIVER_BABYLON_QA__?.activeMovementKeys.includes('left')",
+                            timeout=10000
+                        )
+                        page.wait_for_function(
+                            f"window.__RIVER_BABYLON_QA__?.playerPosition.x < {start_x - 0.1}",
+                            timeout=30000, polling=100
+                        )
+                    finally:
+                        page.mouse.up()
+                page.wait_for_function("window.__RIVER_BABYLON_QA__?.activeMovementKeys.length === 0", timeout=10000)
                 end_x = page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x")
                 assert end_x < start_x - 0.1, {"viewport": name, "start": start_x, "end": end_x}
                 # Route geometry is covered deterministically in the Node gameplay suite.
