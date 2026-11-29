@@ -86,3 +86,16 @@ test('environment and save APIs reject malformed state without corrupting progre
  assert.equal(session.snapshot().save.season,'summer');
  assert.equal(session.snapshot().save.weather,'clear');
 });
+
+test('Babylon playable map exposes six canonical landmark quests with walkable game-art placements',async()=>{
+ const {STOPS,createAdventure,isGamePositionWalkable}=await import(pathToFileURL(path.resolve(__dirname,'../babylon-preview/gameplay.mjs')).href);
+ assert.deepEqual(STOPS.map(stop=>stop.id),['courthouse','pier','grove','farm','dock','trail']);
+ const adventure=createAdventure();
+ for(const stop of STOPS){
+  assert.equal(isGamePositionWalkable(stop.x,stop.z),true,stop);
+  assert.equal(adventure.setPosition(stop.x,stop.z),true,stop);
+  assert.equal(adventure.discover(stop.id).ok,true,stop);
+ }
+ assert.equal(adventure.snapshot().discovered.length,6);
+ assert.equal(adventure.snapshot().total,6);
+});
