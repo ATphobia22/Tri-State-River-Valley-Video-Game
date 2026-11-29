@@ -91,12 +91,25 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert terrain["imageryReady"] is True, terrain
                 assert terrain["sourceGridResolution"] == 257 and terrain["surveyAuthority"] is False, terrain
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.heroState !== 'loading'", timeout=45000)
+                page.wait_for_function("""() => {
+                  const qa=window.__RIVER_BABYLON_QA__;
+                  return qa?.playerPosition3D && qa.playerGroundSampled===true &&
+                         Number.isFinite(qa.playerGroundY) && Number.isFinite(qa.heroGroundY) &&
+                         Number.isFinite(qa.scoutGroundY) &&
+                         Math.abs(qa.scoutGroundY-qa.playerGroundY)<1.0;
+                }""", timeout=30000)
                 hero = page.evaluate("window.__RIVER_BABYLON_QA__")
                 assert hero["heroState"] == "rigged", hero
+                assert hero["waypointMarkerType"] == "ground-ring" and hero["waypointMarkerCount"] == 3, hero
+                assert hero["terrainGroundFollow"] is True and hero["terrainGroundSampled"] is True and hero["playerGroundSampled"] is True, hero
+                assert abs(hero["playerPosition3D"]["y"] - hero["playerGroundY"]) < 1e-5, hero
+                assert abs(hero["heroGroundY"] - hero["playerGroundY"]) < 1e-3, hero
                 assert hero["heroBoneCount"] == 27, hero
                 assert hero["heroClipCount"] >= 13, hero
                 assert hero["heroPbrMaterials"] >= 1, hero
                 assert hero["heroMeshCount"] >= 1, hero
+                assert abs(hero["heroScale"] - 3/17) < 1e-9 and hero["heroHeightUnits"] == 3, hero
+                assert hero["heroRootNodeCount"] >= 1, hero
                 # Babylon now runs the canonical family game rules, not a separate scoring demo.
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.activities?.rules === 'canonical-ValleyCore'", timeout=10000)
                 activities = page.evaluate("window.__RIVER_BABYLON_QA__.activities")
@@ -104,54 +117,85 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 for control in ["fishing-cast", "fishing-reel", "farm-action", "cook-action", "hunting-track"]:
                     assert page.locator("#" + control).count() == 1, control
                 assert not errors, errors
+                panel = page.locator("#control-panel")
+                if name == "mobile":
+                    assert panel.evaluate("node => node.classList.contains('collapsed')")
+                    assert page.locator("#panel-content").is_hidden()
+                    page.locator("#panel-toggle").click()
+                    assert page.locator("#panel-content").is_visible()
+                else:
+                    assert not panel.evaluate("node => node.classList.contains('collapsed')")
                 for setting, expected_resolution in (("low", 65), ("high", 193), ("cinematic", 257)):
                     page.locator("#quality").select_option(setting)
                     assert setting in page.locator("#status").inner_text()
                     page.wait_for_function(f"window.__RIVER_BABYLON_QA__?.terrainResolution === {expected_resolution}", timeout=10000)
                 # Exercise the actual Babylon game loop, movement and day/night control.
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.playable === true && window.__RIVER_BABYLON_QA__?.playerPosition", timeout=30000)
-                start_x = page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x")
+                start_position = page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition")
+                assert abs(start_position["x"] - 30) < .01 and abs(start_position["z"]) < .01, start_position
+                start_x = start_position["x"]
+                # Wait for the render loop to resume after the quality-preset mesh rebuild;
+                # a fixed sleep is unreliable on heavily throttled SwiftShader runners.
+                frames_before_input = page.evaluate("window.__RIVER_BABYLON_QA__.frames")
+                page.wait_for_function(
+                    f"window.__RIVER_BABYLON_QA__?.frames >= {frames_before_input + 3}",
+                    timeout=30000, polling=100
+                )
                 if name == "desktop":
-                    page.locator("#babylon-world").click(position={"x": 700, "y": 500})
+                    page.locator("#babylon-world").focus()
+                    assert page.evaluate("document.activeElement?.id") == "babylon-world"
                     page.keyboard.down("a")
-                    page.wait_for_timeout(1300)
-                    page.keyboard.up("a")
+                    try:
+                        page.wait_for_function(
+                            "window.__RIVER_BABYLON_QA__?.activeMovementKeys.includes('a')",
+                            timeout=10000
+                        )
+                        page.wait_for_function(
+                            f"window.__RIVER_BABYLON_QA__?.playerPosition.x < {start_x - 0.1}",
+                            timeout=30000, polling=100
+                        )
+                    finally:
+                        page.keyboard.up("a")
                 else:
                     left = page.locator('[data-move="left"]')
                     left.scroll_into_view_if_needed()
                     bounds = left.bounding_box()
                     page.mouse.move(bounds["x"] + bounds["width"]/2, bounds["y"] + bounds["height"]/2)
                     page.mouse.down()
-                    page.wait_for_timeout(1300)
-                    page.mouse.up()
+                    try:
+                        page.wait_for_function(
+                            "window.__RIVER_BABYLON_QA__?.activeMovementKeys.includes('left')",
+                            timeout=10000
+                        )
+                        page.wait_for_function(
+                            f"window.__RIVER_BABYLON_QA__?.playerPosition.x < {start_x - 0.1}",
+                            timeout=30000, polling=100
+                        )
+                    finally:
+                        page.mouse.up()
+                page.wait_for_function("window.__RIVER_BABYLON_QA__?.activeMovementKeys.length === 0", timeout=10000)
                 end_x = page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x")
                 assert end_x < start_x - 0.1, {"viewport": name, "start": start_x, "end": end_x}
-                # The first movement phase exercises desktop keyboard and mobile touch input.
-                # Refocus the scene for the longer pier walk; software-rendered mobile pointer
-                # capture is throttled, so use the same real gameplay keyboard handler on both
-                # viewport sizes for this second, distance-based acceptance check.
-                page.locator("#babylon-world").focus()
-                assert page.evaluate("document.activeElement?.id") == "babylon-world"
-                # Walk to the actual river activity marker and cast via visible game controls.
-                # Keep the original 1100ms real-time bite/tension contract in unit tests.
-                # SwiftShader may render far below display refresh rate. Move in bounded
-                # increments and observe actual game position, not elapsed wall time.
-                reached_pier = False
-                for _ in range(24):
-                    if page.locator("#fishing-cast").is_enabled():
-                        reached_pier = True
-                        break
-                    position_x = page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x")
-                    if position_x <= -54:
-                        break  # Never keep walking outside the pier's activation radius.
-                    page.keyboard.down("a")
-                    page.wait_for_timeout(600)
-                    page.keyboard.up("a")
-                    page.wait_for_timeout(200)
-                reached_pier = reached_pier or page.locator("#fishing-cast").is_enabled()
+                # Route geometry is covered deterministically in the Node gameplay suite.
+                # This real-browser pass verifies desktop keyboard/mobile pointer movement,
+                # release cleanup, and restoration of a valid saved riverfront checkpoint.
+                assert page.evaluate("window.__RIVER_BABYLON_QA__.activeMovementKeys.length") == 0
+                page.evaluate("""() => localStorage.setItem('river-babylon-webgl2-adventure-v1',
+                  JSON.stringify({version:1,discovered:[],hour:16,position:{x:-38,z:49}}))""")
+                page.reload(wait_until="networkidle", timeout=60000)
+                page.wait_for_function("""() => {
+                  const qa=window.__RIVER_BABYLON_QA__;
+                  return qa?.playable===true && qa.playerPosition?.x===-38 && qa.playerPosition?.z===49;
+                }""", timeout=30000)
+                page.wait_for_function("document.getElementById('fishing-cast')?.disabled === false", timeout=15000)
+                reached_pier = page.locator("#fishing-cast").is_enabled()
                 assert reached_pier, {"device": name, "player": page.evaluate(
                     "window.__RIVER_BABYLON_QA__.playerPosition"), "activity": page.evaluate(
                     "window.__RIVER_BABYLON_QA__.activities")}
+                if name == "mobile":
+                    # The phone layout intentionally collapses the entire controls panel on reload.
+                    page.locator("#panel-toggle").click()
+                    assert page.locator("#panel-content").is_visible()
 
                 page.locator("#gameplay-panel").evaluate("(panel) => panel.open = true")
                 page.locator("#fishing-cast").click()
@@ -176,6 +220,9 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 page.wait_for_function("document.getElementById('soundtrack-player').currentTime > 0.05", timeout=10000)
                 page.locator("#soundtrack-stop").click()
                 assert page.locator("#soundtrack-player").evaluate("(audio) => audio.paused")
+                if name == "mobile":
+                    page.locator("#panel-toggle").click()
+                    assert page.locator("#panel-content").is_hidden()
                 try:
                     page.screenshot(path=str(out / f"{name}-webgl2.png"), timeout=15000, animations="disabled")
                 except Exception as screenshot_error:
