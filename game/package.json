@@ -1,15 +1,18 @@
 {
   "name": "river-valley-family-adventure",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "private": true,
-  "description": "Online-first family 3D river valley adventure, independently developed from Tri-State Systems Manager",
+  "description": "Online-first family 3D river valley adventure — Babylon.js WebGL2 production runtime",
   "scripts": {
-    "test": "node --test tests/test-*.cjs",
-    "build": "python3 build_hosted.py && python3 build_offline.py",
+    "build": "npm run build:babylon && python3 build_hosted.py && python3 build_offline.py",
+    "build:babylon": "vite build --config babylon-preview/vite.config.mjs",
+    "build:legacy-three": "python3 build_hosted.py && python3 build_offline.py",
+    "build:babylon-preview": "npm run build:babylon",
     "pretest": "python3 tools/build_character_lods.py",
     "prebuild": "python3 tools/build_character_lods.py",
-    "build:babylon-preview": "vite build --config babylon-preview/vite.config.mjs",
-    "test:babylon-preview": "node --test tests/test-babylon-*.cjs tests/test-game-art-admission.cjs tests/test-town-interiors.cjs"
+    "test": "node --test tests/test-*.cjs",
+    "test:babylon": "node --test tests/test-babylon-*.cjs tests/test-game-art-admission.cjs tests/test-town-interiors.cjs",
+    "test:babylon-preview": "npm run test:babylon"
   },
   "engines": {
     "node": ">=20"
