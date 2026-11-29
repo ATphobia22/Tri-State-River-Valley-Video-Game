@@ -37,6 +37,8 @@ export function createCinematicLighting(scene,{sun,ambient}={}){
   throw new TypeError('scene, directional sun and hemispheric ambient light are required');
  const image=scene.imageProcessingConfiguration||null;
  const original={
+  sun:{direction:sun.direction.clone(),position:sun.position.clone(),intensity:sun.intensity,diffuse:sun.diffuse.clone(),specular:sun.specular.clone()},
+  ambient:{intensity:ambient.intensity,diffuse:ambient.diffuse.clone(),groundColor:ambient.groundColor.clone()},
   fogMode:scene.fogMode,fogDensity:scene.fogDensity,fogStart:scene.fogStart,fogEnd:scene.fogEnd,
   fogColor:scene.fogColor?.clone?.()||null,clearColor:scene.clearColor?.clone?.()||null,
   toneMappingEnabled:image?.toneMappingEnabled,toneMappingType:image?.toneMappingType,
@@ -121,6 +123,14 @@ export function createCinematicLighting(scene,{sun,ambient}={}){
  function dispose(){
   if(disposed)return;
   disposed=true;
+  sun.direction.copyFrom(original.sun.direction);
+  sun.position.copyFrom(original.sun.position);
+  sun.intensity=original.sun.intensity;
+  sun.diffuse.copyFrom(original.sun.diffuse);
+  sun.specular.copyFrom(original.sun.specular);
+  ambient.intensity=original.ambient.intensity;
+  ambient.diffuse.copyFrom(original.ambient.diffuse);
+  ambient.groundColor.copyFrom(original.ambient.groundColor);
   scene.fogMode=original.fogMode;
   scene.fogDensity=original.fogDensity;
   scene.fogStart=original.fogStart;
