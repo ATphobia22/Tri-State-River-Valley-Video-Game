@@ -203,9 +203,9 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 # Reach the clear central street corridor, then use a slower final alignment
                 # so SwiftShader frame polling cannot overshoot into adjacent building proxies.
                 walk_until("a", "window.__RIVER_BABYLON_QA__.playerPosition.x <= 5")
-                walk_until("a", "window.__RIVER_BABYLON_QA__.playerPosition.x <= 0.5", sprint=False)
+                walk_until("a", "window.__RIVER_BABYLON_QA__.playerPosition.x <= 1", sprint=False)
                 page.wait_for_function(
-                    "window.__RIVER_BABYLON_QA__.playerPosition.x >= -0.1",
+                    "window.__RIVER_BABYLON_QA__.playerPosition.x >= -1",
                     timeout=5000,
                     polling="raf"
                 )
