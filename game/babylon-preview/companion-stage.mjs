@@ -59,7 +59,7 @@ export function mountCompanionStage(scene,{heightAtLocal=()=>0}={}){
   const blend=1-Math.exp(-dt*7.5);
   root.position.x+= (targetX-root.position.x)*blend;
   root.position.z+= (targetZ-root.position.z)*blend;
-  root.position.y+= (targetY-root.position.y)*blend;
+  root.position.y=targetY;
   if(speed>.025)root.rotation.y=Math.atan2(dx,dz);
   tailAngle=Math.sin(now*.012)*.48;tail.rotation.y=tailAngle;
   for(const item of legs){
