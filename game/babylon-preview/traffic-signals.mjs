@@ -15,13 +15,15 @@ export function mountTrafficSignals(scene,intersections,heightAtLocal=()=>0,{max
  poleMaterial.albedoColor=new Color3(.075,.085,.09);poleMaterial.metallic=.72;poleMaterial.roughness=.48;
  const housingMaterial=new PBRMaterial('mount-vernon-traffic-signal-housing-material',scene);
  housingMaterial.albedoColor=new Color3(.035,.04,.045);housingMaterial.metallic=.24;housingMaterial.roughness=.58;
- const redMaterial=new PBRMaterial('mount-vernon-traffic-signal-red-lens',scene);
- redMaterial.albedoColor=new Color3(.95,.04,.025);redMaterial.emissiveColor=new Color3(.55,.008,.004);redMaterial.roughness=.25;
- const amberMaterial=new PBRMaterial('mount-vernon-traffic-signal-amber-lens',scene);
- amberMaterial.albedoColor=new Color3(1,.48,.025);amberMaterial.emissiveColor=new Color3(.55,.18,.004);amberMaterial.roughness=.25;
- const greenMaterial=new PBRMaterial('mount-vernon-traffic-signal-green-lens',scene);
- greenMaterial.albedoColor=new Color3(.04,.78,.16);greenMaterial.emissiveColor=new Color3(.008,.28,.035);greenMaterial.roughness=.25;
- const parts={poles:[],arms:[],housings:[],red:[],amber:[],green:[]};
+ const lensMaterial=(name,color,emission)=>{const material=new PBRMaterial(name,scene);
+  material.albedoColor=color;material.emissiveColor=emission;material.roughness=.25;return material;};
+ const redLit=lensMaterial('traffic-signal-red-lit',new Color3(.95,.04,.025),new Color3(.55,.008,.004));
+ const redUnlit=lensMaterial('traffic-signal-red-unlit',new Color3(.32,.025,.02),new Color3(.012,.002,.001));
+ const amberLit=lensMaterial('traffic-signal-amber-lit',new Color3(1,.48,.025),new Color3(.55,.18,.004));
+ const amberUnlit=lensMaterial('traffic-signal-amber-unlit',new Color3(.34,.16,.018),new Color3(.014,.006,.001));
+ const greenLit=lensMaterial('traffic-signal-green-lit',new Color3(.04,.78,.16),new Color3(.008,.28,.035));
+ const greenUnlit=lensMaterial('traffic-signal-green-unlit',new Color3(.025,.3,.07),new Color3(.002,.012,.003));
+ const parts={poles:[],arms:[],housings:[],redLit:[],redUnlit:[],amberLit:[],amberUnlit:[],greenLit:[],greenUnlit:[]};
  const selected=(Array.isArray(intersections)?intersections:[])
   .filter(item=>Number.isFinite(item?.x)&&Number.isFinite(item?.z)&&Array.isArray(item.axes)&&item.axes.length>=2)
   .slice(0,maxIntersections);
@@ -42,16 +44,18 @@ export function mountTrafficSignals(scene,intersections,heightAtLocal=()=>0,{max
    arm.position.set(headX,ground+4.35,headZ);arm.rotation.y=yaw;parts.arms.push(arm);
    const housing=MeshBuilder.CreateBox('traffic-signal-head',{width:.43,height:1.02,depth:.34},scene);
    housing.position.set(headX,ground+3.88,headZ);housing.rotation.y=yaw;parts.housings.push(housing);
+   const activeAspect=side>0?'green':'red';
    for(const [key,offset] of [['red',.31],['amber',0],['green',-.31]]){
-    const lens=MeshBuilder.CreateSphere('traffic-signal-'+key+'-lens',{diameter:.205,segments:10},scene);
+    const lit=key===activeAspect,part=key+(lit?'Lit':'Unlit');
+    const lens=MeshBuilder.CreateSphere('traffic-signal-'+part+'-lens',{diameter:.205,segments:10},scene);
     lens.position.set(headX+Math.sin(yaw)*.185,ground+3.88+offset,headZ+Math.cos(yaw)*.185);
-    lens.rotation.y=yaw;parts[key].push(lens);
+    lens.rotation.y=yaw;parts[part].push(lens);
    }
    headCount++;
   }
  }
  const materialMap={poles:poleMaterial,arms:poleMaterial,housings:housingMaterial,
-  red:redMaterial,amber:amberMaterial,green:greenMaterial};
+  redLit,redUnlit,amberLit,amberUnlit,greenLit,greenUnlit};
  const meshes=[];
  for(const [key,source] of Object.entries(parts)){
   if(!source.length)continue;
@@ -63,10 +67,11 @@ export function mountTrafficSignals(scene,intersections,heightAtLocal=()=>0,{max
  }
  const metadata=Object.freeze({state:'generated',intersectionCount:selected.length,signalHeadCount:headCount,
   poleCount:parts.poles.length,armCount:parts.arms.length,lensCount:parts.red.length+parts.amber.length+parts.green.length,
-  meshBatchCount:meshes.length,source:TRAFFIC_SIGNAL_POLICY.source,
+  activeAspectPolicy:'opposed-red-green-static-game-art',meshBatchCount:meshes.length,source:TRAFFIC_SIGNAL_POLICY.source,
   license:TRAFFIC_SIGNAL_POLICY.license,gameArt:true,surveyAuthority:false});
  return Object.freeze({meshes:Object.freeze(meshes),metadata,dispose(){
   for(const mesh of meshes)mesh.dispose(false,false);
-  poleMaterial.dispose();housingMaterial.dispose();redMaterial.dispose();amberMaterial.dispose();greenMaterial.dispose();
+  poleMaterial.dispose();housingMaterial.dispose();
+  for(const material of [redLit,redUnlit,amberLit,amberUnlit,greenLit,greenUnlit])material.dispose();
  }});
 }
