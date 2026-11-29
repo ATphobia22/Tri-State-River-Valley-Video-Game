@@ -114,7 +114,6 @@ function appendRoofTriangle(target,a,b,c){
  target.positions.push(...a,...b,...c);
  target.indices.push(base,base+1,base+2);
 }
-/** Bounded, deterministic LOD4 roof silhouettes and small rooftop equipment. */
 /** Bounded, deterministic LOD4 roof assemblies with true hip ridges and architectural fittings. */
 function createRoofAssembly(points,height,area,properties){
  const {axis,normal}=longestFootprintAxis(points);
@@ -136,7 +135,7 @@ function createRoofAssembly(points,height,area,properties){
  let ridge=null;
  let ridgeStartAxis=minAxis,ridgeEndAxis=maxAxis;
  if(style==='hip') {
-  const inset=Math.min(halfSpan,axisSpan*.35);
+  const inset=aspect<1.35?axisSpan*.5:Math.min(halfSpan,axisSpan*.35);
   ridgeStartAxis=minAxis+inset;
   ridgeEndAxis=maxAxis-inset;
  }
