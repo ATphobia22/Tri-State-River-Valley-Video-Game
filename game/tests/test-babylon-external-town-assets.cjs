@@ -6,12 +6,15 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 test('external Mount Vernon buildings use the local CC0 import manifest and verified local GLBs',()=>{
  const source=fs.readFileSync(path.join(root,'babylon-preview','external-town-assets.mjs'),'utf8');
+ const pathPolicy=fs.readFileSync(path.join(root,'babylon-preview','external-asset-paths.mjs'),'utf8');
  assert.match(source,/createAssetTransport/);
  assert.match(source,/fetchVerified/);
  assert.match(source,/same-origin/);
  assert.match(source,/SHA-256 verified before import/);
  assert.match(source,/LOD4-external-exterior/);
- assert.match(source,/assets\/external\/imported\/grab3d/);
+ assert.match(source,/resolveAllowedModelPath/);
+ assert.match(source,/resolveManifestPath/);
+ assert.match(pathPolicy,/assets\\/external\\/imported\\/grab3d\\//);
  assert.doesNotMatch(source,/https:\/\/grab3d\.com\/dl|https:\/\/ambientcg\.com\/get/);
 });
 test('Babylon geographic stage excludes substituted footprints and preserves fallback massing',()=>{
