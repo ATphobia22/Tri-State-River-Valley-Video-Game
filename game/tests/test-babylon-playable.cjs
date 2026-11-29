@@ -93,3 +93,23 @@ test('Babylon pointer and quality changes restore keyboard focus to the canvas',
  assert.match(main,/canvas\.addEventListener\('pointerdown',\(\)=>canvas\.focus\(\{preventScroll:true\}\)\)/);
  assert.match(main,/quality\.addEventListener\('change',\(\)=>\{applyQuality\(quality\.value\);canvas\.focus\(\{preventScroll:true\}\);\}\)/);
 });
+
+test('collision-safe downtown dogleg reaches the river pier without teleporting',async()=>{
+ const {createAdventure,BUILDINGS,STOPS}=await load;const game=createAdventure();
+ let position=game.snapshot().position,steps=0;
+ const move=(dx,dz)=>{
+  const before=position;
+  position=game.move(dx,dz,.25,true).position;
+  assert.ok(Math.hypot(position.x-before.x,position.z-before.z)<=3.750001);
+  for(const building of BUILDINGS)
+   assert.ok(!(Math.abs(position.x-building.x)<6.5&&Math.abs(position.z-building.z)<7),
+    {position,building:building.id});
+  assert.ok(++steps<200,'route must remain bounded');
+ };
+ while(position.x>-52)move(-1,0);
+ while(position.z<48)move(0,1);
+ while(position.x<-45)move(1,0);
+ const pier=STOPS.find(stop=>stop.id==='pier');
+ assert.ok(Math.hypot(position.x-pier.x,position.z-pier.z)<=8,position);
+ assert.equal(game.nearby()?.id,'pier');
+});
