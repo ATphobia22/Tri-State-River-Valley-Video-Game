@@ -93,6 +93,16 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert roads.get("roadMaterial") == "ambientCG Asphalt033" and roads.get("roadLicense") == "CC0-1.0", roads
                 assert roads.get("asphaltTextureCount") == roads.get("asphaltReadyTextureCount") == 3, roads
                 assert roads.get("sidewalkMaterial") == "ambientCG Concrete049" and roads.get("sidewalkTextureReuse") is True, roads
+                furniture = geo.get("streetFurniture") or {}
+                assert furniture.get("state") == "generated", furniture
+                assert furniture.get("streetlightCount", 0) > 0, furniture
+                assert furniture.get("hydrantCount", 0) > 0, furniture
+                assert furniture.get("streetSignCount", 0) > 0, furniture
+                assert furniture.get("meshBatchCount", 0) >= 4, furniture
+                assert furniture.get("generatedVertices", 24001) <= furniture.get("maxGeneratedVertices", 24000), furniture
+                assert furniture.get("dimensionsAreArtistic") is True and furniture.get("surveyAuthority") is False, furniture
+                assert furniture.get("source") == "Indiana-GIO-road-centerlines", furniture
+                assert furniture.get("provenance", {}).get("license") == "project-original procedural game art", furniture
                 interiors = geo.get("interiors") or {}
                 assert interiors.get("state") == "loaded" and interiors.get("enterable") is True, interiors
                 assert interiors.get("roomCount") == 1 and interiors.get("meshCount", 0) >= 75, interiors
