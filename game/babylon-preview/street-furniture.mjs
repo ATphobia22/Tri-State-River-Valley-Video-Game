@@ -205,7 +205,7 @@ export function buildStreetFurnitureGeometry(collection,origin,heightAtLocal=()=
    for(let distance=34;distance<length-12&&layout.streetlights.length<maxStreetlights;distance+=streetlightSpacing,index++) {
     const sample=pointAt(path,distance);if(!sample)continue;
     const side=(featureCount+index)%2?1:-1;
-    layout.streetlights.push(makePlacement(sample,profile,side,profile.sidewalk*.68,heightAtLocal,'road',name));
+    layout.streetlights.push(makePlacement(sample,profile,side,profile.sidewalk*.68,heightAtLocal,'inward',name));
    }
    index=0;
    for(let distance=48;distance<length-12&&layout.hydrants.length<maxHydrants;distance+=hydrantSpacing,index++) {
