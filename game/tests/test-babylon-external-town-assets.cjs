@@ -58,6 +58,6 @@ test('Babylon world-layer controls reach every rendered world layer',()=>{
  assert.match(stage,/get layerVisibility/);
  assert.match(regional,/get tileMeshes/);
  assert.match(regional,/get buildingProxyMeshes/);
- assert.match(external,/get meshes\\(\\)/);
- assert.match(main,/geography\\.setLayerVisible/);
+ assert.ok(external.includes('get meshes(){return roots.flatMap'));
+ assert.ok(main.includes('geography.setLayerVisible'));
 });
