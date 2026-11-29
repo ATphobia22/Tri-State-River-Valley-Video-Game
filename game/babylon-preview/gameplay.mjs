@@ -23,9 +23,12 @@ export const BUILDINGS=Object.freeze(Array.from({length:24},(_,i)=>Object.freeze
  id:'block-'+i,x:(i%6-2.5)*15,z:(Math.floor(i/6)-1.5)*18,width:8,height:6+(i%4)*2,depth:9
 })));
 export const STOPS=Object.freeze([
- Object.freeze({id:'pier',title:'River Pier',x:-38,z:49}),
- Object.freeze({id:'grove',title:'Oak Grove',x:38,z:49}),
- Object.freeze({id:'farm',title:'Valley Farm',x:0,z:-50})
+ Object.freeze({id:'courthouse',title:'Posey County Courthouse',x:0,z:19.5}),
+ Object.freeze({id:'pier',title:'Ohio River Pier',x:-38,z:49}),
+ Object.freeze({id:'grove',title:'Oak Grove Wildlife Trail',x:38,z:49}),
+ Object.freeze({id:'farm',title:'Valley Family Farm',x:0,z:-50}),
+ Object.freeze({id:'dock',title:'Working River Dock',x:-120,z:120}),
+ Object.freeze({id:'trail',title:'Wildflower Trail',x:120,z:-120})
 ]);
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
