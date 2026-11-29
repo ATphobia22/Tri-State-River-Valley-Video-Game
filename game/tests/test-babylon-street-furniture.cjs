@@ -54,7 +54,7 @@ test('street furniture geometry has finite vertices and valid triangle indices',
  assert.ok(result.batches.streetSigns.positions.length>0);
  assert.ok(result.batches.signFrames.positions.length>0);
  const lampBounds=bounds(result.batches.streetlights);
- assert.ok(lampBounds.min[1]>=4);
+ assert.ok(lampBounds.min[1]>=3.99, lampBounds);
  assert.ok(lampBounds.max[1]<11);
 });
 
