@@ -283,7 +283,7 @@ export function mountVegetationStage(scene,options={}){
     source:plan.source,detailTier:plan.detailTier,surveyAuthority:false
   });
   setDensity(options.density??1);
-  return Object.freeze({plan,setDensity,dispose(){for(const mesh of meshes)mesh.dispose(false,false);
+  return Object.freeze({plan,setDensity,get meshes(){return meshes.slice();},dispose(){for(const mesh of meshes)mesh.dispose(false,false);
     barkMaterial.dispose(false,false);leafMaterial.dispose(false,false);},
     get metadata(){return metadata();}});
 }

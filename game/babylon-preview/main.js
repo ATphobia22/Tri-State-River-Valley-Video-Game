@@ -67,11 +67,27 @@ const browserCapabilities=detectBrowserCapabilities({
 qa={frames:0,meshCount:scene.meshes.length,activeMeshes:0,renderState:'healthy',renderFaults:0,heroState:'loading',
  browserCapabilities,computePolicy:chooseComputeProfile(browserCapabilities)};
 geography=mountGeographicStage(scene,{getTerrainResolution:()=>resolve(quality.value).terrainResolution});
+const layerControls=[...document.querySelectorAll('[data-world-layer]')];
+const layerVisibility=new Map(layerControls.map(control=>[control.dataset.worldLayer,true]));
+const layerStatus=document.getElementById('world-layer-status');
+function applyWorldLayer(id,visible){
+ layerVisibility.set(id,visible);
+ const result=geography?.setLayerVisible(id,visible);
+ if(result?.reason){layerStatus.textContent=id+': '+result.reason;return;}
+ if(qa)qa.worldLayers=Object.fromEntries(layerVisibility);
+ layerStatus.textContent=id+' '+(visible?'shown':'hidden')+(result?' · '+result.count+' scene objects':' · waiting for world load');
+}
+for(const control of layerControls){
+ control.addEventListener('change',()=>applyWorldLayer(control.dataset.worldLayer,control.checked));
+}
+
 void geography.ready.then(info=>{
  geographicState=info.state==='source-plotted'?'source-plotted':'unavailable';
  qa.terrainResolution=geography.setTerrainResolution(resolve(quality.value).terrainResolution);
  qa.geography=info;
  qa.vegetation=geography.vegetation?.metadata??info.vegetation??null;
+ for(const [id,visible] of layerVisibility)geography.setLayerVisible(id,visible);
+ qa.worldLayers=Object.fromEntries(layerVisibility);
  for(const mesh of geography.courthouse?.meshes||[])staticShadowCasters.add(mesh);
  qa.meshCount=scene.meshes.length;
  applyQuality(quality.value);
