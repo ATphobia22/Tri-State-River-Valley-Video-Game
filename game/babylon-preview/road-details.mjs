@@ -165,18 +165,8 @@ function pushCrosswalk(batch,center,axis,heightAtLocal,budget){
  let count=0;
  for(let i=0;i<stripeCount;i++){
   const along=(i-(stripeCount-1)/2)*spacing;
-  if(!appendFlatQuad(batch,center,dir,normal,stripeWidth/2,-halfRoad,halfRoad,heightAtLocal,.113,budget))break;
-  const chunk=batch.items-1;
-  const base=chunk*4;
-  for(let v=0;v<4;v++){
-   const p=v<2?-stripeWidth/2:stripeWidth/2;
-   const lateral=v===0||v===3?-halfRoad:halfRoad;
-   const x=center[0]+dir[0]*(along+p)+normal[0]*lateral;
-   const z=center[1]+dir[1]*(along+p)+normal[1]*lateral;
-   batch.positions[(base+v)*3]=x;
-   batch.positions[(base+v)*3+2]=z;
-   batch.positions[(base+v)*3+1]=heightAt(heightAtLocal,x,z,.113);
-  }
+  const stripeCenter=[center[0]+dir[0]*along,center[1]+dir[1]*along];
+  if(!appendFlatQuad(batch,stripeCenter,dir,normal,stripeWidth/2,-halfRoad,halfRoad,heightAtLocal,.113,budget))break;
   count++;
   if(budget.exhausted)break;
  }
@@ -194,27 +184,22 @@ function pushRamp(batch,tactile,center,axis,side,heightAtLocal,budget){
   point(center,dir,normal,-halfLength,side*outer)
  ];
  const rampVertices=corners.map(([x,z],index)=>[
-  x,heightAt(heightAtLocal,x,z,index<2?.102:.155),z
+  x,heightAt(heightAtLocal,x,z,index<2 ? .102 : .155),z
  ]);
- if(!appendQuad(batch,rampVertices,budget))return false;
- const padInner=outer-.49,padOuter=outer-.05,padCenter=(padInner+padOuter)/2;
- if(!appendFlatQuad(tactile,center,dir,normal,.74,side*padInner,side*padOuter,heightAtLocal,.166,budget))return false;
+ if(!appendQuad(batch,rampVertices,budget))
+  return {rampAdded:false,padAdded:false,dotsAdded:0,complete:false};
+ const padInner=outer-.49,padOuter=outer-.05;
+ if(!appendFlatQuad(tactile,center,dir,normal,.74,side*padInner,side*padOuter,heightAtLocal,.166,budget))
+  return {rampAdded:true,padAdded:false,dotsAdded:0,complete:false};
+ let dotsAdded=0;
  for(let row=0;row<3;row++)for(let col=0;col<5;col++){
   const along=(col-2)*.235,across=side*(padInner+.075+row*.13);
-  if(!appendFlatQuad(tactile,center,dir,normal,.045,across-.045,across+.045,heightAtLocal,.183,budget))return false;
-  const item=tactile.items-1,base=item*4;
-  const c=point(center,dir,normal,along,across);
-  const cornersDot=[
-   point(c,dir,normal,-.045,-.045),point(c,dir,normal,-.045,.045),
-   point(c,dir,normal,.045,.045),point(c,dir,normal,.045,-.045)
-  ];
-  for(let i=0;i<4;i++){
-   tactile.positions[(base+i)*3]=cornersDot[i][0];
-   tactile.positions[(base+i)*3+2]=cornersDot[i][1];
-   tactile.positions[(base+i)*3+1]=heightAt(heightAtLocal,cornersDot[i][0],cornersDot[i][1],.183);
-  }
+  const dotCenter=point(center,dir,normal,along,across);
+  if(!appendFlatQuad(tactile,dotCenter,dir,normal,.045,-.045,.045,heightAtLocal,.183,budget))
+   return {rampAdded:true,padAdded:true,dotsAdded,complete:false};
+  dotsAdded++;
  }
- return true;
+ return {rampAdded:true,padAdded:true,dotsAdded,complete:true};
 }
 function samplePath(segment,distance){
  const t=Math.max(0,Math.min(1,distance/segment.length));
@@ -286,19 +271,23 @@ export function buildRoadDetailsGeometry(collection,origin,heightAtLocal=()=>0,{
  });
  const batches={crosswalks:makeBatch(),parking:makeBatch(),curbRamps:makeBatch(),tactile:makeBatch()};
  const budget={vertices:0,maxVertices:maxGeneratedVertices,exhausted:false};
- let crosswalkCount=0,stripeCount=0,curbRampCount=0;
+ let crosswalkCount=0,stripeCount=0,curbRampCount=0,tactilePadCount=0,tactileDotCount=0;
  for(const cluster of intersections.clusters){
   for(const axis of cluster.axes.slice(0,2)){
    for(const side of [-1,1]){
     if(crosswalkCount>=maxCrosswalkSets||budget.exhausted)break;
     const center=[cluster.x+axis.dx*crosswalkOffset*side,cluster.z+axis.dz*crosswalkOffset*side];
-    stripeCount+=pushCrosswalk(batches.crosswalks,center,axis,heightAtLocal,budget);
+    const addedStripes=pushCrosswalk(batches.crosswalks,center,axis,heightAtLocal,budget);
+    stripeCount+=addedStripes;
+    if(addedStripes>0)crosswalkCount++;
     if(budget.exhausted)break;
     for(const rampSide of [-1,1]){
-     if(!pushRamp(batches.curbRamps,batches.tactile,center,axis,rampSide,heightAtLocal,budget))break;
-     curbRampCount++;
+     const ramp=pushRamp(batches.curbRamps,batches.tactile,center,axis,rampSide,heightAtLocal,budget);
+     if(ramp.rampAdded)curbRampCount++;
+     if(ramp.padAdded)tactilePadCount++;
+     tactileDotCount+=ramp.dotsAdded;
+     if(!ramp.complete)break;
     }
-    crosswalkCount++;
    }
    if(crosswalkCount>=maxCrosswalkSets||budget.exhausted)break;
   }
@@ -315,8 +304,7 @@ export function buildRoadDetailsGeometry(collection,origin,heightAtLocal=()=>0,{
   state:'generated',featureCount:collected.featureCount,centerlineSegments:collected.centerlineSegments,
   candidatePairs:intersections.candidatePairs,intersectionTests:intersections.intersectionTests,
   intersectionCount:intersections.clusters.length,intersectionBudgetExhausted:intersections.exhausted,
-  crosswalkCount,stripeCount,curbRampCount,tactilePadCount:batches.tactile.items-curbRampCount*15,
-  tactileDotCount:Math.max(0,batches.tactile.items-curbRampCount),
+  crosswalkCount,stripeCount,curbRampCount,tactilePadCount,tactileDotCount,
   parkingStallCount:parking.stallCount,parkingSegmentCount:parking.segmentCount,
   meshBatchCount:Object.values(batches).filter(batch=>batch.indices.length>0).length,
   generatedVertices:budget.vertices,maxGeneratedVertices,budgetExhausted:budget.exhausted,
