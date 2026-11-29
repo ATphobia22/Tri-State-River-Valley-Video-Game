@@ -59,6 +59,22 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
  trim.albedoColor=new Color3(.72,.67,.57);trim.roughness=.76;trim.metallic=.025;trim.backFaceCulling=false;
  const doors=new PBRMaterial('downtown-lod4-entry-wood',scene);
  doors.albedoColor=new Color3(.19,.095,.052);doors.roughness=.68;doors.metallic=.015;doors.backFaceCulling=false;
+ const roofPalette={
+  'asphalt-shingle':new Color3(.17,.18,.19),
+  'slate':new Color3(.24,.27,.30),
+  'metal':new Color3(.31,.37,.39),
+  'clay-tile':new Color3(.48,.20,.14),
+  'membrane':new Color3(.34,.36,.33)
+ };
+ const roofMaterials=Object.fromEntries(Object.entries(roofPalette).map(([kind,color])=>{
+  const roof=new PBRMaterial('downtown-roof-'+kind,scene);
+  roof.albedoColor=color;roof.roughness=kind==='metal'?.54:.88;
+  roof.metallic=kind==='metal'?.32:.025;roof.backFaceCulling=false;
+  return [kind,roof];
+ }));
+ const roofDetailMaterial=new PBRMaterial('downtown-roof-equipment',scene);
+ roofDetailMaterial.albedoColor=new Color3(.35,.38,.39);
+ roofDetailMaterial.roughness=.72;roofDetailMaterial.metallic=.28;roofDetailMaterial.backFaceCulling=false;
  const controller=new AbortController();
  let vegetation=null,externalStage=null;
  const regional=mountRegionalWorld(scene,{origin,signal:controller.signal,nearRadiusMeters:520});
@@ -128,8 +144,9 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier){
   const masses=buildingMasses(buildings,origin,{
    excludeObjectIds:[...(courthouse?[anchors.courthouse.footprintObjectID]:[]),...(externalTownAssets.footprintObjectIds||[])]
   });
-  const facadeChunks=new Map(),windowChunks=[],detailChunks=[],doorChunks=[];
-  let windowCount=0,detailBoxCount=0,entryDoorCount=0;
+  const facadeChunks=new Map(),windowChunks=[],detailChunks=[],doorChunks=[],roofChunks=new Map(),roofDetailChunks=[];
+  let windowCount=0,detailBoxCount=0,entryDoorCount=0,roofAssemblyCount=0,roofFeatureCount=0;
+  const roofStyleCounts=Object.create(null);
   for(const mass of masses){
    let chunks=facadeChunks.get(mass.facadeStyle);
    if(!chunks){chunks=[];facadeChunks.set(mass.facadeStyle,chunks);}
@@ -137,15 +154,25 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier){
    appendChunked(windowChunks,mass.windows?.positions,mass.windows?.indices);
    appendChunked(detailChunks,mass.detail?.positions,mass.detail?.indices);
    appendChunked(doorChunks,mass.doors?.positions,mass.doors?.indices);
+   let roofGroup=roofChunks.get(mass.roof.material);
+   if(!roofGroup){roofGroup=[];roofChunks.set(mass.roof.material,roofGroup);}
+   appendChunked(roofGroup,mass.roof.positions,mass.roof.indices);
+   appendChunked(roofDetailChunks,mass.roof.details?.positions,mass.roof.details?.indices);
    windowCount+=mass.windows?.indices?.length/6||0;
    detailBoxCount+=mass.detail?.boxCount||0;
    entryDoorCount+=mass.doors?.boxCount||0;
+   roofAssemblyCount++;
+   roofFeatureCount+=mass.roof.details?.boxCount||0;
+   roofStyleCounts[mass.roof.style]=(roofStyleCounts[mass.roof.style]||0)+1;
   }
   for(const [style,chunks] of facadeChunks)
    mountChunks('downtown-artistic-building-'+style,chunks,facadeMaterials[style]||facadeMaterials['warm-brick'],'LOD4-exterior');
   mountChunks('downtown-window-detail-batch',windowChunks,glass,'LOD4-glazing');
   mountChunks('downtown-lod4-facade-trim',detailChunks,trim,'LOD4-cornices-pilasters-frames');
   mountChunks('downtown-lod4-entry-doors',doorChunks,doors,'LOD4-entry-doors');
+  for(const [kind,chunks] of roofChunks)
+   mountChunks('downtown-lod4-roof-'+kind,chunks,roofMaterials[kind]||roofMaterials['asphalt-shingle'],'LOD4-roof-'+kind);
+  mountChunks('downtown-lod4-roof-equipment',roofDetailChunks,roofDetailMaterial,'LOD4-roof-equipment');
   const landmarkState=courthouse?Object.freeze({
    state:'loaded',
    asset:'courthouse.glb',
@@ -159,6 +186,8 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier){
   return Object.freeze({state:'source-plotted',roadSegments:roadLines.length,buildingOutlines:buildingLines.length,
    artisticBuildings:masses.length,estimatedFacadeWindows:windowCount,facadeDetailBoxes:detailBoxCount,
    entryDoors:entryDoorCount,facadeDrawBatches:[...facadeChunks.values()].reduce((sum,chunks)=>sum+chunks.length,0),
+   roofAssemblies:roofAssemblyCount,roofFeatures:roofFeatureCount,roofStyles:Object.freeze({...roofStyleCounts}),
+   roofDrawBatches:[...roofChunks.values()].reduce((sum,chunks)=>sum+chunks.length,0),
    sourceImageryYear:2023,newestImageryYear:terrain?.metadata?.newestImageryYear??2023,
    leafon2025Overlay:terrain?.metadata?.leafon2025Overlay??null,regionalWorld:regionalInfo,
    vegetation:vegetation?.metadata??Object.freeze({state:'unavailable',treeCount:0,surveyAuthority:false}),courthouse:landmarkState,
@@ -178,6 +207,8 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier){
    for(const mesh of meshes)mesh.dispose();
    terrain?.dispose();regional.dispose();vegetation?.dispose();courthouse?.dispose();material.dispose();aerialTexture.dispose();
    for(const facade of Object.values(facadeMaterials))facade.dispose();
+   for(const roof of Object.values(roofMaterials))roof.dispose();
+   roofDetailMaterial.dispose();
    glass.dispose();trim.dispose();doors.dispose();
   }
  });

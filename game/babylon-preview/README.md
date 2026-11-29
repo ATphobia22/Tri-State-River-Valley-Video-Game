@@ -41,3 +41,4 @@ The suite includes Node regression tests and repository CI browser tests. Verify
 6. Remove Three.js only after parity is verified; deploy and inspect the actual Pages build after merge.
 
 No deleted issue is required or recreated. No survey authority, regulatory certification or geographic accuracy guarantee is claimed.
+- The downtown building-art pass now adds deterministic LOD4 roof assemblies (gable, hip, shed, flat and parapet), a closed local PBR roof-material palette, and bounded rooftop HVAC/chimney details. Roof form and height remain artistic game geometry, not building-record or survey claims.

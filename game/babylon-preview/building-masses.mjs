@@ -51,6 +51,124 @@ function pushFacadeBox(target,{x,z,tx,tz,nx,nz,y,halfWidth,halfHeight,halfDepth=
  * The optional LOD4 detail pass creates bounded cornices, string courses,
  * corner pilasters, window frames and a single street-facing entry per building.
  */
+/** Stable footprint seed for reproducible roof variation. */
+function roofSeed(points,area){
+ const center=points.reduce((sum,p)=>[sum[0]+p[0]/points.length,sum[1]+p[1]/points.length],[0,0]);
+ return Math.abs(Math.trunc((center[0]*17.17+center[1]*31.73+area*.071)*1000));
+}
+function longestFootprintAxis(points){
+ let length=0,axis=[1,0];
+ for(let i=0;i<points.length;i++){
+  const a=points[i],b=points[(i+1)%points.length],dx=b[0]-a[0],dz=b[1]-a[1],candidate=Math.hypot(dx,dz);
+  if(candidate>length){length=candidate;axis=[dx/candidate,dz/candidate];}
+ }
+ return {axis,normal:[-axis[1],axis[0]],length};
+}
+function selectRoofStyle(properties,aspect,area,seed){
+ const hint=String(properties['roof:shape']??properties.roofShape??properties.roof_shape??'').toLowerCase();
+ if(/parapet/.test(hint))return 'parapet';
+ if(/flat/.test(hint))return 'flat';
+ if(/gable|gabled|pitched/.test(hint))return 'gable';
+ if(/hip|hipped/.test(hint))return 'hip';
+ if(/shed|lean/.test(hint))return 'shed';
+ if(area>450)return seed%2?'flat':'parapet';
+ if(aspect>1.35)return seed%5===0?'hip':'gable';
+ return seed%4===0?'gable':'hip';
+}
+function selectRoofMaterial(properties,style,seed){
+ const hint=String(properties['roof:material']??properties.roof_material??'').toLowerCase();
+ if(/metal|steel|standing seam/.test(hint))return 'metal';
+ if(/slate/.test(hint))return 'slate';
+ if(/tile|clay/.test(hint))return 'clay-tile';
+ if(/membrane|bitumen|tar|gravel|concrete/.test(hint))return 'membrane';
+ if(style==='flat'||style==='parapet')return 'membrane';
+ return seed%5===0?'clay-tile':seed%3===0?'slate':'asphalt-shingle';
+}
+function clipRoofHalf(points,nx,nz,boundary,keepGreater){
+ const clipped=[];
+ for(let i=0;i<points.length;i++){
+  const a=points[i],b=points[(i+1)%points.length];
+  const da=a[0]*nx+a[1]*nz-boundary,db=b[0]*nx+b[1]*nz-boundary;
+  const insideA=keepGreater?da>=-1e-8:da<=1e-8;
+  const insideB=keepGreater?db>=-1e-8:db<=1e-8;
+  if(insideA&&insideB)clipped.push(b);
+  else if(insideA&&!insideB){
+   const t=da/(da-db);clipped.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);
+  }else if(!insideA&&insideB){
+   const t=da/(da-db);clipped.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],b);
+  }
+ }
+ const unique=[];
+ for(const p of clipped)if(!unique.length||Math.hypot(p[0]-unique.at(-1)[0],p[1]-unique.at(-1)[1])>1e-5)unique.push(p);
+ if(unique.length>2&&Math.hypot(unique[0][0]-unique.at(-1)[0],unique[0][1]-unique.at(-1)[1])<1e-5)unique.pop();
+ return unique;
+}
+function appendRoofPolygon(target,polygon,heightAt){
+ if(polygon.length<3)return;
+ const base=target.positions.length/3;
+ for(const [x,z] of polygon)target.positions.push(x,heightAt(x,z),z);
+ for(let i=1;i<polygon.length-1;i++)target.indices.push(base,base+i+1,base+i);
+}
+function appendRoofTriangle(target,a,b,c){
+ const base=target.positions.length/3;
+ target.positions.push(...a,...b,...c);
+ target.indices.push(base,base+1,base+2);
+}
+/** Bounded, deterministic LOD4 roof silhouettes and small rooftop equipment. */
+function createRoofAssembly(points,height,area,properties){
+ const {axis,normal}=longestFootprintAxis(points),center=points.reduce((sum,p)=>[sum[0]+p[0]/points.length,sum[1]+p[1]/points.length],[0,0]);
+ const normalValues=points.map(p=>p[0]*normal[0]+p[1]*normal[1]);
+ const minNormal=Math.min(...normalValues),maxNormal=Math.max(...normalValues);
+ const span=Math.max(.2,maxNormal-minNormal),midNormal=(minNormal+maxNormal)/2,halfSpan=span/2;
+ const axisValues=points.map(p=>p[0]*axis[0]+p[1]*axis[1]);
+ const axisSpan=Math.max(...axisValues)-Math.min(...axisValues);
+ const aspect=axisSpan/span,seed=roofSeed(points,area);
+ const style=selectRoofStyle(properties,aspect,area,seed);
+ const material=selectRoofMaterial(properties,style,seed);
+ const baseY=height+.14,rise=style==='flat'||style==='parapet'?0:Math.min(3.6,Math.max(.65,halfSpan*(style==='shed'?.2:.28)));
+ const roof={positions:[],indices:[],style,material,rise,details:{positions:[],indices:[],boxCount:0}};
+ if(style==='flat'||style==='parapet'){
+  appendRoofPolygon(roof,points,()=>baseY);
+  if(style==='parapet'){
+   for(let i=0;i<points.length;i++){
+    const [x,z]=points[i],[u,v]=points[(i+1)%points.length],dx=u-x,dz=v-z,length=Math.hypot(dx,dz);
+    if(length<1)continue;
+    pushFacadeBox(roof.details,{x:(x+u)/2,z:(z+v)/2,tx:dx/length,tz:dz/length,
+     nx:dz/length,nz:-dx/length,y:height+.43,halfWidth:length/2-.04,
+     halfHeight:.27,halfDepth:.12,offset:0});
+   }
+  }
+  if(area>180){
+   for(const side of [-1,1]){
+    pushFacadeBox(roof.details,{x:center[0]+axis[0]*side*1.15,z:center[1]+axis[1]*side*1.15,
+     tx:axis[0],tz:axis[1],nx:normal[0],nz:normal[1],y:height+.49,
+     halfWidth:.58,halfHeight:.35,halfDepth:.43,offset:0});
+   }
+  }
+ }else if(style==='gable'){
+  for(const keepGreater of [false,true]){
+   const half=clipRoofHalf(points,normal[0],normal[1],midNormal,keepGreater);
+   appendRoofPolygon(roof,half,(x,z)=>baseY+rise*(1-Math.min(1,Math.abs(x*normal[0]+z*normal[1]-midNormal)/halfSpan)));
+  }
+  if(area>75){
+   const chimneyNormal=midNormal-halfSpan*.58;
+   pushFacadeBox(roof.details,{x:center[0]+normal[0]*(chimneyNormal-midNormal)+axis[0]*1.2,
+    z:center[1]+normal[1]*(chimneyNormal-midNormal)+axis[1]*1.2,tx:axis[0],tz:axis[1],
+    nx:normal[0],nz:normal[1],y:baseY+rise*.58+.45,halfWidth:.22,
+    halfHeight:.58,halfDepth:.22,offset:0});
+  }
+ }else if(style==='shed'){
+  appendRoofPolygon(roof,points,(x,z)=>baseY+rise*((x*normal[0]+z*normal[1]-minNormal)/span));
+ }else{
+  const apex=[center[0],baseY+rise,center[1]];
+  for(let i=0;i<points.length;i++){
+   const a=points[i],b=points[(i+1)%points.length];
+   appendRoofTriangle(roof,apex,[a[0],baseY,a[1]],[b[0],baseY,b[1]]);
+  }
+ }
+ return Object.freeze({...roof,details:Object.freeze(roof.details),provenance:'artistic-roof-form-from-footprint'});
+}
+
 export function buildingMasses(collection,origin,{radius=500,limit=300,excludeObjectIds=[]}={}){
  const excluded=new Set(excludeObjectIds.map(String));
  const result=[];
@@ -164,14 +282,16 @@ export function buildingMasses(collection,origin,{radius=500,limit=300,excludeOb
       halfWidth:.065,halfHeight:1.12,halfDepth:.085,offset:.11});
     }
    }
-   const roof=positions.length/3;
+   const roofCap=positions.length/3;
    for(const [x,z] of pts)positions.push(x,height,z);
-   for(let i=1;i<pts.length-1;i++)indices.push(roof,roof+i+1,roof+i);
+   for(let i=1;i<pts.length-1;i++)indices.push(roofCap,roofCap+i+1,roofCap+i);
+   const roof=createRoofAssembly(pts,height,footprintArea,properties);
    result.push({positions,indices,height,footprintArea,facadeStyle,
     facadeStyleSource:hintedStyle?'source-material-hint':'artistic-palette-variation',
     windows:{positions:windowPositions,indices:windowIndices},
     detail:Object.freeze({...detail,detailTier:'LOD4-facade-art'}),
     doors:Object.freeze({...doors,detailTier:'LOD4-entry-art'}),
+    roof,
     provenance:'artistic-estimated-height',detailTier:'LOD4-exterior-art'});
   }
  }
