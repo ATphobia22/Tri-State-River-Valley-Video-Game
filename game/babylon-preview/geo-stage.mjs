@@ -291,6 +291,12 @@ function mountSurfaceBatches(prefix,batch,assignedMaterial,detailTier){
   const roadSurfaces=buildRoadSurfaceGeometry(roads,origin,terrain?.heightAtLocal??(()=>0),{
    radiusMeters:500,maxFeatures:180,maxCenterlineVertices:4200,maxGeneratedVertices:90000
   });
+  const roadSurfaceMetadata=Object.freeze({
+   ...roadSurfaces.metadata,roadMaterial:'ambientCG Asphalt033',roadLicense:'CC0-1.0',
+   asphaltTextureCount:roadTextures.length,
+   asphaltReadyTextureCount:roadTextures.filter(texture=>texture.isReady()).length,
+   sidewalkMaterial:'ambientCG Concrete049',sidewalkTextureReuse:true
+  });
   mountSurfaceBatches('Mount-Vernon-3D-asphalt-road',roadSurfaces.road,roadSurfaceMaterial,'3D-terrain-draped-asphalt');
   mountSurfaceBatches('Mount-Vernon-3D-concrete-sidewalk',roadSurfaces.sidewalk,sidewalkMaterial,'3D-raised-sidewalk');
   mountSurfaceBatches('Mount-Vernon-3D-curb-and-gutter',roadSurfaces.curb,curbMaterial,'3D-curb-and-gutter');
@@ -365,7 +371,7 @@ function mountSurfaceBatches(prefix,batch,assignedMaterial,detailTier){
    nominalMaxHeightMeters:courthouse.asset.nominalMaxHeightMeters,
    surveyAuthority:false
   }):Object.freeze({state:'fallback-extrusion',error:courthouseError||'asset-unavailable'});
-  return Object.freeze({state:'source-plotted',roadSegments:roadLines.length,roadSurfaces:roadSurfaces.metadata,buildingOutlines:buildingLines.length,
+  return Object.freeze({state:'source-plotted',roadSegments:roadLines.length,roadSurfaces:roadSurfaceMetadata,buildingOutlines:buildingLines.length,
    artisticBuildings:masses.length,estimatedFacadeWindows:windowCount,facadeDetailBoxes:detailBoxCount,
    facadeMaterials:facadeMaterialsMetadata,
    entryDoors:entryDoorCount,facadeDrawBatches:[...facadeChunks.values()].reduce((sum,chunks)=>sum+chunks.length,0),
