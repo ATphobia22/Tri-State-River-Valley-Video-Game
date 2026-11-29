@@ -96,6 +96,7 @@ void geography.ready.then(info=>{
  geographicState=info.state==='source-plotted'?'source-plotted':'unavailable';
  qa.terrainResolution=geography.setTerrainResolution(resolve(quality.value).terrainResolution);
  qa.geography=info;
+ qa.worldCollisionObstacleCount=adventure.setWorldObstacles(info.externalTownAssets?.assets||[]);
  qa.vegetation=geography.vegetation?.metadata??info.vegetation??null;
  for(const [id,visible] of layerVisibility)geography.setLayerVisible(id,visible);
  qa.worldLayers=Object.fromEntries(layerVisibility);
