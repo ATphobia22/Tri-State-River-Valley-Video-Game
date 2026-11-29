@@ -89,14 +89,15 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.heroState !== 'loading'", timeout=45000)
                 page.wait_for_function("""() => {
                   const qa=window.__RIVER_BABYLON_QA__;
-                  return qa?.playerPosition3D && Number.isFinite(qa.playerGroundY) &&
-                         Number.isFinite(qa.heroGroundY) && Number.isFinite(qa.scoutGroundY) &&
+                  return qa?.playerPosition3D && qa.playerGroundSampled===true &&
+                         Number.isFinite(qa.playerGroundY) && Number.isFinite(qa.heroGroundY) &&
+                         Number.isFinite(qa.scoutGroundY) &&
                          Math.abs(qa.scoutGroundY-qa.playerGroundY)<1.0;
                 }""", timeout=30000)
                 hero = page.evaluate("window.__RIVER_BABYLON_QA__")
                 assert hero["heroState"] == "rigged", hero
                 assert hero["waypointMarkerType"] == "ground-ring" and hero["waypointMarkerCount"] == 3, hero
-                assert hero["terrainGroundFollow"] is True and hero["terrainGroundSampled"] is True, hero
+                assert hero["terrainGroundFollow"] is True and hero["terrainGroundSampled"] is True and hero["playerGroundSampled"] is True, hero
                 assert abs(hero["playerPosition3D"]["y"] - hero["playerGroundY"]) < 1e-5, hero
                 assert abs(hero["heroGroundY"] - hero["playerGroundY"]) < 1e-3, hero
                 assert hero["heroBoneCount"] == 27, hero
