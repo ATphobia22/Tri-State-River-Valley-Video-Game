@@ -122,3 +122,21 @@ test('saved Scout state drives an animated Babylon companion in the live activit
  assert.match(companion,/scout-wagging-tail/);
  assert.match(companion,/scout-leg/);
 });
+
+test('Babylon player position and discovered landmarks are isolated per selected save slot',async()=>{
+ const {createAdventure}=await import(pathToFileURL(path.resolve(__dirname,'../babylon-preview/gameplay.mjs')).href);
+ const storage=memoryStorage(),adventure=createAdventure({storage});
+ assert.equal(adventure.setPosition(12,14),true);
+ adventure.discover('courthouse');
+ assert.equal(adventure.setSaveSlot(1),true);
+ assert.deepEqual(adventure.snapshot().position,{x:30,z:0});
+ assert.deepEqual(adventure.snapshot().discovered,[]);
+ assert.equal(adventure.setPosition(-100,100),true);
+ adventure.discover('dock');
+ assert.equal(adventure.setSaveSlot(0),true);
+ assert.deepEqual(adventure.snapshot().position,{x:12,z:14});
+ assert.deepEqual(adventure.snapshot().discovered,['courthouse']);
+ assert.equal(adventure.setSaveSlot(1),true);
+ assert.deepEqual(adventure.snapshot().position,{x:-100,z:100});
+ assert.deepEqual(adventure.snapshot().discovered,['dock']);
+});
