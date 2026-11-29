@@ -150,11 +150,16 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     control = page.locator(f'[data-move="{name}"]')
                     control.scroll_into_view_if_needed()
                     bounds = control.bounding_box()
-                    page.mouse.move(bounds["x"] + bounds["width"]/2, bounds["y"] + bounds["height"]/2)
+                    cx = bounds["x"] + bounds["width"]/2
+                    cy = bounds["y"] + bounds["height"]/2
+                    target = page.evaluate("(x,y) => document.elementFromPoint(x,y)?.closest('[data-move]')?.dataset.move", cx, cy)
+                    assert target == name, {"control": name, "hit": target, "bounds": bounds}
+                    page.mouse.move(cx, cy)
                     page.mouse.down()
+                    page.wait_for_function(f"window.__RIVER_BABYLON_QA__.activeMovementKeys.includes('{name}')", timeout=3000)
                     page.wait_for_timeout(duration)
                     page.mouse.up()
-                    page.wait_for_timeout(200)
+                    page.wait_for_function(f"!window.__RIVER_BABYLON_QA__.activeMovementKeys.includes('{name}')", timeout=3000)
                 for _ in range(16):
                     if page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x") <= -52:
                         break
