@@ -1,4 +1,4 @@
-import {mapUvsToAtlas} from './terrain-atlas.mjs';
+import {mapUvsToAtlas,terrainEdgeProfiles} from './terrain-atlas.mjs';
 const RAD=Math.PI/180,EARTH_RADIUS=6371008.8;
 const finite=v=>typeof v==='number'&&Number.isFinite(v);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -60,7 +60,7 @@ export function buildTerrainGeometry(grid,{origin,extentMeters=1600,resolution=1
   const a=row*resolution+col,b=a+1,c=a+resolution,d=c+1;
   indices[k++]=a;indices[k++]=c;indices[k++]=b;indices[k++]=b;indices[k++]=c;indices[k++]=d;
  }
- const atlasUvs=mapUvsToAtlas(uvs,atlasRect);
- return Object.freeze({positions,uvs:atlasUvs,sourceUvs:uvs,indices,resolution,extentMeters,minHeightMeters:minimum,maxHeightMeters:maximum,
+ const atlasUvs=mapUvsToAtlas(uvs,atlasRect),edges=terrainEdgeProfiles(positions,resolution);
+ return Object.freeze({positions,uvs:atlasUvs,sourceUvs:uvs,edges,indices,resolution,extentMeters,minHeightMeters:minimum,maxHeightMeters:maximum,
   heightRangeMeters:maximum-minimum,centerHeightMeters:sampler.centerHeightMeters});
 }
