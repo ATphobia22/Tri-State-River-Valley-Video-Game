@@ -91,11 +91,12 @@ const physicsQaMode=new URLSearchParams(location.search).get('qa')==='physics';
 if(physicsQaMode){
  qa.runPhysicsAcceptance=()=>{
   if(!physicsRuntime?.enabled)return Object.freeze({state:'fallback',reason:physicsRuntime?.snapshot?.().reason||'Havok is not initialized'});
-  const x=-480,z=-480,ground=geography?.terrain?.heightAtLocal(x,z);
-  const y=Number.isFinite(ground)?ground:0,ids=[
+  const x=-480,z=-480,y=0,ids=[
    'qa-acceptance-floor','qa-acceptance-ramp','qa-acceptance-step','qa-acceptance-wall'
   ];
   let slopeController=null,stepController=null,wallController=null;
+  // Remove production terrain/building contacts for the isolated flat test pad, then restore them.
+  physicsRuntime.registerWorld({terrainMesh:null,buildings:[],heightAtLocal:()=>0});
   const finitePosition=p=>p&&[p.x,p.y,p.z].every(Number.isFinite);
   try{
    const floor=physicsRuntime.addStaticBox(ids[0],{x,y:y-.1,z,width:40,height:.2,depth:40});
@@ -146,6 +147,11 @@ if(physicsQaMode){
   }finally{
    slopeController?.dispose();stepController?.dispose();wallController?.dispose();
    for(const id of ids)physicsRuntime.removeBody(id);
+   physicsRuntime.registerWorld({
+    terrainMesh:geography?.terrain?.mesh||null,
+    buildings:geographyInfo?.externalTownAssets?.assets||[],
+    heightAtLocal:(px,pz)=>geography?.terrain?.heightAtLocal(px,pz)??0
+   });
   }
  };
 }
