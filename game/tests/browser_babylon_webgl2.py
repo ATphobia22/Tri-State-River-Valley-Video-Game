@@ -391,12 +391,22 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 # The deterministic Node suite also covers room-wall collision and portal persistence.
                 page.evaluate("""() => localStorage.setItem('river-babylon-webgl2-adventure-v1',
                   JSON.stringify({version:1,discovered:[],hour:16,position:{x:-38,z:49}}))""")
-                # A live 3D scene may keep async asset/physics requests active; DOM readiness plus the saved-state assertion below is the real gate.
-                page.reload(wait_until="domcontentloaded", timeout=60000)
-                page.wait_for_function("""() => {
-                  const qa=window.__RIVER_BABYLON_QA__;
-                  return qa?.playable===true && qa.playerPosition?.x===-38 && qa.playerPosition?.z===49;
-                }""", timeout=30000)
+                # The module bootstrap is the readiness contract. Wait for navigation commit,
+                # then explicitly wait for the new page's QA state; DOMContentLoaded can stall
+                # behind unrelated live asset requests on software-rendered WebGL runners.
+                page.reload(wait_until="commit", timeout=60000)
+                try:
+                    page.wait_for_function("""() => {
+                      const qa=window.__RIVER_BABYLON_QA__;
+                      return qa?.playable===true && qa.playerPosition?.x===-38 && qa.playerPosition?.z===49;
+                    }""", timeout=60000, polling=100)
+                except Exception:
+                    print(json.dumps({"reload_bootstrap_failure": name, "errors": errors,
+                        "readyState": page.evaluate("document.readyState"),
+                        "status": page.locator("#status").inner_text() if page.locator("#status").count() else None,
+                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
+                    page.screenshot(path=str(out / f"{name}-reload-bootstrap-failure.png"))
+                    raise
                 page.wait_for_function("document.getElementById('fishing-cast')?.disabled === false", timeout=15000)
                 reached_pier = page.locator("#fishing-cast").is_enabled()
                 assert reached_pier, {"device": name, "player": page.evaluate(
