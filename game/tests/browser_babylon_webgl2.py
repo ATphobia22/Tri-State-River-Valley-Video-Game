@@ -63,6 +63,10 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert geo["artisticBuildings"] > 0 and geo["facadeDetailBoxes"] > 0, geo
                 assert geo["entryDoors"] > 0 and 0 < geo["facadeDrawBatches"] <= 15, geo
                 assert geo["roadSegments"] > 0 and geo["buildingOutlines"] > 0, geo
+                roof_styles = geo.get("roofStyles") or {}
+                assert geo.get("roofAssemblies") == geo["artisticBuildings"], geo
+                assert geo.get("roofDrawBatches", 0) > 0 and geo.get("roofFeatures", 0) > 0, geo
+                assert sum(roof_styles.values()) == geo["artisticBuildings"] and len(roof_styles) >= 2, geo
                 # A successful terrain preview must also prove that the four regional GLBs
                 # actually decoded and mounted; a swallowed optional-loader error is not acceptance.
                 regional = geo.get("regionalWorld") or {}
