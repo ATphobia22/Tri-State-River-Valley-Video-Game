@@ -61,6 +61,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert physics_acceptance.get("tallWall", {}).get("passed") is True, physics_acceptance
                 assert physics_acceptance.get("wallSlide", {}).get("passed") is True, physics_acceptance
                 assert physics_acceptance.get("collisionRecovery", {}).get("passed") is True, physics_acceptance
+                assert physics_acceptance.get("clearLane", {}).get("passed") is True, physics_acceptance
                 assert physics_acceptance.get("allPassed") is True, physics_acceptance
                 print(json.dumps({"viewport": name, "physics_acceptance": physics_acceptance}, default=str))
                 version = page.evaluate("""() => {
