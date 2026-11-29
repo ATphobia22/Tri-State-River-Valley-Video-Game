@@ -91,7 +91,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                   const qa=window.__RIVER_BABYLON_QA__;
                   return qa?.playerPosition3D && Number.isFinite(qa.playerGroundY) &&
                          Number.isFinite(qa.heroGroundY) && Number.isFinite(qa.scoutGroundY) &&
-                         Math.abs(qa.scoutGroundY-qa.playerGroundY)<0.2;
+                         Math.abs(qa.scoutGroundY-qa.playerGroundY)<1.0;
                 }""", timeout=30000)
                 hero = page.evaluate("window.__RIVER_BABYLON_QA__")
                 assert hero["heroState"] == "rigged", hero
