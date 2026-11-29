@@ -74,6 +74,7 @@ test('Havok creates real static and dynamic bodies and reports bounded world col
 test('Havok runtime uses local npm WASM and does not add a CDN or runtime network request',()=>{
  const source=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/physics-runtime.mjs'),'utf8');
  const vite=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/vite.config.mjs'),'utf8');
+ const main=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/main.js'),'utf8');
  assert.ok(source.includes("from '@babylonjs/havok'"));
  assert.ok(source.includes('new HavokPlugin(true, havok)'));
  assert.ok(source.includes('PhysicsShapeType.MESH'));
@@ -84,6 +85,10 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
  assert.ok(source.includes('setPosition(vector(target))'));
  assert.ok(!source.includes('cdn.babylonjs.com')&&!source.includes('https://'));
  assert.ok(vite.includes('assetsInclude'));
+ assert.ok(main.includes('let sharedActivities=null,playerPhysicsAttached=false,adventure=null;'));
+ assert.ok(main.includes('if(geographyInfo && adventure && !playerPhysicsAttached)'));
+ assert.ok(main.indexOf('physicsRuntime.registerWorld')<main.indexOf('physicsRuntime.createCharacterController'),
+  'world colliders must be registered before the Havok player capsule is created');
 });
 
 test('physics movement updates transient position without writing localStorage every frame',async()=>{
