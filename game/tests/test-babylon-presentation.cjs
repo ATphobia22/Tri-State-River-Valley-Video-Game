@@ -34,6 +34,7 @@ test('mobile Babylon controls are collapsible and default closed at phone widths
  assert.match(html,/id="panel-toggle"/);
  assert.ok(html.includes('aside.collapsed #panel-content{display:none}'));
  assert.ok(html.includes('max-width:95vw;z-index:5}#actions button'));
+ assert.ok(html.includes('max-height:calc(100vh - 110px);overflow-y:auto'));
  assert.ok(html.includes('@media(max-width:600px)'));
  assert.ok(main.includes("matchMedia?.('(max-width: 600px)')"));
  assert.ok(main.includes("panelToggle?.addEventListener('click',togglePanel)"));
