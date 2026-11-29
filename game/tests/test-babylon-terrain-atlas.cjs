@@ -57,3 +57,17 @@ test('Babylon preview exposes accessible independent world-layer controls',()=>{
  assert.match(main,/geography\.setLayerVisible\(id,visible\)/);
  assert.match(main,/world-layer-status/);
 });
+
+test('regular terrain grids expose four finite row-major seam profiles',async()=>{
+ const {terrainEdgeProfiles}=await api;
+ const positions=new Float32Array([
+  0,1,0, 1,2,0,
+  0,3,1, 1,4,1
+ ]);
+ const edges=terrainEdgeProfiles(positions,2);
+ assert.deepEqual(Array.from(edges.south),[1,2]);
+ assert.deepEqual(Array.from(edges.north),[3,4]);
+ assert.deepEqual(Array.from(edges.west),[1,3]);
+ assert.deepEqual(Array.from(edges.east),[2,4]);
+ assert.throws(()=>terrainEdgeProfiles(positions,3),/square grid/);
+});
