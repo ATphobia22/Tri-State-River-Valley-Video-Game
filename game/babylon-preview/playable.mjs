@@ -90,6 +90,28 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
   interact();
  }
  function cycleTime(){if(game.setTime(game.snapshot().hour===16?21:16))markPositionPersisted();updateHUD();}
+ function setTime(hour){
+  const changed=game.setTime(hour);
+  if(changed){markPositionPersisted();updateHUD();}
+  return changed;
+ }
+ function setPosition(x,z,persist=true){
+  const moved=game.setPosition(x,z,persist);
+  if(moved){
+   physicsCharacterController?.teleportTo({x,y:groundAt(x,z)+1.5,z});
+   markPositionPersisted();updateHUD();
+  }
+  return moved;
+ }
+ function setSaveSlot(slot){
+  const changed=game.setSaveSlot(slot);
+  if(changed){
+   const position=game.snapshot().position;
+   physicsCharacterController?.teleportTo({x:position.x,y:groundAt(position.x,position.z)+1.5,z:position.z});
+   markPositionPersisted();updateHUD();
+  }
+  return changed;
+ }
  function onKeyDown(event){
   const tag=event.target?.tagName?.toLowerCase();if(tag==='select'||tag==='input')return;
   const key=event.key.toLowerCase();
@@ -236,5 +258,6 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
   interactButton?.removeEventListener('click',handleInteraction);cycleButton?.removeEventListener('click',cycleTime);
  }
  window.addEventListener('pagehide',stop,{once:true});
- return Object.freeze({snapshot:game.snapshot,stop,attachHeroVisual,attachPhysicsController,setWorldObstacles:game.setWorldObstacles,scout});
+ return Object.freeze({snapshot:game.snapshot,stop,attachHeroVisual,attachPhysicsController,
+  setWorldObstacles:game.setWorldObstacles,setPosition,setTime,setSaveSlot,scout});
 }
