@@ -3,7 +3,6 @@ import functools
 import io
 import wave
 import http.server
-import asyncio
 import json
 import os
 from pathlib import Path
@@ -74,20 +73,20 @@ with Server(("127.0.0.1", 0), Handler) as server:
                         "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
                     raise
                 try:
-                    physics_acceptance = await asyncio.wait_for(
-                        page.evaluate("window.__RIVER_BABYLON_QA__.runPhysicsAcceptance()"),
-                        timeout=45
-                    )
-                except asyncio.TimeoutError:
+                    physics_acceptance = page.evaluate("""async () => await Promise.race([
+                      window.__RIVER_BABYLON_QA__.runPhysicsAcceptance(),
+                      new Promise((_, reject) => setTimeout(
+                        () => reject(new Error('Havok collision acceptance probe exceeded 45 seconds')), 45000
+                      ))
+                    ])""")
+                except Exception as probe_error:
                     try:
-                        timeout_qa = await asyncio.wait_for(
-                            page.evaluate("window.__RIVER_BABYLON_QA__ || null"), timeout=5
-                        )
+                        timeout_qa = page.evaluate("window.__RIVER_BABYLON_QA__ || null")
                     except Exception as diagnostic_error:
                         timeout_qa = {"diagnosticError": str(diagnostic_error)}
                     print(json.dumps({"physics_acceptance_timeout": name,
-                        "qa": timeout_qa}, default=str))
-                    raise TimeoutError("Havok collision acceptance probe exceeded 45 seconds")
+                        "error": str(probe_error), "qa": timeout_qa}, default=str))
+                    raise
                 assert physics_acceptance.get("state") == "completed", physics_acceptance
                 assert physics_acceptance.get("backend") == "Havok Physics V2", physics_acceptance
                 assert physics_acceptance.get("slope", {}).get("passed") is True, physics_acceptance
