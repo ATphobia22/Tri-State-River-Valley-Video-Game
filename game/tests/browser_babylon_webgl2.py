@@ -152,7 +152,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     bounds = control.bounding_box()
                     cx = bounds["x"] + bounds["width"]/2
                     cy = bounds["y"] + bounds["height"]/2
-                    target = page.evaluate("(x,y) => document.elementFromPoint(x,y)?.closest('[data-move]')?.dataset.move", cx, cy)
+                    target = page.evaluate("(p) => document.elementFromPoint(p.x,p.y)?.closest('[data-move]')?.dataset.move", {"x": cx, "y": cy})
                     assert target == name, {"control": name, "hit": target, "bounds": bounds}
                     page.mouse.move(cx, cy)
                     page.mouse.down()
