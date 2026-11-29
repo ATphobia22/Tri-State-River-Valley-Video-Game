@@ -79,8 +79,14 @@ with Server(("127.0.0.1", 0), Handler) as server:
                         timeout=45
                     )
                 except asyncio.TimeoutError:
+                    try:
+                        timeout_qa = await asyncio.wait_for(
+                            page.evaluate("window.__RIVER_BABYLON_QA__ || null"), timeout=5
+                        )
+                    except Exception as diagnostic_error:
+                        timeout_qa = {"diagnosticError": str(diagnostic_error)}
                     print(json.dumps({"physics_acceptance_timeout": name,
-                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
+                        "qa": timeout_qa}, default=str))
                     raise TimeoutError("Havok collision acceptance probe exceeded 45 seconds")
                 assert physics_acceptance.get("state") == "completed", physics_acceptance
                 assert physics_acceptance.get("backend") == "Havok Physics V2", physics_acceptance
