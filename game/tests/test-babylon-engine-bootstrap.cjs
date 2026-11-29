@@ -35,6 +35,7 @@ test('production defaults to WebGL2 even when WebGPU is supported',async()=>{
  assert.equal(result.backend,'webgl2');
  assert.deepEqual(events,['webgl2-create']);
  assert.equal(PRODUCTION_RENDERER_POLICY.preferredBackend,'webgl2');
+ assert.equal(PRODUCTION_RENDERER_POLICY.fallbackBackend,'webgl2');
  assert.equal(PRODUCTION_RENDERER_POLICY.optionalWebGPU,true);
 });
 
