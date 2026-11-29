@@ -61,6 +61,7 @@ function disabledRuntime(reason) {
     replaceTerrain: () => false,
     registerWorld: () => snapshot,
     addStaticBox: () => null,
+    removeBody: () => false,
     addDynamicSphere: () => null,
     setLinearVelocity: () => false,
     applyImpulse: () => false,
