@@ -403,7 +403,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 # then explicitly wait for the new page's QA state; DOMContentLoaded can stall
                 # behind unrelated live asset requests on software-rendered WebGL runners.
                 context = page.context
-                context.close()
+                page.close()
                 page = context.new_page()
                 page.on("pageerror", lambda err: errors.append(str(err)))
                 page.goto(url, wait_until="networkidle", timeout=60000)
@@ -464,7 +464,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     # Evidence capture is best-effort; all gameplay assertions above remain mandatory.
                     print(json.dumps({"viewport": name, "screenshot": "skipped", "reason": str(screenshot_error)}))
                 print(json.dumps({"viewport": name, "context": version, "status": "render-smoke-passed"}))
-                page.close()
+                context.close()
         finally:
             browser.close()
     server.shutdown()
