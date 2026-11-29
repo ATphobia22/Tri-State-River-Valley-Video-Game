@@ -1,26 +1,57 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const path=require('node:path');const {pathToFileURL}=require('node:url');
 const loader=import(pathToFileURL(path.resolve(__dirname,'../babylon-preview/ion-3dtiles-adapter.mjs')).href);
-test('ion metadata is never production authority',async()=>{
- const {validateCandidate}=await loader;
- const c={assetId:6204792,type:'3DTILES',status:'ION_COMPLETE_METADATA_ONLY'};
- assert.equal(validateCandidate(c).productionEligible,false);
- assert.throws(()=>validateCandidate({...c,productionApproved:true}),/approval/);
- assert.throws(()=>validateCandidate({...c,assetId:6204790}),/inventory/);
- assert.throws(()=>validateCandidate({...c,type:'TERRAIN'}),/mismatch/);
+const candidate={assetId:6204792,type:'3DTILES',status:'ION_COMPLETE_METADATA_ONLY'};
+const asset=Object.freeze({
+ id:'ion-6204792-preview',ionAssetId:6204792,kind:'tileset',license:'CC0-1.0',
+ source:'Cesium ion asset 6204792 source metadata',technicallyUsable:true,
+ integrityVerified:true,assetSha256:'a'.repeat(64),verifiedFileCount:2,totalBytes:136,tileCount:1,
+ surveyApproved:false,verticalDatum:'UNVERIFIED',controlPoints:0,productionApproved:false
 });
-test('tile lifecycle requires registration, aborts, and disposes',async()=>{
+test('ion metadata is not geographic authority or a game-art approval gate',async()=>{
+ const {validateCandidate}=await loader;
+ const item=validateCandidate(candidate);
+ assert.equal(item.assetId,6204792);
+ assert.equal(item.metadataOnly,true);
+ assert.equal(item.surveyAuthority,false);
+ assert.equal(validateCandidate({...candidate,productionApproved:true}).assetId,6204792);
+ assert.throws(()=>validateCandidate({...candidate,assetId:6204790}),/inventory/);
+ assert.throws(()=>validateCandidate({...candidate,type:'TERRAIN'}),/mismatch/);
+});
+test('licensed and integrity-verified game-art pack loads without survey registration or human approval',async()=>{
+ const {createTileController}=await loader;
+ let disposed=0,loaded=0,passed=null;
+ const ctl=createTileController({maxTiles:30,loader:async(item,opts)=>{
+  loaded++;assert.equal(item.assetId,6204792);assert.equal(opts.maxTiles,30);
+  passed=opts.admission;return {dispose:async()=>{disposed++;}};
+ }});
+ await ctl.load(candidate,{asset});
+ assert.equal(loaded,1);assert.equal(ctl.isLoaded,true);
+ assert.equal(passed.admitted,true);assert.equal(passed.surveyAuthority,false);
+ await ctl.unload();
+ assert.equal(disposed,1);assert.equal(ctl.isLoaded,false);
+});
+test('game-art admission rejects missing license or incomplete integrity but not missing survey data',async()=>{
+ const {createTileController}=await loader;
+ let loaded=0;
+ const ctl=createTileController({loader:async()=>{loaded++;return {dispose(){}};}});
+ await assert.rejects(ctl.load(candidate),/game-art admission/);
+ await assert.rejects(ctl.load(candidate,{asset:{...asset,license:'unknown'}}),/game-art admission/);
+ await assert.rejects(ctl.load(candidate,{asset:{...asset,integrityVerified:false}}),/game-art admission/);
+ await assert.rejects(ctl.load(candidate,{asset:{...asset,verifiedFileCount:0}}),/game-art admission/);
+ assert.equal(loaded,0);
+});
+test('tile lifecycle aborts and disposes resources without a registration argument',async()=>{
  const {createTileController}=await loader;
  let disposed=0,loaded=0;
- const ctl=createTileController({maxTiles:30,loader:async (_,opts)=>{loaded++;assert.equal(opts.maxTiles,30);return {dispose:async()=>{disposed++;}};}});
- const c={assetId:6204792,type:'3DTILES',status:'ION_COMPLETE_METADATA_ONLY'};
- await assert.rejects(ctl.load(c),/registration/);
- assert.equal(loaded,0);
- await ctl.load(c,{registration:{admitted:true}});
+ const ctl=createTileController({maxTiles:30,loader:async(_,opts)=>{
+  loaded++;assert.equal(opts.maxTiles,30);return {dispose:async()=>{disposed++;}};
+ }});
+ await ctl.load(candidate,{asset});
  assert.equal(ctl.isLoaded,true);
  await ctl.unload();
  assert.equal(disposed,1);assert.equal(ctl.isLoaded,false);
  const a=new AbortController();a.abort();
- await assert.rejects(ctl.load(c,{registration:{admitted:true},signal:a.signal}),/aborted/);
+ await assert.rejects(ctl.load(candidate,{asset,signal:a.signal}),/aborted/);
  assert.equal(loaded,1);
 });
