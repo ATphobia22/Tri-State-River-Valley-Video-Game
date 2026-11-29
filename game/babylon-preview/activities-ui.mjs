@@ -61,7 +61,7 @@ export function installSharedActivities({scene,adventure,qa}){
   mesh.parent=homeRoot;mesh.position.set(...position);mesh.rotation.z=rotationZ;mesh.material=mat;return mesh;
  }
  homeBox('homestead-main-house',8,4,6,[0,2,0],homeWall);
- homeBox('homestead-front-porch',3.2,.3,2.0,[0,.35,4],[homeTrim][0]);
+ homeBox('homestead-front-porch',3.2,.3,2.0,[0,.35,4],homeTrim);
  homeBox('homestead-front-door',1.15,2.4,.14,[0,1.2,3.08],homeTrim);
  for(const x of [-2.25,2.25])homeBox('homestead-front-window',1.25,1.2,.14,[x,2.55,3.08],homeGlass);
  homeBox('homestead-roof-left',4.8,.28,6.5,[-2.05,4.1,0],homeRoof,Math.PI/7);
@@ -218,6 +218,9 @@ export function installSharedActivities({scene,adventure,qa}){
   if(!bobberAggregate)bobber.position.y=.45+Math.sin(now*.004)*.13;
   updateUI();
  });
+ const initialSave=session.snapshot().save;
+ adventure.setTime(initialSave.time);
+ emitEnvironment();
  updateUI();
  return Object.freeze({
   onDiscover,session,setPhysicsRuntime,
