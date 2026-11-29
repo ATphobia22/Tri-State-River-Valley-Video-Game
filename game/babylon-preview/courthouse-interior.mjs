@@ -276,7 +276,7 @@ export function mountCourthouseInterior(scene,{heightAtLocal=()=>0}={}){
   metadata,
   prompt,
   interact,
-  setVisible(value){visible=Boolean(value);if(!visible)root.setEnabled(false);},
+  setVisible(value){visible=Boolean(value);outsideRing.setEnabled(visible);if(!visible)root.setEnabled(false);},
   dispose
  });
 }
