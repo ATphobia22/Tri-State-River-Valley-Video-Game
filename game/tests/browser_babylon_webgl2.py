@@ -73,17 +73,30 @@ with Server(("127.0.0.1", 0), Handler) as server:
                         "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
                     raise
                 preflight_qa = page.evaluate("window.__RIVER_BABYLON_QA__ || null")
+                page.evaluate("""() => {
+                  const qa=window.__RIVER_BABYLON_QA__;
+                  qa.physicsAcceptanceResult=null;
+                  qa.physicsAcceptanceError=null;
+                  qa.runPhysicsAcceptance().then(
+                    result=>{qa.physicsAcceptanceResult=result;},
+                    error=>{qa.physicsAcceptanceError=String(error?.message||error);}
+                  );
+                }""")
                 try:
-                    physics_acceptance = page.evaluate("""async () => await Promise.race([
-                      window.__RIVER_BABYLON_QA__.runPhysicsAcceptance(),
-                      new Promise((_, reject) => setTimeout(
-                        () => reject(new Error('Havok collision acceptance probe exceeded 45 seconds')), 45000
-                      ))
-                    ])""")
+                    page.wait_for_function("""() => {
+                      const qa=window.__RIVER_BABYLON_QA__;
+                      return qa?.physicsAcceptanceResult!==null || !!qa?.physicsAcceptanceError;
+                    }""", timeout=45000, polling=100)
                 except Exception as probe_error:
                     print(json.dumps({"physics_acceptance_timeout": name,
                         "error": str(probe_error), "qa": preflight_qa}, default=str))
                     raise
+                probe_state=page.evaluate("""() => ({
+                  result:window.__RIVER_BABYLON_QA__?.physicsAcceptanceResult,
+                  error:window.__RIVER_BABYLON_QA__?.physicsAcceptanceError
+                })""")
+                assert not probe_state.get("error"), probe_state
+                physics_acceptance=probe_state.get("result")
                 assert physics_acceptance.get("state") == "completed", physics_acceptance
                 assert physics_acceptance.get("backend") == "Havok Physics V2", physics_acceptance
                 assert physics_acceptance.get("slope", {}).get("passed") is True, physics_acceptance
