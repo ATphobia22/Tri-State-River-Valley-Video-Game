@@ -1,0 +1,86 @@
+name: Import licensed exterior buildings and PBR materials
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'game/assets/external/ingestion-plan.json'
+      - 'game/tools/ingest-external-assets.mjs'
+      - 'game/tools/extract-material-bundles.py'
+      - 'game/babylon-preview/external-town-assets.mjs'
+      - 'game/babylon-preview/geo-stage.mjs'
+      - 'game/tests/test-external-ingestion.cjs'
+      - 'game/tests/test_external_material_archive.py'
+      - 'game/tests/test-babylon-external-town-assets.cjs'
+      - '.github/workflows/ingest-external-game-assets.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: river-valley-external-asset-ingestion
+  cancel-in-progress: false
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned game dependencies
+        run: npm --prefix game ci --ignore-scripts --no-audit --no-fund
+      - name: Test safe asset intake before network downloads
+        run: |
+          node --test game/tests/test-external-ingestion.cjs
+          python -m unittest discover -s game/tests -p test_external_material_archive.py -v
+      - name: Retrieve publisher GLBs and PBR material sets
+        run: node game/tools/ingest-external-assets.mjs
+      - name: Verify imported manifest and local file integrity
+        run: |
+          node --test game/tests/test-external-ingestion.cjs game/tests/test-babylon-external-town-assets.cjs
+          python -m unittest discover -s game/tests -p test_external_material_archive.py -v
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root=Path('game/assets/external/imported')
+          manifest=json.loads((root/'manifest.json').read_text())
+          assert manifest['importedModelCount']==6
+          assert manifest['importedMaterialCount']==4
+          for model in manifest['models']:
+              item=model['files']['model']
+              data=Path('game')/item['path']
+              assert data.is_file() and data.stat().st_size==item['bytes']
+              assert hashlib.sha256(data.read_bytes()).hexdigest()==item['sha256']
+          for material in manifest['materials']:
+              directory=root/'ambientcg'/material['id']
+              for item in material['extracted']['files']:
+                  data=directory/item['path']
+                  assert data.is_file() and data.stat().st_size==item['bytes']
+                  assert hashlib.sha256(data.read_bytes()).hexdigest()==item['sha256']
+          print('PASS: all model binaries and extracted PBR maps match the import receipt')
+          PY
+      - name: Build the Babylon WebGL2 preview with local imported assets
+        run: npm --prefix game run build:babylon-preview
+      - name: Run gameplay and world regression suite
+        run: |
+          python -m pip install -r game/requirements.txt
+          npm --prefix game test
+          npm --prefix game run build
+      - name: Commit imported third-party files without overwriting concurrent main changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add game/assets/external/imported
+          if git diff --cached --quiet; then
+            echo "No imported asset changes."
+            exit 0
+          fi
+          git commit -m "Import CC0 town buildings and PBR surface materials"
+          git pull --rebase origin main
+          git push origin HEAD:main

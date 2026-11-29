@@ -13,7 +13,7 @@ test('every external candidate records category, license, source and honest inge
  for(const asset of catalog.externalSources){
   assert.ok(asset.id&&asset.publisher&&asset.url&&asset.license,asset.id);
   assert.ok(Array.isArray(asset.categories)&&asset.categories.length,asset.id);
-  assert.equal(asset.status,'catalogued-not-ingested',asset.id);
+  assert.ok(['catalogued-not-ingested','partially-ingested','ingested'].includes(asset.status),asset.id);
  }
 });
 test('integrated project assets are not mislabeled as external downloads',()=>{
@@ -35,4 +35,16 @@ test('expanded source records include pack-level license evidence and useful gam
 test('legacy game assets are protected until replacement parity is proven',()=>{
  assert.ok(catalog.ingestionRules.some(rule=>/Do not remove or move a currently referenced original model/.test(rule)));
  assert.ok(catalog.ingestionRules.some(rule=>/Archive superseded originals/.test(rule)));
+});
+
+test('publisher-backed import plan is allowlisted and carries CC0 evidence',()=>{
+ const plan=JSON.parse(fs.readFileSync(path.join(__dirname,'../assets/external/ingestion-plan.json'),'utf8'));
+ assert.equal(plan.license,'CC0-1.0');
+ assert.equal(plan.materialLicense,'CC0-1.0');
+ assert.equal(plan.models.length,6);
+ assert.equal(plan.materialIds.length,4);
+ const grab3d=catalog.externalSources.find(item=>item.id==='grab3d-city-builder-pack');
+ const ambient=catalog.externalSources.find(item=>item.id==='ambientcg-selected-pbr-sets');
+ assert.equal(grab3d.status,'catalogued-not-ingested');
+ assert.equal(ambient.status,'catalogued-not-ingested');
 });

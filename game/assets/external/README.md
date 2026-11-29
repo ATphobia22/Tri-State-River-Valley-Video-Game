@@ -60,3 +60,20 @@ Do not delete or relocate the current courthouse, barn, cottage, pier, boat, Riv
 ## Player-facing presentation
 
 Player menus should use familiar options such as **Performance**, **Balanced**, and **Cinematic**. Do not expose internal mesh counts, triangle budgets, coordinate math, scientific terminology, frame timings, or build-pipeline details in normal gameplay screens. Keep detailed diagnostics in developer-only QA output.
+
+
+## Publisher-backed exterior and PBR import
+
+The fixed ingestion plan in `ingestion-plan.json` selects six individual CC0 exterior buildings from [Grab3D's City Builder Pack](https://grab3d.com/packs/city-builder-pack/): corner shop, bookstore, pizzeria, cafe, suburban family house, and market hall. Their individual publisher API records, full GLB files, `LICENSE.txt`, source manifests, dimensions, PBR channel declarations, origin disclosures, byte lengths, and SHA-256 hashes are preserved under `imported/grab3d/`.
+
+The same workflow downloads and safely extracts 1K-JPG PBR map sets for Bricks 097, Asphalt 033, Concrete 049, and Wood 099 from ambientCG's official API. The source ZIP checksums and every extracted texture/document checksum are recorded in `imported/manifest.json`. Source texture maps remain developer-side assets until a runtime material assignment explicitly uses them.
+
+Run the publisher import locally from the repository root with:
+
+```sh
+node game/tools/ingest-external-assets.mjs
+```
+
+The GitHub Actions workflow `.github/workflows/ingest-external-game-assets.yml` runs on changes to the allowlist/import pipeline or by manual dispatch. It verifies the source files, tests safe extraction, builds the Babylon preview, runs the existing game regression/build pipeline, then commits only the imported asset directory. The generated commit is never force-pushed.
+
+Babylon's `external-town-assets.mjs` loads only the allowlisted local GLBs, enforces same-origin requests, verifies SHA-256 before decode, selects footprint-compatible building placements, drapes them to the existing game terrain, and excludes substituted footprints from fallback massing. These are closed LOD4 exteriors, not enterable interiors. The project-original courthouse, characters, wildlife, and legacy runtime models are not replaced or deleted.

@@ -1,0 +1,45 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const {pathToFileURL}=require('node:url');
+const fs=require('node:fs');
+const root=path.resolve(__dirname,'..');
+const modulePromise=import(pathToFileURL(path.join(root,'tools','ingest-external-assets.mjs')).href);
+function makeGlb(document){
+ const json=Buffer.from(JSON.stringify(document));
+ const jsonPad=(4-json.length%4)%4;
+ const paddedJson=Buffer.concat([json,Buffer.alloc(jsonPad,0x20)]);
+ const binary=Buffer.from([1,2,3,4]);
+ const total=12+8+paddedJson.length+8+binary.length;
+ const out=Buffer.alloc(total);
+ out.write('glTF',0,'ascii');out.writeUInt32LE(2,4);out.writeUInt32LE(total,8);
+ out.writeUInt32LE(paddedJson.length,12);out.writeUInt32LE(0x4e4f534a,16);paddedJson.copy(out,20);
+ const binOffset=20+paddedJson.length;
+ out.writeUInt32LE(binary.length,binOffset);out.writeUInt32LE(0x004e4942,binOffset+4);binary.copy(out,binOffset+8);
+ return out;
+}
+test('external ingestion accepts only exact allowlisted slugs',async()=>{
+ const {validateModelSlug}=await modulePromise;
+ assert.equal(validateModelSlug('corner-shop',['corner-shop']),'corner-shop');
+ for(const value of ['../corner-shop','Corner-Shop','corner_shop','https://evil.test/model.glb','bookstore'])
+  assert.throws(()=>validateModelSlug(value,['corner-shop']),/allowlist/);
+});
+test('publisher GLB inspection validates complete v2 chunks and embedded assets',async()=>{
+ const {validateGlb}=await modulePromise;
+ const good=makeGlb({asset:{version:'2.0'},buffers:[{byteLength:4}],meshes:[{primitives:[{attributes:{POSITION:0}}]}],materials:[{}]});
+ assert.deepEqual(validateGlb(good).meshes,1);
+ assert.throws(()=>validateGlb(Buffer.from('not-glb')),/GLB/);
+ const external=makeGlb({asset:{version:'2.0'},buffers:[{byteLength:4,uri:'https://bad.test/x.bin'}],meshes:[{}],materials:[{}]});
+ assert.throws(()=>validateGlb(external),/external/);
+ const compressed=makeGlb({asset:{version:'2.0'},extensionsRequired:['EXT_meshopt_compression'],meshes:[{}],materials:[{}]});
+ assert.throws(()=>validateGlb(compressed),/extensions/);
+});
+test('ingestion source records pin official model and surface-material allowlists',()=>{
+ const plan=JSON.parse(fs.readFileSync(path.join(root,'assets','external','ingestion-plan.json'),'utf8'));
+ assert.equal(plan.license,'CC0-1.0');
+ assert.deepEqual(plan.models,['corner-shop','bookstore','pizzeria','cafe','suburban-family-house','market-hall']);
+ assert.deepEqual(plan.materialIds,['Bricks097','Asphalt033','Concrete049','Wood099']);
+ assert.equal(plan.limits.modelCount,plan.models.length);
+ assert.equal(plan.limits.materialCount,plan.materialIds.length);
+});

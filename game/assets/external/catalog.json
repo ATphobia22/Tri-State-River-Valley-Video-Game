@@ -381,6 +381,52 @@
         "LOD5"
       ],
       "notes": "Choose individual materials through the API and retain each material ID, map set, resolution, and source metadata."
+    },
+    {
+      "id": "grab3d-city-builder-pack",
+      "title": "City Builder Pack",
+      "publisher": "Grab3D",
+      "url": "https://grab3d.com/packs/city-builder-pack/",
+      "apiUrl": "https://grab3d.com/developers/",
+      "license": "CC0-1.0",
+      "licenseEvidenceUrl": "https://grab3d.com/developers/",
+      "categories": [
+        "downtown-buildings",
+        "suburban-buildings",
+        "street-props",
+        "vehicles"
+      ],
+      "formats": [
+        "GLB",
+        "FBX",
+        "BLEND",
+        "USDZ",
+        "OBJ"
+      ],
+      "notes": "203 publisher-listed models in five kits. This import workflow selects six individual exterior buildings; source-level pack remains only partially ingested.",
+      "status": "catalogued-not-ingested"
+    },
+    {
+      "id": "ambientcg-selected-pbr-sets",
+      "title": "Selected PBR surface material sets",
+      "publisher": "ambientCG",
+      "url": "https://ambientcg.com/",
+      "apiUrl": "https://docs.ambientcg.com/api/v3/assets/",
+      "license": "CC0-1.0",
+      "licenseEvidenceUrl": "https://docs.ambientcg.com/license/",
+      "categories": [
+        "brick",
+        "asphalt",
+        "concrete",
+        "wood",
+        "PBR-materials"
+      ],
+      "formats": [
+        "ZIP",
+        "JPEG"
+      ],
+      "notes": "Four 1K-JPG surface sets are downloaded and safely extracted by the external asset ingestion workflow; manifest records individual map hashes.",
+      "status": "catalogued-not-ingested"
     }
   ],
   "ingestionRules": [

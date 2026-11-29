@@ -13,6 +13,7 @@ import {loadVerifiedCourthouse} from './landmark-asset.mjs';
 import {mountTerrainStage} from './terrain-stage.mjs';
 import {mountRegionalWorld} from './regional-world.mjs';
 import {mountVegetationStage} from './vegetation-stage.mjs';
+import {mountExternalTownAssets} from './external-town-assets.mjs';
 import leafon2025Url from '../reference/mount-vernon/leafon-2025-overlay.png?url';
 import leafon2025Receipt from '../reference/mount-vernon/leafon-2025-receipt.json';
 
@@ -59,7 +60,7 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
  const doors=new PBRMaterial('downtown-lod4-entry-wood',scene);
  doors.albedoColor=new Color3(.19,.095,.052);doors.roughness=.68;doors.metallic=.015;doors.backFaceCulling=false;
  const controller=new AbortController();
- let vegetation=null;
+ let vegetation=null,externalStage=null;
  const regional=mountRegionalWorld(scene,{origin,signal:controller.signal,nearRadiusMeters:520});
  let courthouse=null,courthouseError=null;
  const courthouseReady=loadVerifiedCourthouse({scene,signal:controller.signal})
@@ -119,8 +120,13 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier){
     heightAtLocal:terrain.heightAtLocal,density:densityForResolution(getTerrainResolution()),maxTrees:120
    });
   }
+  externalStage=mountExternalTownAssets(scene,{
+   features:buildings.features,origin,terrainHeightAtLocal:terrain?.heightAtLocal??(()=>0),
+   signal:controller.signal,excludeObjectIds:courthouse?[anchors.courthouse.footprintObjectID]:[]
+  });
+  const externalTownAssets=await externalStage.ready;
   const masses=buildingMasses(buildings,origin,{
-   excludeObjectIds:courthouse?[anchors.courthouse.footprintObjectID]:[]
+   excludeObjectIds:[...(courthouse?[anchors.courthouse.footprintObjectID]:[]),...(externalTownAssets.footprintObjectIds||[])]
   });
   const facadeChunks=new Map(),windowChunks=[],detailChunks=[],doorChunks=[];
   let windowCount=0,detailBoxCount=0,entryDoorCount=0;
@@ -156,6 +162,7 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier){
    sourceImageryYear:2023,newestImageryYear:terrain?.metadata?.newestImageryYear??2023,
    leafon2025Overlay:terrain?.metadata?.leafon2025Overlay??null,regionalWorld:regionalInfo,
    vegetation:vegetation?.metadata??Object.freeze({state:'unavailable',treeCount:0,surveyAuthority:false}),courthouse:landmarkState,
+   externalTownAssets,
    horizontalCRS:'EPSG:4326',verticalDatumVerified:false,registered3DTiles:0,
    terrain:terrain?.metadata||Object.freeze({state:'unavailable',error:terrainError||'heightmap-unavailable',surveyAuthority:false,verticalDatumVerified:false}),
    note:'Approximate game-art terrain, batched LOD4 facade geometry and a project-original landmark; no survey authority'});
@@ -165,22 +172,9 @@ function mountChunks(prefix,chunks,assignedMaterial,detailTier){
   get courthouse(){return courthouse;},get terrain(){return terrain;},
   setTerrainResolution(value){const result=terrain?.setResolution(value)??0;regional.setLod(value);vegetation?.setDensity(densityForResolution(value));return result;},
   get vegetation(){return vegetation;},
-  setLayerVisible(layer,visible){
-   if(typeof visible!=='boolean')throw new TypeError('layer visibility must be boolean');
-   let targets=[];
-   if(layer==='terrain')targets=[ground,terrain?.mesh,terrain?.overlayMesh].filter(Boolean);
-   else if(layer==='buildings')targets=meshes.filter(mesh=>/LOD4|downtown-artistic-building|downtown-window|downtown-lod4/.test(mesh.name||''));
-   else if(layer==='river')targets=regional.riverMeshList||[];
-   else if(layer==='vegetation')targets=vegetation?.meshes||[];
-   else if(layer==='courthouse')targets=courthouse?.meshes||[];
-   else if(layer==='street-context')targets=meshes.filter(mesh=>/centerline-context|footprint-and-block-outline|courthouse-source-footprint/.test(mesh.name||''));
-   else if(layer==='tiles')return Object.freeze({visible:false,count:0,reason:'No admitted 3D Tiles layer is mounted in this scene'});
-   else throw new Error('unknown world layer: '+layer);
-   for(const mesh of targets)mesh.setEnabled(visible);
-   return Object.freeze({visible,count:targets.length});
-  },
   dispose(){
    controller.abort();
+   externalStage?.dispose();
    for(const mesh of meshes)mesh.dispose();
    terrain?.dispose();regional.dispose();vegetation?.dispose();courthouse?.dispose();material.dispose();aerialTexture.dispose();
    for(const facade of Object.values(facadeMaterials))facade.dispose();

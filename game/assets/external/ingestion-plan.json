@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "publisher": "Grab3D",
+  "publisherApi": "https://grab3d.com/api/v1/models/{slug}.json",
+  "publisherPack": "https://grab3d.com/packs/city-builder-pack/",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "models": [
+    "corner-shop",
+    "bookstore",
+    "pizzeria",
+    "cafe",
+    "suburban-family-house",
+    "market-hall"
+  ],
+  "materialPublisher": "ambientCG",
+  "materialApi": "https://ambientcg.com/api/v3/assets",
+  "materialLicense": "CC0-1.0",
+  "materialLicenseUrl": "https://docs.ambientcg.com/license/",
+  "materialVariant": "1K-JPG",
+  "materialIds": [
+    "Bricks097",
+    "Asphalt033",
+    "Concrete049",
+    "Wood099"
+  ],
+  "limits": {
+    "modelBytesEach": 8388608,
+    "materialArchiveBytesEach": 12582912,
+    "totalDownloadBytes": 83886080,
+    "modelCount": 6,
+    "materialCount": 4
+  },
+  "policy": [
+    "Only publisher API model metadata and direct download links may select the allowlisted slugs.",
+    "Require exact CC0-1.0 metadata plus the downloaded publisher license file for each model.",
+    "Download full GLB variants and verify GLB v2 headers, JSON/BIN chunks, embedded dependencies, byte lengths, and SHA-256.",
+    "Download 1K-JPG ambientCG material archives selected by fixed asset IDs and verify archive sizes and safe extraction.",
+    "Keep third-party assets separate from all project-original models; do not replace the courthouse, characters, wildlife, or original buildings automatically.",
+    "Use imported building models only as optional LOD4 exterior substitutions on eligible existing building footprints; retain source footprint placement and original fallback massing.",
+    "Store the import manifest, source license documents, publisher model manifests, and file hashes with the assets."
+  ]
+}
