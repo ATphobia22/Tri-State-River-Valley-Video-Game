@@ -63,7 +63,21 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
    if(transition.position&&!game.setPosition(transition.position.x,transition.position.z)){
     qa.interiorError='courthouse portal destination was blocked by the game collision map';
    }else{
-    if(transition.position)physicsCharacterController?.teleportTo({x:transition.position.x,y:groundAt(transition.position.x,transition.position.z)+1.5,z:transition.position.z});
+    if(transition.position&&physicsCharacterController){
+     const target={x:transition.position.x,y:groundAt(transition.position.x,transition.position.z)+1.5,z:transition.position.z};
+     try{
+      const teleported=physicsCharacterController.teleportTo(target);
+      if(!teleported||Math.hypot(teleported.x-target.x,teleported.z-target.z)>.05)
+       throw Error('Havok capsule did not accept the interior portal destination');
+     }catch(error){
+      // A renderer/physics backend failure must never strand the player outside an interior.
+      qa.physicsPortalFallback=String(error?.message||error);
+      try{physicsCharacterController.dispose();}catch{}
+      physicsCharacterController=null;
+      qa.characterController={state:'deterministic-fallback',backend:'existing-gameplay-collision',
+       reason:'portal-teleport-fallback'};
+     }
+    }
     if(transition.position)markPositionPersisted();
     qa.interiorState=transition.action;
     qa.interiorId=transition.interiorId||'posey-county-courthouse-lobby';
