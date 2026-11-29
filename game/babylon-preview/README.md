@@ -7,7 +7,7 @@ This directory contains the Babylon.js 9.37.2 WebGL2 runtime and migration surfa
 - The legacy Three.js game remains the complete production gameplay baseline until equivalent Babylon.js play-throughs pass.
 - Babylon.js is the forward rendering/runtime target; dependencies are pinned in `game/package.json` and `game/package-lock.json`.
 - The GitHub Pages build packages the playable game and the Babylon preview. Keep existing offline and hosted paths working while migration proceeds.
-- The preview includes source-linked regional scene loading, a first 1.6 km Babylon terrain patch from the existing 257 × 257 3DEP-derived heightmap, aerial-image draping, terrain-draped streets/buildings, artistic building masses, local media, a playable hero, shared activity/progression rules, and bounded verified-asset transport. It now also builds deterministic LOD4-style oak, sycamore and cottonwood instances from Mount Vernon road centerlines and regional river mesh boundaries, excludes building footprints and unavailable DEM cells, and scales instance density with the graphics preset.
+- The preview includes source-linked regional scene loading, a first 1.6 km Babylon terrain patch from the existing 257 × 257 3DEP-derived heightmap, aerial-image draping, terrain-draped streets/buildings, artistic building masses, LOD4-style instanced oak/sycamore/cottonwood roadside and riparian vegetation derived from existing road/water geometry, articulated PBR deer/turkey/rabbit hierarchical-transform rigs correctly anchored at the hunting clearing, with distance-based detail LOD and culling, local media, a playable hero, shared activity/progression rules, and bounded verified-asset transport.
 - Approximate elevations, footprint-derived dimensions, artistic registration and generated geometry are permitted for game presentation. They are not survey claims.
 
 ## Game-art intake
@@ -34,7 +34,7 @@ The suite includes Node regression tests and repository CI browser tests. Verify
 ## Migration completion criteria
 
 1. Maintain Babylon.js 9.37.2, WebGL2-only rendering and pinned dependencies.
-2. Finish 3D world presentation: terrain, streets, river, landmark/courthouse, detailed buildings/interiors, foliage, PBR materials, wildlife and character rigs.
+2. Finish 3D world presentation: terrain, streets, river, landmark/courthouse, detailed buildings/interiors, expanded foliage, PBR materials, additional wildlife and character rigs. The current wildlife models are procedural hierarchical-transform rigs, not skinned animal GLBs.
 3. Preserve fishing, farming, cooking, hunting, quests, inventory/progression and local saves with full gameplay parity.
 4. Use adaptive LOD, instancing, KTX2/Meshopt, H3, PMTiles and the official NASA AMMOS Babylon 3D Tiles adapter where they demonstrably improve the shipped game.
 5. Validate desktop/mobile browser stability, rendering, interaction, asset licensing/integrity, load time and memory budgets.
