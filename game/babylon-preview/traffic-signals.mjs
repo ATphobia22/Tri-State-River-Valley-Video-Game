@@ -66,7 +66,7 @@ export function mountTrafficSignals(scene,intersections,heightAtLocal=()=>0,{max
     component:key,source:TRAFFIC_SIGNAL_POLICY.source,surveyAuthority:false});meshes.push(merged);}
  }
  const metadata=Object.freeze({state:'generated',intersectionCount:selected.length,signalHeadCount:headCount,
-  poleCount:parts.poles.length,armCount:parts.arms.length,lensCount:parts.red.length+parts.amber.length+parts.green.length,
+  poleCount:parts.poles.length,armCount:parts.arms.length,lensCount:parts.redLit.length+parts.redUnlit.length+parts.amberLit.length+parts.amberUnlit.length+parts.greenLit.length+parts.greenUnlit.length,
   activeAspectPolicy:'opposed-red-green-static-game-art',meshBatchCount:meshes.length,source:TRAFFIC_SIGNAL_POLICY.source,
   license:TRAFFIC_SIGNAL_POLICY.license,gameArt:true,surveyAuthority:false});
  return Object.freeze({meshes:Object.freeze(meshes),metadata,dispose(){
