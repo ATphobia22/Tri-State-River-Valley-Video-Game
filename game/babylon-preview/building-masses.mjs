@@ -130,7 +130,7 @@ function createRoofAssembly(points,height,area,properties){
  const baseY=height+.14;
  const rise=style==='flat'||style==='parapet'?0:Math.min(3.6,Math.max(.65,halfSpan*(style==='shed'?.2:.28)));
  const roof={positions:[],indices:[],style,material,rise,details:{positions:[],indices:[],boxCount:0}};
- const features={fasciaSegments:0,gutterSegments:0,downspouts:0,ridgeCapCount:0,dormers:0,vents:0,skylights:0,standingSeams:0};
+ const features={fasciaSegments:0,gutterSegments:0,downspouts:0,ridgeCapCount:0,dormers:0,vents:0,skylights:0,standingSeams:0,parapetCopingSegments:0};
  const point=(along,across,y)=>[axis[0]*along+normal[0]*across,y,axis[1]*along+normal[1]*across];
  let ridge=null;
  let ridgeStartAxis=minAxis,ridgeEndAxis=maxAxis;
@@ -150,9 +150,13 @@ function createRoofAssembly(points,height,area,properties){
    for(let i=0;i<points.length;i++){
     const [x,z]=points[i],[u,v]=points[(i+1)%points.length],dx=u-x,dz=v-z,length=Math.hypot(dx,dz);
     if(length<1)continue;
-    pushFacadeBox(roof.details,{x:(x+u)/2,z:(z+v)/2,tx:dx/length,tz:dz/length,
-     nx:dz/length,nz:-dx/length,y:height+.43,halfWidth:length/2-.04,
+    const edgeFrame={x:(x+u)/2,z:(z+v)/2,tx:dx/length,tz:dz/length,nx:dz/length,nz:-dx/length};
+    pushFacadeBox(roof.details,{...edgeFrame,y:height+.43,halfWidth:length/2-.04,
      halfHeight:.27,halfDepth:.12,offset:0});
+    // A separate coping cap gives the parapet a readable top silhouette.
+    pushFacadeBox(roof.details,{...edgeFrame,y:height+.73,halfWidth:length/2-.04,
+     halfHeight:.055,halfDepth:.16,offset:.015});
+    features.parapetCopingSegments++;
    }
   }
   if(area>120){
