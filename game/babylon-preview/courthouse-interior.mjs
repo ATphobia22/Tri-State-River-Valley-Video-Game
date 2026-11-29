@@ -14,6 +14,7 @@ export function mountCourthouseInterior(scene,{heightAtLocal=()=>0}={}){
  root.position.set(spec.room.centerX,groundY,spec.room.centerZ);
  root.metadata={kind:'enterable-game-interior',id:spec.id,gameArt:true,
   provenance:'project-original-procedural-interior',surveyAuthority:false};
+ root.setEnabled(false);
  const meshes=[],materials=[],lights=[];
  const makeMaterial=(name,color,{roughness=.82,metallic=0,emissive=null}={})=>{
   const material=new PBRMaterial(name,scene);
@@ -200,11 +201,24 @@ export function mountCourthouseInterior(scene,{heightAtLocal=()=>0}={}){
   root.dispose(false,false);
   for(const material of materials)material.dispose(false,false);
  }
+ function prompt(position){
+  const inside=!!position&&Number.isFinite(position.x)&&Number.isFinite(position.z)&&
+   position.x>=spec.bounds.minX&&position.x<=spec.bounds.maxX&&
+   position.z>=spec.bounds.minZ&&position.z<=spec.bounds.maxZ;
+  root.setEnabled(inside);
+  return courthouseInteriorPrompt(position);
+ }
+ function interact(position){
+  const result=interactWithCourthouseInterior(position);
+  if(result.handled&&result.action==='enter')root.setEnabled(true);
+  if(result.handled&&result.action==='exit')root.setEnabled(false);
+  return result;
+ }
  return Object.freeze({
   get meshes(){return meshes.slice();},
   metadata,
-  prompt:courthouseInteriorPrompt,
-  interact:interactWithCourthouseInterior,
+  prompt,
+  interact,
   dispose
  });
 }
