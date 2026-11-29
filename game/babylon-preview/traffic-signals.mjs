@@ -44,7 +44,7 @@ export function mountTrafficSignals(scene,intersections,heightAtLocal=()=>0,{max
    housing.position.set(headX,ground+3.88,headZ);housing.rotation.y=yaw;parts.housings.push(housing);
    for(const [key,offset] of [['red',.31],['amber',0],['green',-.31]]){
     const lens=MeshBuilder.CreateSphere('traffic-signal-'+key+'-lens',{diameter:.205,segments:10},scene);
-    lens.position.set(headX,ground+3.88+offset,headZ+.185);
+    lens.position.set(headX+Math.sin(yaw)*.185,ground+3.88+offset,headZ+Math.cos(yaw)*.185);
     lens.rotation.y=yaw;parts[key].push(lens);
    }
    headCount++;
