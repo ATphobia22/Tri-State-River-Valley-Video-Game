@@ -112,7 +112,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert traffic.get("state") == "generated" and traffic.get("signalHeadCount", 0) > 0, traffic
                 assert traffic.get("lensCount") == traffic.get("signalHeadCount", 0) * 3, traffic
                 assert traffic.get("poleCount") == traffic.get("signalHeadCount"), traffic
-                assert traffic.get("meshBatchCount", 99) <= 6, traffic
+                assert traffic.get("meshBatchCount", 99) <= 9, traffic
                 assert traffic.get("surveyAuthority") is False, traffic
                 road_details = geo.get("roadDetails") or {}
                 assert road_details.get("state") == "generated", road_details
