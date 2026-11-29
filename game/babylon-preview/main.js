@@ -51,6 +51,7 @@ const staticShadowCasters=new Set();
 const physicsAbort=new AbortController();
 let physicsRuntime=null,geographyInfo=null,worldPhysicsRegistered=false,activityPhysicsAttached=false;
 let sharedActivities=null,playerPhysicsAttached=false,adventure=null;
+let sceneHasRendered=false,playerPhysicsAttachAttempts=0,playerPhysicsAttachScheduled=false;
 let geographicState='loading';
 let geography=null,qa=null;
 function applyQuality(name){
@@ -192,20 +193,40 @@ function attachPhysicsRuntime(){
    heightAtLocal:(x,z)=>geography?.terrain?.heightAtLocal(x,z)??0});
   worldPhysicsRegistered=true;
  }
- if(geographyInfo && adventure && !playerPhysicsAttached){
+ if(geographyInfo && adventure && !playerPhysicsAttached && sceneHasRendered &&
+    playerPhysicsAttachAttempts<3){
+  playerPhysicsAttachAttempts++;
   const position=adventure.snapshot().position;
   const sampledGround=geography?.terrain?.heightAtLocal(position.x,position.z);
   // The initial spawn can sit outside the current terrain tile extent. Match the
   // playable's ground sampler: only finite terrain samples are valid elevations.
   const ground=Number.isFinite(sampledGround)?sampledGround:0;
-  const character=physicsRuntime.createCharacterController({
-   x:position.x,y:ground+1.5,z:position.z
-  },{capsuleHeight:3,capsuleRadius:.8});
-  if(character){
-   playerPhysicsAttached=adventure.attachPhysicsController(character);
-   qa.physicsCharacter=playerPhysicsAttached?'havok-swept-capsule':'deterministic-fallback';
-  }else{
+  let character=null;
+  try{
+   character=physicsRuntime.createCharacterController({
+    x:position.x,y:ground+1.5,z:position.z
+   },{capsuleHeight:3,capsuleRadius:.8});
+   if(character && adventure.attachPhysicsController(character)){
+    playerPhysicsAttached=true;
+    qa.physicsCharacter='havok-swept-capsule';
+    qa.physicsAttachState='attached';
+   }else{
+    character?.dispose();
+    qa.physicsCharacter='deterministic-fallback';
+    qa.physicsAttachState='controller-unavailable';
+   }
+  }catch(error){
+   character?.dispose();
    qa.physicsCharacter='deterministic-fallback';
+   qa.physicsAttachState='error';
+   qa.physicsAttachError=String(error?.message||error);
+  }
+  if(!playerPhysicsAttached && playerPhysicsAttachAttempts<3 && !playerPhysicsAttachScheduled){
+   playerPhysicsAttachScheduled=true;
+   scene.onAfterRenderObservable.addOnce(()=>{
+    playerPhysicsAttachScheduled=false;
+    attachPhysicsRuntime();
+   });
   }
  }
  if(sharedActivities&&!activityPhysicsAttached){
@@ -214,6 +235,10 @@ function attachPhysicsRuntime(){
  }
  qa.physics=physicsRuntime.snapshot();
 }
+scene.onAfterRenderObservable.addOnce(()=>{
+ sceneHasRendered=true;
+ attachPhysicsRuntime();
+});
 void createPhysicsRuntime(scene,{signal:physicsAbort.signal}).then(runtime=>{
  physicsRuntime=runtime;qa.physics=runtime.snapshot();attachPhysicsRuntime();
 }).catch(error=>{
