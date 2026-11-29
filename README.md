@@ -1,10 +1,10 @@
 # River Valley — A Family Adventure
 
-[Play the browser game](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/) · [Standalone Babylon WebGL2 preview](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/babylon/babylon-preview.html) · [Detailed game guide](game/README.md)
+[Play the browser game](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/) · [Standalone Babylon WebGPU / WebGL2 preview](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/babylon/babylon-preview.html) · [Detailed game guide](game/README.md)
 
 **River Valley — A Family Adventure** is an online-first, family-friendly 3D browser game inspired by Mount Vernon, Posey County, Indiana, and the Ohio–Wabash River Valley. Explore a stylized landscape with River Explorer and Scout, enjoy non-graphic outdoor activities and local mini-games, and save progress in your browser. A separately built, single-file offline edition is provided.
 
-**Published game version:** `1.13.0` (from `game/package.json`). **Production gameplay:** existing Three.js / WebGL runtime. **Babylon.js 9.37.2 / WebGL2 migration preview:** now includes the 257 × 257-derived terrain source with adaptive 65–257 mesh resolutions, 2023 aerial imagery with a partial 2025 leaf-on overlay, regional Posey County and Ohio River GLBs with downtown LODs, PBR streets and detailed buildings, enterable courthouse and commercial interiors, the 27-bone River Explorer, procedural wildlife rigs, canonical fishing/farming/cooking/hunting progression, Havok Physics V2 terrain/building collision and a swept player capsule on WebAssembly-SIMD-capable browsers, a dynamic fishing bobber, and readable downtown street signs with 3D traffic signals. Unsupported SIMD devices retain deterministic movement/collision fallback. **Important:** Babylon remains a separate migration target until full gameplay parity is verified; Three.js has not been removed.
+**Published game version:** `1.13.0` (from `game/package.json`). **Production gameplay:** existing Three.js / WebGL runtime. **Babylon.js 9.37.2 / WebGPU-first with WebGL2 fallback migration preview:** now includes the 257 × 257-derived terrain source with adaptive 65–257 mesh resolutions, 2023 aerial imagery with a partial 2025 leaf-on overlay, regional Posey County and Ohio River GLBs with downtown LODs, PBR streets and detailed buildings, enterable courthouse and commercial interiors, the 27-bone River Explorer, procedural wildlife rigs, canonical fishing/farming/cooking/hunting progression, Havok Physics V2 terrain/building collision and a swept player capsule on WebAssembly-SIMD-capable browsers, a dynamic fishing bobber, and readable downtown street signs with 3D traffic signals. Unsupported SIMD devices retain deterministic movement/collision fallback. **Important:** Babylon remains a separate migration target until full gameplay parity is verified; Three.js has not been removed.
 
 > **Geographic accuracy:** This is a fictional game, not a survey-certified digital twin. Official-derived references are mixed with approximate terrain, buildings, river levels, town vignettes, animals and generated art. Game-art admission permits approximate placement and reconstruction but never establishes survey, cadastral, navigation or engineering authority.
 
@@ -15,7 +15,7 @@
 | Main browser game | [Play now](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/) | Online-first hosted build; source under `game/` |
 | Game page | [game.html](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/game.html) | Same core playable experience |
 | Standalone offline build | [Download source-tree HTML](game/River_Valley_Family_Adventure_OFFLINE.html) | Generated with `npm --prefix game run build`; open the local HTML on a supported desktop browser |
-| Babylon preview | [WebGL2 preview](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/babylon/babylon-preview.html) | Separate migration target; not feature-parity certified |
+| Babylon preview | [WebGPU / WebGL2 preview](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/babylon/babylon-preview.html) | Separate migration target; not feature-parity certified |
 | Auto-3D City Builder | [Builder hub](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/auto-3d-city-builder/) | Spatial/art experimentation, not certified world geometry |
 
 The hosted site intentionally **does not register a service worker**. An old cache-cleanup worker may still exist in the packaged distribution to unregister previous installations; it is not a re-enabled offline PWA. To play without a network connection, use the downloadable offline HTML. Local browser saves are not cloud backups.
@@ -46,7 +46,7 @@ GitHub Pages (online-first playable Three.js game)
              |
   game/tools/build_pages.py --> _site/ (Pages artifact)
 
-Standalone Babylon.js 9.37.2 / WebGL2 preview
+Standalone Babylon.js 9.37.2 / WebGPU-first / WebGL2 preview
   game/babylon-preview/main.js
   game/babylon-preview/playable.mjs
   game/babylon-preview/quality.mjs
@@ -69,7 +69,7 @@ Preserved source datasets + licensed game-art assets
 | Area | Key paths | Responsibility |
 | --- | --- | --- |
 | Gameplay | [`game/src/`](game/src/), [`game/README.md`](game/README.md) | Existing world, character, wildlife, physics approximations, saving and activities |
-| Babylon migration | [`game/babylon-preview/`](game/babylon-preview/) | WebGL2 production candidate, cameras, visual quality and isolated preview tests |
+| Babylon migration | [`game/babylon-preview/`](game/babylon-preview/) | WebGPU-first / WebGL2 fallback candidate, cameras, visual quality and isolated preview tests |
 | Geographic source data | [`game/reference/mount-vernon/`](game/reference/mount-vernon/), [`game/data/control/posey/`](game/data/control/posey/) | Preserved source provenance and separate scientific validation; never a game-art admission gate |
 | Processing | [`game/tools/`](game/tools/), [`auto-3d-city-builder/pipeline/`](auto-3d-city-builder/pipeline/) | Terrain, mesh, texture and packaging tools; many are opt-in or candidate-only |
 | Tests | [`game/tests/`](game/tests/) | Node/Python contracts, WebGL Chromium checks and Pages QA |
@@ -107,7 +107,7 @@ npm --prefix game run build
 npm --prefix game test
 python game/tools/build_pages.py --output _site
 
-# Babylon / WebGL2 preview
+# Babylon / WebGPU-first / WebGL2 preview
 npm --prefix game run build:babylon-preview
 
 # Software/package gates
