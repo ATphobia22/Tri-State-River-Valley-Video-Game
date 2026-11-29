@@ -1,12 +1,19 @@
-// Candidate-only Cesium ion bridge. Never use ion metadata as surveyed control.
+// Optional Cesium ion metadata bridge for licensed fictional game-art packs.
+// Ion metadata is discovery information only; it is never survey or registration authority.
+import {assessTilesetGameArt} from './game-art-admission.mjs';
+
 export const ASSETS=Object.freeze({6204792:'3DTILES',6155964:'TERRAIN'});
+
 export function validateCandidate(manifest){
- if(!manifest||!Object.hasOwn(ASSETS,manifest.assetId))throw Error('asset not in approved inventory');
+ if(!manifest||!Object.hasOwn(ASSETS,manifest.assetId))throw Error('asset not in approved discovery inventory');
  if(manifest.type!==ASSETS[manifest.assetId])throw Error('ion type mismatch');
  if(manifest.status!=='ION_COMPLETE_METADATA_ONLY')throw Error('ion metadata not verified');
- if(manifest.productionApproved===true)throw Error('independent geographic release approval required');
- return Object.freeze({assetId:manifest.assetId,type:manifest.type,productionEligible:false});
+ return Object.freeze({
+  assetId:manifest.assetId,type:manifest.type,metadataOnly:true,
+  surveyAuthority:false,registrationRequired:false
+ });
 }
+
 export function createTileController({loader,maxTiles=70}={}){
  if(typeof loader!=='function')throw Error('Babylon-compatible loader required');
  if(!Number.isSafeInteger(maxTiles)||maxTiles<1||maxTiles>250)throw Error('invalid tile budget');
@@ -18,10 +25,12 @@ export function createTileController({loader,maxTiles=70}={}){
   const old=active;active=null;
   if(old){old.controller.abort();old.cleanup();await old.resource.dispose();}
  }
- async function load(candidate,{registration,signal}={}){
+ async function load(candidate,{asset,signal}={}){
   const item=validateCandidate(candidate);
   if(signal?.aborted)throw Error('aborted');
-  if(!registration?.admitted)throw Error('registration gate required');
+  if(!asset||asset.ionAssetId!==item.assetId)throw Error('game-art admission failed: ion asset identity mismatch');
+  const admission=assessTilesetGameArt(asset);
+  if(!admission.admitted)throw Error('game-art admission failed: '+admission.reasons.join(', '));
   const id=++generation;
   const previousPending=pending;pending=null;
   if(previousPending){previousPending.controller.abort();previousPending.cleanup();}
@@ -42,7 +51,7 @@ export function createTileController({loader,maxTiles=70}={}){
   const session={id,controller,cleanup:()=>signal?.removeEventListener('abort',cancel)};
   pending=session;
   try{
-   const resource=await loader(item,{signal:controller.signal,maxTiles});
+   const resource=await loader(item,{signal:controller.signal,maxTiles,asset,admission});
    if(!resource||typeof resource.dispose!=='function')throw Error('disposable loader resource required');
    if(controller.signal.aborted||id!==generation){
     await resource.dispose();
@@ -50,7 +59,10 @@ export function createTileController({loader,maxTiles=70}={}){
    }
    active={...session,resource};
    if(pending===session)pending=null;
-   return {assetId:item.assetId,maxTiles,productionEligible:false};
+   return Object.freeze({
+    assetId:item.assetId,maxTiles,gameArtAdmitted:true,
+    productionEligible:true,surveyAuthority:false
+   });
   }catch(error){
    if(pending===session)pending=null;
    session.cleanup();
