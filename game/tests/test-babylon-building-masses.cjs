@@ -93,3 +93,55 @@ test('LOD4 Babylon stage batches facade, glazing, trim and doors below 32-bit in
  assert.match(stage,/facadeDetailBoxes/);
  assert.match(stage,/entryDoors/);
 });
+
+function rectangle(properties={},halfLon=.0002,halfLat=.00008){
+ const west=-87.895-halfLon,east=-87.895+halfLon,south=-37.932-halfLat,north=-37.932+halfLat;
+ return {type:'FeatureCollection',features:[{type:'Feature',properties,geometry:{type:'Polygon',
+  coordinates:[[[west,south],[east,south],[east,north],[west,north],[west,south]]]}}]};
+}
+
+test('LOD4 hip roofs have a real ridge, eaves, gutters, downspouts, dormers and standing seams',async()=>{
+ const {buildingMasses}=await load;
+ const mass=buildingMasses(rectangle({'roof:shape':'hip','roof:material':'standing seam metal'}),origin)[0];
+ const roof=mass.roof;
+ assert.equal(roof.style,'hip');
+ assert.equal(roof.material,'metal');
+ assert.ok(roof.ridge&&roof.ridge.length>8,roof.ridge);
+ assert.equal(roof.features.ridgeCapCount,1);
+ assert.ok(roof.features.fasciaSegments>=4,roof.features);
+ assert.ok(roof.features.gutterSegments>=4,roof.features);
+ assert.ok(roof.features.downspouts>=2,roof.features);
+ assert.ok(roof.features.dormers>=1,roof.features);
+ assert.ok(roof.features.standingSeams>=4,roof.features);
+ assert.ok(roof.positions.length>0&&roof.indices.length>0);
+ assert.ok(roof.positions.every(Number.isFinite));
+ assert.ok(roof.indices.every(i=>Number.isInteger(i)&&i>=0&&i<roof.positions.length/3));
+ assert.equal(roof.details.positions.length/3,roof.details.boxCount*8);
+ assert.equal(roof.details.indices.length,roof.details.boxCount*36);
+ assert.ok(roof.details.indices.every(i=>Number.isInteger(i)&&i>=0&&i<roof.details.positions.length/3));
+});
+
+test('gable roofs retain a ridge cap and bounded dormer details while flat roofs receive skylights and vents',async()=>{
+ const {buildingMasses}=await load;
+ const gable=buildingMasses(rectangle({'roof:shape':'gable','roof:material':'slate'}),origin)[0].roof;
+ assert.equal(gable.style,'gable');
+ assert.ok(gable.ridge&&gable.ridge.length>8);
+ assert.equal(gable.features.ridgeCapCount,1);
+ assert.ok(gable.features.dormers>=1);
+ const flat=buildingMasses(rectangle({'roof:shape':'flat','roof:material':'membrane'}),origin)[0].roof;
+ assert.equal(flat.style,'flat');
+ assert.equal(flat.ridge,null);
+ assert.ok(flat.features.skylights>=2,flat.features);
+ assert.ok(flat.features.vents>=2,flat.features);
+ assert.equal(flat.features.ridgeCapCount,0);
+});
+
+test('roof detail budgets remain finite and deterministic for irregular convex footprints',async()=>{
+ const {buildingMasses}=await load;
+ const feature=rectangle({'roof:shape':'hip'});
+ const first=buildingMasses(feature,origin)[0].roof;
+ const second=buildingMasses(feature,origin)[0].roof;
+ assert.deepEqual(first,second);
+ assert.ok(first.details.boxCount<=40,first.details.boxCount);
+ assert.ok(first.positions.length/3<1000,first.positions.length/3);
+});
