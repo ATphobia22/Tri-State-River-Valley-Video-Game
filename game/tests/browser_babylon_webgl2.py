@@ -95,7 +95,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 hero = page.evaluate("window.__RIVER_BABYLON_QA__")
                 assert hero["heroState"] == "rigged", hero
                 assert hero["waypointMarkerType"] == "ground-ring" and hero["waypointMarkerCount"] == 3, hero
-                assert hero["terrainGroundFollow"] is True, hero
+                assert hero["terrainGroundFollow"] is True and hero["terrainGroundSampled"] is True, hero
                 assert abs(hero["playerPosition3D"]["y"] - hero["playerGroundY"]) < 1e-5, hero
                 assert abs(hero["heroGroundY"] - hero["playerGroundY"]) < 1e-3, hero
                 assert hero["heroBoneCount"] == 27, hero
