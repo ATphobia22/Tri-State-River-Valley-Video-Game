@@ -241,7 +241,13 @@ export function mountTownInteriors(scene,{
    externalStage?.setExteriorVisible?.(plan.slug,!enabled);
   }
  }
- function prompt(position){if(disposed)return null;sync(position);return townInteriorPrompt(position,plans);}
+ function prompt(position){
+  if(disposed)return null;
+  sync(position);
+  const cue=townInteriorPrompt(position,plans);
+  if(!visible&&cue?.startsWith('Press E to enter'))return null;
+  return cue;
+ }
  function interact(position){
   if(disposed)return Object.freeze({handled:false});
   const result=interactWithTownInterior(position,plans);
@@ -252,6 +258,9 @@ export function mountTownInteriors(scene,{
  }
  function setVisible(value){
   visible=Boolean(value);
+  for(const mesh of meshes){
+   if(mesh.metadata?.kind==='interior-portal'&&mesh.metadata.action==='enter')mesh.setEnabled(visible);
+  }
   if(!visible){
    for(const plan of plans){roots.get(plan.id)?.setEnabled(false);externalStage?.setExteriorVisible?.(plan.slug,true);}
   }
