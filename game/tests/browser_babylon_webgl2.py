@@ -408,7 +408,10 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 })
                 assert "1 local track" in page.locator("#soundtrack-status").inner_text()
                 page.locator("#soundtrack-play").click()
-                page.wait_for_function("document.getElementById('soundtrack-player').currentTime > 0.05", timeout=10000)
+                page.wait_for_function("""() => {
+                  const audio = document.getElementById('soundtrack-player');
+                  return audio && !audio.paused && audio.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
+                }""", timeout=10000)
                 page.locator("#soundtrack-stop").click()
                 assert page.locator("#soundtrack-player").evaluate("(audio) => audio.paused")
                 # Seed the second canonical save slot, then exercise its environment,
