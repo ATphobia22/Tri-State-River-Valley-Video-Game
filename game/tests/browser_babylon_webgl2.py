@@ -1,4 +1,4 @@
-"""Real Chromium smoke test for the isolated Babylon WebGL2 preview."""
+"""Real Chromium smoke tests for WebGPU-first default and explicit WebGL2 preview paths."""
 import functools
 import io
 import wave
@@ -31,7 +31,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
     out.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True, args=[
-            "--enable-webgl", "--use-gl=angle", "--use-angle=swiftshader", "--ignore-gpu-blocklist"
+            "--enable-webgl", "--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-gl=angle", "--use-angle=swiftshader", "--ignore-gpu-blocklist"
         ])
         try:
             for name, viewport in [("desktop", {"width": 1280, "height": 800}),
@@ -465,6 +465,51 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     print(json.dumps({"viewport": name, "screenshot": "skipped", "reason": str(screenshot_error)}))
                 print(json.dumps({"viewport": name, "context": version, "status": "render-smoke-passed"}))
                 context.close()
+            # Production defaults to WebGPU; on unsupported CI adapters it must
+            # complete a clean WebGL2 fallback without requiring a query override.
+            default_page = browser.new_page(viewport={"width": 1280, "height": 800})
+            default_errors = []
+            default_page.on("pageerror", lambda err: default_errors.append(str(err)))
+            default_page.goto(
+                f"http://127.0.0.1:{server.server_port}/babylon-preview.html",
+                wait_until="networkidle", timeout=60000
+            )
+            default_page.wait_for_function(
+                """() => {
+                  const q = window.__RIVER_BABYLON_QA__;
+                  return q?.frames >= 5 && q.activeMeshes > 0 && q.playable === true &&
+                         (q.rendererBackend === 'webgpu' || q.rendererBackend === 'webgl2');
+                }""",
+                timeout=45000
+            )
+            default_backend = default_page.evaluate("""() => {
+              const q = window.__RIVER_BABYLON_QA__;
+              const canvas = document.getElementById('babylon-world');
+              return {
+                backend: q.rendererBackend,
+                frames: q.frames,
+                activeMeshes: q.activeMeshes,
+                playable: q.playable,
+                webgpuAvailable: !!navigator.gpu,
+                webgl2Available: q.rendererBackend === 'webgl2'
+                  ? canvas.getContext('webgl2') instanceof WebGL2RenderingContext
+                  : null
+              };
+            }""")
+            assert default_backend["backend"] in ("webgpu", "webgl2"), default_backend
+            if default_backend["backend"] == "webgpu":
+                assert default_backend["webgpuAvailable"] is True, default_backend
+            else:
+                assert default_backend["webgl2Available"] is True, default_backend
+            assert not default_errors, default_errors
+            try:
+                default_page.screenshot(
+                    path=str(out / "default-production-renderer.png"),
+                    timeout=15000, animations="disabled"
+                )
+            except Exception as screenshot_error:
+                print(json.dumps({"default_renderer_screenshot": "skipped", "reason": str(screenshot_error)}))
+            print(json.dumps({"default_renderer": default_backend, "status": "production-backend-smoke-passed"}))
         finally:
             browser.close()
     server.shutdown()
