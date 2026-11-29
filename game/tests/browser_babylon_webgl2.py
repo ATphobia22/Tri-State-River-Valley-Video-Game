@@ -213,7 +213,13 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     activity.bobberDynamic===true && bobber?.position?.y<0.46 &&
                     bobber?.position?.y>0.2;
                 }""", timeout=45000, polling=100)
+                page.wait_for_function("""() => {
+                  const qa=window.__RIVER_BABYLON_QA__;
+                  return qa?.physicsCharacter==='havok-swept-capsule' &&
+                    qa?.physics?.characterControllerCount===1;
+                }""", timeout=30000, polling=100)
                 physics = page.evaluate("window.__RIVER_BABYLON_QA__.physics")
+                assert physics["characterControllerCount"] == 1, physics
                 assert physics["backend"] == "Havok Physics V2" and physics["version"] == "1.3.14", physics
                 assert physics["license"] == "MIT" and physics["simdSupported"] is True, physics
                 assert physics["staticColliderCount"] >= 1 and physics["buildingColliderCount"] > 0, physics
