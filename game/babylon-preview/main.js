@@ -118,9 +118,11 @@ if(physicsQaMode){
    const slopeEnd=slopeController?.moveBy({x:6,y:6*Math.sin(angle),z:0});
    const slopePassed=finitePosition(slopeStart)&&finitePosition(slopeEnd)&&
     slopeEnd.x>slopeStart.x+5&&slopeEnd.y>slopeStart.y+1.7;
+   slopeController.dispose();slopeController=null;
    stepController=physicsRuntime.createCharacterController({x:x-2,y:y+1.5,z},{capsuleHeight:3,capsuleRadius:.8});
    const stepEnd=stepController?.moveBy({x:8,y:0,z:0});
    const stepPassed=finitePosition(stepEnd)&&stepEnd.x>x+4.4;
+   stepController.dispose();stepController=null;
    wallController=physicsRuntime.createCharacterController({x:x-2,y:y+1.5,z:z+10},{capsuleHeight:3,capsuleRadius:.8});
    const wallEnd=wallController?.moveBy({x:8,y:0,z:0});
    const wallBlocked=finitePosition(wallEnd)&&wallEnd.x>x+1.0&&wallEnd.x<x+2.25;
