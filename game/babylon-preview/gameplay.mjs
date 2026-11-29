@@ -74,15 +74,32 @@ export function isGamePositionWalkable(x,z,obstacles=[]){
  return validPosition(x,z,normalizeWorldObstacles(obstacles));
 }
 export function getBrowserStorage(host){try{return host?.localStorage??null;}catch{return null;}}
-export function createAdventure({storage=null}={}){
- let persisted={};
- try{persisted=JSON.parse(storage?.getItem(KEY)||'{}')||{};}catch{/* unavailable or damaged storage */}
+export function createAdventure({storage=null,slot=0}={}){
+ if(!Number.isInteger(slot)||slot<0||slot>2)throw new RangeError('save slot must be 0, 1 or 2');
  const ids=new Set(STOPS.map(s=>s.id));
- const discovered=new Set(Array.isArray(persisted.discovered)?persisted.discovered.filter(id=>ids.has(id)):[]);
- let worldObstacles=Object.freeze([]);
- let x=30,z=0,hour=finite(persisted.hour)&&persisted.hour>=0&&persisted.hour<24?persisted.hour:16;
- if(validPosition(persisted.position?.x,persisted.position?.z,worldObstacles)){x=persisted.position.x;z=persisted.position.z;}
- const save=()=>{try{storage?.setItem(KEY,JSON.stringify({version:1,discovered:[...discovered],hour,position:{x,z}}));}catch{/* no persistence permission */}};
+ const keyFor=value=>value===0?KEY:KEY+'-slot-'+value;
+ let activeSlot=slot,key=keyFor(slot),persisted={};
+ const discovered=new Set();
+ let worldObstacles=Object.freeze([]),x=30,z=0,hour=16;
+ function loadSlot(){
+  persisted={};
+  try{persisted=JSON.parse(storage?.getItem(key)||'{}')||{};}catch{/* unavailable or damaged storage */}
+  discovered.clear();
+  for(const id of Array.isArray(persisted.discovered)?persisted.discovered:[])
+   if(ids.has(id))discovered.add(id);
+  x=30;z=0;
+  hour=finite(persisted.hour)&&persisted.hour>=0&&persisted.hour<24?persisted.hour:16;
+  if(validPosition(persisted.position?.x,persisted.position?.z,worldObstacles)){
+   x=persisted.position.x;z=persisted.position.z;
+  }
+ }
+ loadSlot();
+ const save=()=>{try{storage?.setItem(key,JSON.stringify({version:1,discovered:[...discovered],hour,position:{x,z}}));}catch{/* no persistence permission */}};
+ function setSaveSlot(next){
+  if(!Number.isInteger(next)||next<0||next>2)return false;
+  if(next===activeSlot)return true;
+  save();activeSlot=next;key=keyFor(next);loadSlot();return true;
+ }
  function move(dx,dz,dt,sprint=false){
   if(!finite(dx)||!finite(dz)||!finite(dt)||dt<=0)return snapshot();
   const n=Math.hypot(dx,dz);if(n<1e-9)return snapshot();
@@ -103,7 +120,7 @@ export function createAdventure({storage=null}={}){
  function setTime(t){if(!finite(t)||t<0||t>=24)return false;hour=t;save();return true;}
  function setWorldObstacles(records){worldObstacles=normalizeWorldObstacles(records);return worldObstacles.length;}
  function setPosition(nx,nz,persist=true){if(!validPosition(nx,nz,worldObstacles))return false;x=nx;z=nz;if(persist)save();return true;}
- function snapshot(){return {position:{x,z},hour,discovered:[...discovered],total:STOPS.length,nearby:nearby()?.id||null,
-  worldObstacleCount:worldObstacles.length};}
- return Object.freeze({move,nearby,discover,setTime,setPosition,setWorldObstacles,snapshot});
+ function snapshot(){return {position:{x,z},hour,discovered:[...discovered],total:STOPS.length,
+  nearby:nearby()?.id||null,saveSlot:activeSlot,worldObstacleCount:worldObstacles.length};}
+ return Object.freeze({move,nearby,discover,setTime,setPosition,setSaveSlot,setWorldObstacles,snapshot});
 }
