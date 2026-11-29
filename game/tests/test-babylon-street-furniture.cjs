@@ -56,6 +56,11 @@ test('street furniture geometry has finite vertices and valid triangle indices',
  const lampBounds=bounds(result.batches.streetlights);
  assert.ok(lampBounds.min[1]>=3.99, lampBounds);
  assert.ok(lampBounds.max[1]<11);
+ const first=result.batches.streetlights,indices=first.indices.slice(0,3);
+ const p=indices.map(index=>first.positions.slice(index*3,index*3+3));
+ const e1=p[1].map((value,i)=>value-p[0][i]),e2=p[2].map((value,i)=>value-p[0][i]);
+ const normal=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]];
+ assert.ok(normal[0]>0, {normal,indices});
 });
 
 test('driveways do not receive sidewalk furniture and every placement stays near the clipped road corridor',async()=>{
