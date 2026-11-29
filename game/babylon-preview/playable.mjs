@@ -48,9 +48,25 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
    (stop?'E: Discover '+stop.title:'WASD move · Shift sprint · E discover · T day/night');
   if(stateNode)stateNode.textContent=portalCue?baseText+' · '+portalCue:baseText;
   for(const [id,marker] of markers)marker.material.emissiveColor=s.discovered.includes(id)?new Color3(.45,.28,.04):new Color3(.08,.2,.16);
-  if(interactButton)interactButton.disabled=!stop||s.discovered.includes(stop.id);
+  if(interactButton)interactButton.disabled=!(portalCue||(stop&&!s.discovered.includes(stop.id)));
  }
  function interact(){const stop=game.nearby();if(!stop)return;const result=game.discover(stop.id);if(result.ok)onDiscover?.(stop.id);updateHUD();}
+ function handleInteraction(){
+  let transition=null;
+  try{transition=getInteriorManager()?.interact?.(game.snapshot().position)||null;}
+  catch(error){qa.interiorError=String(error?.message||error);}
+  if(transition?.handled){
+   if(transition.position&&!game.setPosition(transition.position.x,transition.position.z)){
+    qa.interiorError='courthouse portal destination was blocked by the game collision map';
+   }else{
+    qa.interiorState=transition.action;
+    qa.interiorId='posey-county-courthouse-lobby';
+    qa.interiorError=null;
+   }
+   updateHUD();return;
+  }
+  interact();
+ }
  function cycleTime(){game.setTime(game.snapshot().hour===16?21:16);updateHUD();}
  function onKeyDown(event){
   const tag=event.target?.tagName?.toLowerCase();if(tag==='select'||tag==='input')return;
@@ -59,20 +75,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
    keys.add(key);keyboardKeys.add(key);syncMovementKeys();
    if(key.startsWith('arrow'))event.preventDefault();
   }
-  if(key==='e'&&!event.repeat){
-   let transition=null;
-   try{transition=getInteriorManager()?.interact?.(game.snapshot().position)||null;}catch(error){qa.interiorError=String(error?.message||error);}
-   if(transition?.handled){
-    if(transition.position&&!game.setPosition(transition.position.x,transition.position.z)){
-     qa.interiorError='courthouse portal destination was blocked by the game collision map';
-    }else{
-     qa.interiorState=transition.action;
-     qa.interiorId='posey-county-courthouse-lobby';
-     qa.interiorError=null;
-    }
-    updateHUD();
-   }else interact();
-  }
+  if(key==='e'&&!event.repeat)handleInteraction();
   if(key==='t'&&!event.repeat)cycleTime();
  }
  const onKeyUp=event=>{
@@ -106,7 +109,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
  }
  window.addEventListener('pointerup',releasePointer,true);
  window.addEventListener('pointercancel',releasePointer,true);
- interactButton?.addEventListener('click',interact);cycleButton?.addEventListener('click',cycleTime);
+ interactButton?.addEventListener('click',handleInteraction);cycleButton?.addEventListener('click',cycleTime);
  updateHUD();
  let lastHUD=0;
  const observer=scene.onBeforeRenderObservable.add(()=>{
@@ -164,7 +167,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
   for(const [node,down,lost] of pointerControls){
    node.removeEventListener('pointerdown',down);node.removeEventListener('lostpointercapture',lost);
   }
-  interactButton?.removeEventListener('click',interact);cycleButton?.removeEventListener('click',cycleTime);
+  interactButton?.removeEventListener('click',handleInteraction);cycleButton?.removeEventListener('click',cycleTime);
  }
  window.addEventListener('pagehide',stop,{once:true});
  return Object.freeze({snapshot:game.snapshot,stop,attachHeroVisual,scout});
