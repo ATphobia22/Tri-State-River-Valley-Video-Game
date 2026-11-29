@@ -82,3 +82,53 @@ test('download hosts are publisher-scoped and the ambientCG redirect is narrowly
  assert.equal(isTrustedUrl('http://ambientcg.com/material.zip','ambientcg'),false);
  assert.equal(isTrustedUrl('https://user:pass@ambientcg.com/material.zip','ambientcg'),false);
 });
+
+test('ingestAll budgets publisher metadata, source manifest, license and GLB bytes',async()=>{
+ const {ingestAll}=await modulePromise;
+ const tempRoot=fs.mkdtempSync(path.join(os.tmpdir(),'river-valley-ingest-publisher-'));
+ const gameRoot=path.join(tempRoot,'game');
+ const externalRoot=path.join(gameRoot,'assets','external');
+ fs.mkdirSync(externalRoot,{recursive:true});
+ const glb=makeGlb({asset:{version:'2.0'},buffers:[{byteLength:4}],meshes:[{primitives:[{attributes:{POSITION:0}}]}],materials:[{}]});
+ const license='CC0-1.0';
+ const sourceManifest={provider:'Grab3D',license:'CC0-1.0',source:'publisher manifest'};
+ const metadata={
+  slug:'corner-shop',license:'CC0-1.0',name:{en:'Corner Shop'},
+  origin:{method:'publisher',aiContent:false,licenseUrl:'https://grab3d.com/dl/corner-shop/LICENSE.txt',
+   manifestUrl:'https://grab3d.com/dl/corner-shop/manifest.json'},
+  files:[{format:'glb',variant:'full',bytes:glb.length,url:'https://grab3d.com/dl/corner-shop.glb'}],
+  specs:{dimensionsMeters:[8,6,5],triangles:12,texturePx:1024,maps:[]}
+ };
+ const metadataText=JSON.stringify(metadata),sourceManifestText=JSON.stringify(sourceManifest);
+ const metadataBytes=Buffer.byteLength(metadataText),sourceManifestBytes=Buffer.byteLength(sourceManifestText);
+ const licenseBytes=Buffer.byteLength(license),materialLicenseBytes=Buffer.byteLength(license);
+ const expected=metadataBytes+sourceManifestBytes+licenseBytes+glb.length+materialLicenseBytes;
+ const plan={
+  schemaVersion:1,license:'CC0-1.0',licenseUrl:'https://creativecommons.org/publicdomain/zero/1.0/',
+  publisher:'Grab3D',publisherPack:'https://grab3d.com/packs/city-builder-pack/',
+  models:['corner-shop'],materialPublisher:'ambientCG',materialLicense:'CC0-1.0',
+  materialLicenseUrl:'https://ambientcg.com/license.html',materialVariant:'1K-JPG',materialIds:[],
+  limits:{modelBytesEach:glb.length,materialArchiveBytesEach:1024,totalDownloadBytes:expected,modelCount:1,materialCount:0}
+ };
+ fs.writeFileSync(path.join(externalRoot,'ingestion-plan.json'),JSON.stringify(plan));
+ const payloads=new Map([
+  ['https://grab3d.com/api/v1/models/corner-shop.json',metadataText],
+  ['https://grab3d.com/dl/corner-shop/LICENSE.txt',license],
+  ['https://grab3d.com/dl/corner-shop/manifest.json',sourceManifestText],
+  ['https://grab3d.com/dl/corner-shop.glb',glb],
+  ['https://ambientcg.com/license.html',license]
+ ]);
+ const fetchImpl=async url=>{
+  const key=String(url);
+  if(!payloads.has(key))throw new Error('unexpected publisher request: '+key);
+  const body=payloads.get(key),bytes=Buffer.isBuffer(body)?body:Buffer.from(body);
+  return new Response(bytes,{status:200,headers:{'content-length':String(bytes.length)}});
+ };
+ try{
+  const manifest=await ingestAll({root:gameRoot,fetchImpl});
+  assert.equal(manifest.totalDownloadBytes,expected);
+  assert.equal(manifest.models[0].downloadBytes,metadataBytes+sourceManifestBytes+licenseBytes+glb.length);
+  assert.equal(manifest.materialLicenseFile.bytes,materialLicenseBytes);
+  assert.equal(fs.statSync(path.join(externalRoot,'imported','grab3d','corner-shop.glb')).size,glb.length);
+ }finally{fs.rmSync(tempRoot,{recursive:true,force:true});}
+});
