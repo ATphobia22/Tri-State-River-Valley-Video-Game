@@ -6,10 +6,21 @@ import '@babylonjs/loaders/glTF';
 import {createAssetTransport} from './asset-transport.mjs';
 import {localMeters,validPoint} from './geo-scene.mjs';
 import {resolveAllowedModelPath,resolveManifestPath} from './external-asset-paths.mjs';
+import importedManifest from '../assets/external/imported/manifest.json';
+import cornerShopUrl from '../assets/external/imported/grab3d/corner-shop.glb?url';
+import bookstoreUrl from '../assets/external/imported/grab3d/bookstore.glb?url';
+import pizzeriaUrl from '../assets/external/imported/grab3d/pizzeria.glb?url';
+import cafeUrl from '../assets/external/imported/grab3d/cafe.glb?url';
+import familyHouseUrl from '../assets/external/imported/grab3d/suburban-family-house.glb?url';
+import marketHallUrl from '../assets/external/imported/grab3d/market-hall.glb?url';
 
 const ALLOWED_MODELS=Object.freeze([
  'corner-shop','bookstore','pizzeria','cafe','suburban-family-house','market-hall'
 ]);
+const MODEL_URLS=Object.freeze({
+ 'corner-shop':cornerShopUrl,bookstore:bookstoreUrl,pizzeria:pizzeriaUrl,cafe:cafeUrl,
+ 'suburban-family-house':familyHouseUrl,'market-hall':marketHallUrl
+});
 const SHA256=/^[0-9a-f]{64}$/i;
 
 function disposeImported(imported){
@@ -57,14 +68,6 @@ function chooseFootprint(features,origin,dimensions,usedIds){
  }
  return best;
 }
-async function readManifest(url,fetchImpl,signal){
- const response=await fetchImpl(url,{signal,credentials:'same-origin',redirect:'error',cache:'no-cache'});
- if(!response.ok)throw new Error('external town-art manifest unavailable: HTTP '+response.status);
- const manifest=await response.json();
- if(manifest.schemaVersion!==1||manifest.license!=='CC0-1.0'||!Array.isArray(manifest.models))
-  throw new Error('external town-art manifest does not match the supported schema');
- return manifest;
-}
 export function mountExternalTownAssets(scene,{
  features=[],origin,terrainHeightAtLocal=()=>0,signal,baseUrl=globalThis.document?.baseURI,
  fetchImpl=globalThis.fetch,manifestPath='assets/external/imported/manifest.json',excludeObjectIds=[]
@@ -78,8 +81,13 @@ export function mountExternalTownAssets(scene,{
  const ready=(async()=>{
   try{
    const base=new URL(baseUrl);
+   // The manifest and six allowlisted GLBs are bundled by Vite as local assets. This
+   // avoids relying on an un-copied source-tree path in the packaged Pages preview.
    const manifestUrl=resolveManifestPath(manifestPath,base.href);
-   const manifest=await readManifest(manifestUrl.href,fetchImpl,signal);
+   if(manifestUrl.origin!==base.origin)throw new Error('external town-art manifest must remain same-origin');
+   const manifest=importedManifest;
+   if(manifest.schemaVersion!==1||manifest.license!=='CC0-1.0'||!Array.isArray(manifest.models))
+    throw new Error('external town-art manifest does not match the supported schema');
    const transport=createAssetTransport({origin:base.origin,fetchImpl,maxBytes:12*1024*1024});
    const usedIds=new Set((excludeObjectIds||[]).map(String)),loaded=[],errors=[];
    for(const slug of ALLOWED_MODELS){
@@ -95,7 +103,13 @@ export function mountExternalTownAssets(scene,{
     const placement=chooseFootprint(features,origin,asset.dimensionsMeters,usedIds);
     if(!placement){errors.push({slug,error:'no matching local building footprint for this asset size'});continue;}
     try{
-     const url=resolveAllowedModelPath(file.path,base.href);
+     const allowedPath=resolveAllowedModelPath(file.path,base.href);
+     if(file.path!==`assets/external/imported/grab3d/${slug}.glb`||allowedPath.origin!==base.origin)
+      throw new Error('external GLB path does not match its fixed local model identity');
+     const bundledPath=MODEL_URLS[slug];
+     if(typeof bundledPath!=='string'||!bundledPath)throw new Error('external GLB is not bundled for this build');
+     const url=new URL(bundledPath,base.href);
+     if(url.origin!==base.origin||url.hash)throw new Error('bundled external GLB escaped same-origin policy');
      const verified=await transport.fetchVerified(url.href,{sha256:file.sha256,expectedBytes:file.bytes,kind:'glb',signal});
      if(disposed||signal?.aborted)throw new Error('external town-art load cancelled');
      const blobUrl=URL.createObjectURL(new Blob([verified.bytes],{type:'model/gltf-binary'}));

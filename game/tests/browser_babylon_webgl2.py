@@ -36,7 +36,8 @@ with Server(("127.0.0.1", 0), Handler) as server:
         try:
             for name, viewport in [("desktop", {"width": 1280, "height": 800}),
                                    ("mobile", {"width": 390, "height": 844})]:
-                page = browser.new_page(viewport=viewport, device_scale_factor=1)
+                page = browser.new_page(viewport=viewport, device_scale_factor=1,
+                                         is_mobile=(name == 'mobile'), has_touch=(name == 'mobile'))
                 errors = []
                 page.on("pageerror", lambda err: errors.append(str(err)))
                 page.goto(url, wait_until="networkidle", timeout=60000)
@@ -60,9 +61,18 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 page.wait_for_function("() => { const g=window.__RIVER_BABYLON_QA__?.geography; return g?.state==='source-plotted' && g.terrain?.state==='loaded' && g.terrain.heightRangeMeters>0; }", timeout=30000)
                 geo = page.evaluate("window.__RIVER_BABYLON_QA__.geography")
                 assert geo["sourceImageryYear"] == 2023, geo
+                interiors = geo.get("interiors") or {}
+                assert interiors.get("state") == "loaded" and interiors.get("enterable") is True, interiors
+                assert interiors.get("roomCount") == 1 and interiors.get("meshCount", 0) >= 60, interiors
+                assert interiors.get("surveyAuthority") is False, interiors
                 assert geo["artisticBuildings"] > 0 and geo["facadeDetailBoxes"] > 0, geo
                 assert geo["entryDoors"] > 0 and 0 < geo["facadeDrawBatches"] <= 15, geo
                 assert geo["roadSegments"] > 0 and geo["buildingOutlines"] > 0, geo
+                external = geo.get("externalTownAssets") or {}
+                assert external.get("state") == "loaded" and external.get("count", 0) > 0, external
+                assert external.get("materialsAvailable") == 4, external
+                assert all(asset.get("meshCount", 0) > 0 and len(asset.get("sha256", "")) == 64
+                           for asset in external.get("assets", [])), external
                 roof_styles = geo.get("roofStyles") or {}
                 assert geo.get("roofAssemblies") == geo["artisticBuildings"], geo
                 assert geo.get("roofDrawBatches", 0) > 0 and geo.get("roofFeatures", 0) > 0, geo
@@ -176,10 +186,59 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.activeMovementKeys.length === 0", timeout=10000)
                 end_x = page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x")
                 assert end_x < start_x - 0.1, {"viewport": name, "start": start_x, "end": end_x}
-                # Route geometry is covered deterministically in the Node gameplay suite.
-                # This real-browser pass verifies desktop keyboard/mobile pointer movement,
-                # release cleanup, and restoration of a valid saved riverfront checkpoint.
+                # Walk to the courthouse exterior portal, enter the generated lobby,
+                # approach its interior exit doors and return to the street through the
+                # same keyboard/mobile Interact path available to players.
+                def walk_until(key, expression, timeout=45000, sprint=True):
+                    page.locator("#babylon-world").focus()
+                    if sprint:
+                        page.keyboard.down("Shift")
+                    page.keyboard.down(key)
+                    try:
+                        page.wait_for_function(expression, timeout=timeout, polling="raf")
+                    finally:
+                        page.keyboard.up(key)
+                        if sprint:
+                            page.keyboard.up("Shift")
+                # Reach the clear central street corridor, then use a slower final alignment
+                # so SwiftShader frame polling cannot overshoot into adjacent building proxies.
+                walk_until("a", "window.__RIVER_BABYLON_QA__.playerPosition.x <= 5")
+                walk_until("a", "window.__RIVER_BABYLON_QA__.playerPosition.x <= 1", sprint=False)
+                page.wait_for_function(
+                    "window.__RIVER_BABYLON_QA__.playerPosition.x >= -1",
+                    timeout=5000,
+                    polling="raf"
+                )
+                walk_until("s", "window.__RIVER_BABYLON_QA__.playerPosition.z >= 16")
+                page.wait_for_function(
+                    "window.__RIVER_BABYLON_QA__?.interiorPrompt?.includes('enter the Posey County Courthouse')",
+                    timeout=15000
+                )
+                interact_button = page.locator("#discover-waypoint")
+                assert interact_button.is_enabled()
+                if name == "mobile":
+                    interact_button.tap()
+                else:
+                    interact_button.click()
+                page.wait_for_function(
+                    "window.__RIVER_BABYLON_QA__?.interiorState === 'enter' && Math.abs(window.__RIVER_BABYLON_QA__.playerPosition.z + 40) < 0.01",
+                    timeout=15000
+                )
+                walk_until("s", "window.__RIVER_BABYLON_QA__.playerPosition.z >= -35.5")
+                page.wait_for_function(
+                    "window.__RIVER_BABYLON_QA__?.interiorPrompt?.includes('exit the Posey County Courthouse')",
+                    timeout=15000
+                )
+                if name == "mobile":
+                    interact_button.tap()
+                else:
+                    interact_button.click()
+                page.wait_for_function(
+                    "window.__RIVER_BABYLON_QA__?.interiorState === 'exit' && Math.abs(window.__RIVER_BABYLON_QA__.playerPosition.z - 19.5) < 0.01",
+                    timeout=15000
+                )
                 assert page.evaluate("window.__RIVER_BABYLON_QA__.activeMovementKeys.length") == 0
+                # The deterministic Node suite also covers room-wall collision and portal persistence.
                 page.evaluate("""() => localStorage.setItem('river-babylon-webgl2-adventure-v1',
                   JSON.stringify({version:1,discovered:[],hour:16,position:{x:-38,z:49}}))""")
                 page.reload(wait_until="networkidle", timeout=60000)
