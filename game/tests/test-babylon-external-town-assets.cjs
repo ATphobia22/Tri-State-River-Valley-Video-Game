@@ -52,10 +52,12 @@ test('external GLB paths are confined to exact same-origin allowlisted files',as
 test('Babylon world-layer controls reach every rendered world layer',()=>{
  const stage=fs.readFileSync(path.join(root,'babylon-preview','geo-stage.mjs'),'utf8');
  const regional=fs.readFileSync(path.join(root,'babylon-preview','regional-world.mjs'),'utf8');
+ const external=fs.readFileSync(path.join(root,'babylon-preview','external-town-assets.mjs'),'utf8');
  const main=fs.readFileSync(path.join(root,'babylon-preview','main.js'),'utf8');
  assert.match(stage,/function setLayerVisible/);
  assert.match(stage,/get layerVisibility/);
  assert.match(regional,/get tileMeshes/);
  assert.match(regional,/get buildingProxyMeshes/);
+ assert.match(external,/get meshes\\(\\)/);
  assert.match(main,/geography\\.setLayerVisible/);
 });
