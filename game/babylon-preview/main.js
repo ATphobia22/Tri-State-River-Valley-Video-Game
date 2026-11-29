@@ -45,7 +45,7 @@ shadows.usePercentageCloserFiltering=true;
 const staticShadowCasters=new Set();
 const physicsAbort=new AbortController();
 let physicsRuntime=null,geographyInfo=null,worldPhysicsRegistered=false,activityPhysicsAttached=false;
-let sharedActivities=null;
+let sharedActivities=null,playerPhysicsAttached=false;
 let geographicState='loading';
 let geography=null,qa=null;
 function applyQuality(name){
@@ -90,6 +90,19 @@ function attachPhysicsRuntime(){
    buildings:geographyInfo.externalTownAssets?.assets||[],
    heightAtLocal:(x,z)=>geography?.terrain?.heightAtLocal(x,z)??0});
   worldPhysicsRegistered=true;
+ }
+ if(typeof adventure!=='undefined' && !playerPhysicsAttached){
+  const position=adventure.snapshot().position;
+  const ground=geography?.terrain?.heightAtLocal(position.x,position.z)??0;
+  const character=physicsRuntime.createCharacterController({
+   x:position.x,y:ground+1.5,z:position.z
+  },{capsuleHeight:3,capsuleRadius:.8});
+  if(character){
+   playerPhysicsAttached=adventure.attachPhysicsController(character);
+   qa.physicsCharacter=playerPhysicsAttached?'havok-swept-capsule':'deterministic-fallback';
+  }else{
+   qa.physicsCharacter='deterministic-fallback';
+  }
  }
  if(sharedActivities&&!activityPhysicsAttached){
   sharedActivities.setPhysicsRuntime(physicsRuntime);
