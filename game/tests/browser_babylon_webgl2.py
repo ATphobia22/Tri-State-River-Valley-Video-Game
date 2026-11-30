@@ -50,6 +50,41 @@ with Server(("127.0.0.1", 0), Handler) as server:
                         "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
                     page.screenshot(path=str(out / f"{name}-startup-failure.png"))
                     raise
+
+                # Exercise the real title menu and native dialogs in desktop and mobile Chromium.
+                assert page.locator("#main-menu").is_visible()
+                page.locator("#menu-controls").click()
+                assert page.locator("#controls-dialog").evaluate("(dialog) => dialog.open")
+                page.locator("#controls-dialog .close-button").click()
+                page.locator("#menu-settings").click()
+                assert page.locator("#settings-dialog").evaluate("(dialog) => dialog.open")
+                quality_select = page.locator("#quality")
+                assert quality_select.locator("option").count() == 5
+                quality_select.select_option("low")
+                assert page.evaluate("localStorage.getItem('river-valley-quality')") == "low"
+                quality_select.select_option("medium")
+                assert page.evaluate("localStorage.getItem('river-valley-quality')") == "medium"
+                page.locator("#settings-dialog .close-button").click()
+                page.locator("#menu-library").click()
+                assert page.locator("#library-dialog").evaluate("(dialog) => dialog.open")
+                assert page.locator("#library-dialog .material-card").count() == 4
+                page.locator("#library-dialog .close-button").click()
+                page.locator("#menu-start").click()
+                assert page.locator("#main-menu").is_hidden()
+                assert page.locator("body").evaluate("(body) => body.classList.contains('is-playing')")
+                page.keyboard.press("Escape")
+                assert page.locator("#main-menu").is_visible()
+                page.locator("#menu-resume").click()
+                assert page.locator("#main-menu").is_hidden()
+                if name == "mobile":
+                    panel_toggle = page.locator("#panel-toggle")
+                    assert panel_toggle.get_attribute("aria-expanded") == "false"
+                    panel_toggle.click()
+                    assert panel_toggle.get_attribute("aria-expanded") == "true"
+                    assert page.locator("#panel-content").is_visible()
+                    panel_toggle.click()
+                    assert panel_toggle.get_attribute("aria-expanded") == "false"
+
                 page.wait_for_function(
                     "window.__RIVER_BABYLON_QA__?.physics?.enabled === true && typeof window.__RIVER_BABYLON_QA__?.runPhysicsAcceptance === 'function'",
                     timeout=30000, polling=100
@@ -346,10 +381,13 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     assert page.locator("#panel-content").is_visible()
                 else:
                     assert not panel.evaluate("node => node.classList.contains('collapsed')")
+                page.locator("#open-settings").click()
+                assert page.locator("#settings-dialog").evaluate("(dialog) => dialog.open")
                 for setting, expected_resolution in (("low", 65), ("high", 193), ("cinematic", 257)):
                     page.locator("#quality").select_option(setting)
                     assert setting in page.locator("#status").inner_text()
                     page.wait_for_function(f"window.__RIVER_BABYLON_QA__?.terrainResolution === {expected_resolution}", timeout=10000)
+                page.locator("#settings-dialog .close-button").click()
                 # Exercise the actual Babylon game loop, movement and day/night control.
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.playable === true && window.__RIVER_BABYLON_QA__?.playerPosition", timeout=30000)
                 start_position = page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition")
@@ -550,6 +588,11 @@ with Server(("127.0.0.1", 0), Handler) as server:
                         "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
                     page.screenshot(path=str(out / f"{name}-reload-bootstrap-failure.png"))
                     raise
+                # A fresh navigation deliberately returns to the title menu. Re-enter gameplay
+                # before exercising the adventure drawer and activity controls.
+                assert page.locator("#main-menu").is_visible()
+                page.locator("#menu-start").click()
+                page.wait_for_function("document.body.classList.contains('is-playing') && document.getElementById('main-menu').hidden", timeout=10000)
                 page.wait_for_function("document.getElementById('fishing-cast')?.disabled === false", timeout=15000)
                 reached_pier = page.locator("#fishing-cast").is_enabled()
                 assert reached_pier, {"device": name, "player": page.evaluate(

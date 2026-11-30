@@ -29,7 +29,7 @@ function setPanelCollapsed(collapsed){
  if(!controlPanel||!panelToggle)return;
  controlPanel.classList.toggle('collapsed',collapsed);
  panelToggle.setAttribute('aria-expanded',String(!collapsed));
- panelToggle.textContent=collapsed?'Show controls':'Hide controls';
+ panelToggle.textContent=collapsed?'Show adventure panel':'Hide adventure panel';
 }
 const togglePanel=()=>setPanelCollapsed(!controlPanel?.classList.contains('collapsed'));
 if(window.matchMedia?.('(max-width: 600px)').matches)setPanelCollapsed(true);
