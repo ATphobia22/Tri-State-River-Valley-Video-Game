@@ -90,7 +90,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
   }
   interact();
  }
- function cycleTime(){if(game.setTime(game.snapshot().hour===16?21:16))markPositionPersisted();updateHUD();}
+ function cycleTime(){if(game.setTime(game.snapshot().hour<18?21:16))markPositionPersisted();updateHUD();}
  function onKeyDown(event){
   const tag=event.target?.tagName?.toLowerCase();if(tag==='select'||tag==='input')return;
   const key=event.key.toLowerCase();
