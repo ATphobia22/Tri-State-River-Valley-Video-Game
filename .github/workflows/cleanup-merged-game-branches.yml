@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Audit only; do not delete any fully merged branches'
+        description: 'Audit only; do not delete verified merged or closed-unmerged PR branches'
         type: boolean
         default: false
 permissions:
@@ -29,7 +29,7 @@ jobs:
           python-version: '3.12'
       - name: Verify deletion gates with offline mocked GitHub API
         run: python -m unittest discover -s game/tests -p test_branch_reconcile.py -v
-      - name: Inspect repository branches and delete only fully merged, unprotected branches
+      - name: Inspect repository branches and delete only verified merged or exact closed-unmerged PR heads
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -45,7 +45,7 @@ jobs:
           obj=json.loads((Path(os.environ["RUNNER_TEMP"])/"game-merged-branch-audit.json").read_text())
           with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
               out.write("# River Valley verified branch reconciliation\n\n")
-              out.write(f"Mode: {obj['mode']}; inspected {obj['inspected']}; deleted {obj['deleted']}; retained branches with unique commits {obj['retained_unmerged']}; API errors {obj['error_count']}\n\n")
+              out.write(f"Mode: {obj['mode']}; inspected {obj['inspected']}; deleted {obj['deleted']}; verified squash merges {obj['verified_squash_merges']}; closed-unmerged PR branches deleted {obj['closed_unmerged_pr_branches_deleted']}; retained unique-commit branches {obj['retained_unmerged']}; API errors {obj['error_count']}\n\n")
               out.write("| Branch | Outcome | Ahead of main |\n|---|---|---|\n")
               for row in obj["branches"]:
                   out.write(f"| {row['name']} | {row['status']} | {row.get('ahead_by','-')} |\n")
