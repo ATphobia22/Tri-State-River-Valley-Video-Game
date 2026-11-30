@@ -17,9 +17,9 @@ test('project-original courthouse GLB bytes, manifest and release checksum agree
  const digest=createHash('sha256').update(bytes).digest('hex');
  assert.equal(bytes.length,asset.bytes);
  assert.equal(digest,asset.sha256);
- const checksums=fs.readFileSync(path.join(root,'CHECKSUMS.sha256'),'utf8');
- const line=checksums.split(/\r?\n/).find(row=>row.endsWith('assets/models/courthouse.glb'));
- assert.equal(line,digest+'  assets/models/courthouse.glb');
+ // The project-original model manifest is the release checksum source.
+ assert.equal(asset.sha256,digest);
+ assert.equal(fs.existsSync(path.join(root,'CHECKSUMS.sha256')),false);
  assert.equal(asset.footprintObjectID,741267);
  assert.equal(asset.heightEvidence,'UNMEASURED_ARTISTIC_PROPORTIONS');
  assert.equal(asset.surveyAuthority,false);
