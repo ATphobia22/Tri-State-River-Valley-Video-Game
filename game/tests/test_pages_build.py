@@ -101,6 +101,14 @@ class BabylonPagesBuildTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Three.js"):
             self.build()
 
+    def test_rejects_a_bundle_using_a_global_three_namespace(self):
+        (self.assets / "index-A1.js").write_text(
+            "window.scene = new THREE.Scene();\\n",
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "Three.js"):
+            self.build()
+
     def test_rejects_a_non_babylon_or_incomplete_vite_build(self):
         (self.dist / "babylon-preview.html").write_text(
             "<!doctype html><html><body><canvas id='legacy-world'></canvas></body></html>",
