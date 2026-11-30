@@ -24,7 +24,7 @@ def _validate_runtime(dist: Path) -> tuple[Path, list[Path]]:
         raise FileNotFoundError("Vite did not emit a local JavaScript runtime bundle")
     for script in scripts:
         source = script.read_text(encoding="utf-8", errors="replace")
-        if re.search(r"(?:from|import)\s*[\"'][^\"]*three(?:\.js)?[\"']|\bTHREE\\.", source, re.I):
+        if re.search(r"(?:from|import)\s*[\"'][^\"]*three(?:\.js)?[\"']|\bTHREE\s*\.", source, re.I):
             raise ValueError(f"Three.js runtime reference found in production bundle: {script.name}")
     if any((dist / name).exists() for name in ("vendor", "src")):
         raise ValueError("Legacy runtime directories must not be present in the Babylon build")
@@ -97,7 +97,7 @@ def build(game_root: Path, destination: Path) -> None:
         raise ValueError("Legacy runtime files must not be included in the Pages release")
     for path in destination.rglob("*.js"):
         source = path.read_text(encoding="utf-8", errors="replace")
-        if re.search(r"(?:from|import)\s*[\"'][^\"]*three(?:\.js)?[\"']|\bTHREE\\.", source, re.I):
+        if re.search(r"(?:from|import)\s*[\"'][^\"]*three(?:\.js)?[\"']|\bTHREE\s*\.", source, re.I):
             raise ValueError(f"Three.js reference found in packaged runtime: {path.relative_to(destination)}")
     print(f"GitHub Pages: Babylon.js root runtime packaged at {destination} ({len(scripts)} JS chunks)")
 
