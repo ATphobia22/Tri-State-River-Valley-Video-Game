@@ -327,7 +327,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert activities["season"] == "summer" and activities["weather"] == "clear", activities
                 for control in ["save-slot", "world-season", "world-weather", "world-time", "county-region",
                                 "region-travel", "homestead-build", "pet-toggle",
-                                "fishing-cast", "fishing-reel", "farm-action", "cook-action", "hunting-track"]:
+                                "fishing-cast", "fishing-reel", "farm-action", "cook-action", "hunting-track", "jump-button"]:
                     assert page.locator("#" + control).count() == 1, control
                 assert not errors, errors
                 panel = page.locator("#control-panel")
@@ -389,6 +389,27 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.activeMovementKeys.length === 0", timeout=10000)
                 end_x = page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x")
                 assert end_x < start_x - 0.1, {"viewport": name, "start": start_x, "end": end_x}
+                # Verify the live player capsule rises and lands using the desktop Space key
+                # or the touch-sized jump control, not a detached test-only physics body.
+                if name == "mobile":
+                    page.locator("#jump-button").tap()
+                else:
+                    page.locator("#babylon-world").focus()
+                    page.keyboard.press("Space")
+                jump_peak = page.evaluate("""async () => {
+                  const qa=window.__RIVER_BABYLON_QA__;
+                  let peak=0,sawAir=false;
+                  const start=performance.now();
+                  while(performance.now()-start<2500){
+                    peak=Math.max(peak,Number(qa.jumpHeightMeters)||0);
+                    if(qa.jumpState==='ascending'||qa.jumpState==='descending')sawAir=true;
+                    if(sawAir&&qa.jumpState==='grounded')return peak;
+                    await new Promise(requestAnimationFrame);
+                  }
+                  throw new Error('live player jump did not complete its rise/land cycle');
+                }""")
+                assert jump_peak > 0.5, {"viewport": name, "jumpPeakMeters": jump_peak,
+                    "qa": page.evaluate("window.__RIVER_BABYLON_QA__")}
                 # Walk to the courthouse exterior portal, enter the generated lobby,
                 # approach its interior exit doors and return to the street through the
                 # same keyboard/mobile Interact path available to players.
