@@ -1,150 +1,86 @@
 # River Valley — A Family Adventure
 
-[Play the browser game](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/) · [Standalone Babylon WebGPU / WebGL2 preview](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/babylon/babylon-preview.html) · [Detailed game guide](game/README.md)
+[Play the browser game](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/) · [Detailed game guide](game/README.md) · [Babylon runtime notes](game/babylon-preview/README.md)
 
-**River Valley — A Family Adventure** is an online-first, family-friendly 3D browser game inspired by Mount Vernon, Posey County, Indiana, and the Ohio–Wabash River Valley. Explore a stylized landscape with River Explorer and Scout, enjoy non-graphic outdoor activities and local mini-games, and save progress in your browser. A separately built, single-file offline edition is provided.
+**River Valley — A Family Adventure** is an online-first, family-friendly 3D browser game inspired by Mount Vernon, Posey County, Indiana, and the Ohio–Wabash River Valley. Explore a stylized landscape with River Explorer and Scout, enjoy outdoor activities and local mini-games, and save progress in the browser.
 
-**Published game version:** `1.13.0` (from `game/package.json`). **Production gameplay:** existing Three.js / WebGL runtime. **Babylon.js 9.37.2 / WebGPU-first with WebGL2 fallback migration preview:** now includes the 257 × 257-derived terrain source with adaptive 65–257 mesh resolutions, 2023 aerial imagery with a partial 2025 leaf-on overlay, regional Posey County and Ohio River GLBs with downtown LODs, PBR streets and detailed buildings, enterable courthouse and commercial interiors, the 27-bone River Explorer, procedural wildlife rigs, canonical fishing/farming/cooking/hunting progression, Havok Physics V2 terrain/building collision and a swept player capsule on WebAssembly-SIMD-capable browsers, a dynamic fishing bobber, and readable downtown street signs with 3D traffic signals. Unsupported SIMD devices retain deterministic movement/collision fallback. **Important:** Babylon remains a separate migration target until full gameplay parity is verified; Three.js has not been removed.
+**Published game version:** see `game/package.json`.  
+**Production renderer (after PR #127):** **Babylon.js 9.37.2 — WebGL2 default, opt-in WebGPU** under `game/babylon-preview/`.  
+**Three.js:** **retired** from the production homepage. Historical Three sources may remain for offline/legacy tooling only; they are not the Pages primary experience.
 
-> **Geographic accuracy:** This is a fictional game, not a survey-certified digital twin. Official-derived references are mixed with approximate terrain, buildings, river levels, town vignettes, animals and generated art. Game-art admission permits approximate placement and reconstruction but never establishes survey, cadastral, navigation or engineering authority.
+> **Geographic accuracy:** This is a fictional entertainment game, not a survey-certified digital twin. Approximate artistic placement is allowed. No survey, cadastral, navigation, or engineering authority is claimed.
 
 ## Play
 
-| Experience | Entry point | Notes |
+| Experience | Entry | Notes |
 | --- | --- | --- |
-| Main browser game | [Play now](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/) | Online-first hosted build; source under `game/` |
-| Game page | [game.html](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/game.html) | Same core playable experience |
-| Standalone offline build | [Download source-tree HTML](game/River_Valley_Family_Adventure_OFFLINE.html) | Generated with `npm --prefix game run build`; open the local HTML on a supported desktop browser |
-| Babylon preview | [WebGPU / WebGL2 preview](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/babylon/babylon-preview.html) | Separate migration target; not feature-parity certified |
-| Auto-3D City Builder | [Builder hub](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/auto-3d-city-builder/) | Spatial/art experimentation, not certified world geometry |
+| Main browser game | [Play now](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/) | Online-first **Babylon** build packaged to Pages root |
+| Babylon deep link | [babylon-preview.html](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/babylon/babylon-preview.html) | Same engine; mirrored path for stable links |
+| Legacy Three offline | Source-tree offline HTML under `game/` when built | Not the production homepage |
+| Auto-3D City Builder hub | [Builder hub](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/auto-3d-city-builder/) | Spatial/art experiments; not certified world geometry |
 
-The hosted site intentionally **does not register a service worker**. An old cache-cleanup worker may still exist in the packaged distribution to unregister previous installations; it is not a re-enabled offline PWA. To play without a network connection, use the downloadable offline HTML. Local browser saves are not cloud backups.
+The hosted site **does not register a service worker**. A cleanup worker may unregister old installs only.
 
-## Gameplay
+## What is actually shipped (honest inventory)
 
-The current Three.js game includes a skinned River Explorer character, walking and driving with terrain-aware camera and collision handling, Scout's companion behavior, town discovery, hunting/tracking, fishing, crop planting and harvesting, cooking, character presentation and a photo mode. Seasonal/weather lighting, source-referenced map overlays, performance settings and local progress are also part of the current implementation. These are **gameplay mechanics**, not surveyed physical simulations.
+**Playable Babylon baseline includes (game-art, approximate):**
 
-The Posey County Atlas includes source-tagged county and settlement references and four **illustrative** regional destinations. These are themed scenes inside the existing local stage, not continuous reconstructed New Harmony, Griffin, Poseyville or Cynthiana geometry.
+- 1.6 km-class terrain patch from a 257×257 3DEP-derived heightmap, aerial drape, streets/buildings, LOD4-style roofs and vegetation instances
+- Enterable courthouse + selected downtown interiors, 27-bone River Explorer, procedural wildlife and river fish responding to fishing rounds
+- Shared activity rules (fishing / farming / cooking / hunting), local saves, mobile controls
+- Havok Physics V2 when WebAssembly SIMD is available; deterministic fallback otherwise
 
-### Mini-games and shared progress
+**Dependencies that do *not* imply a complete streamed region:**
 
-The City Builder hub links the hunting, fishing, cooking and scouting experiences. Shared progression uses the `rv-family-progress-v1` browser-storage key; clearing site data may remove it.
+| Package | Role |
+| --- | --- |
+| `3d-tiles-renderer` + NASA AMMOS Babylon adapter | Optional local tileset admission for **game art** |
+| `pmtiles` | Optional raster/vector tile packaging experiments |
+| `h3-js` | Optional hexagonal indexing for cell budgets / research |
 
-- [Hasting Lane Huntin](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/auto-3d-city-builder/minigames/mg-hunt/) — hunting mini-game entry linked from the hub; check its published route before relying on it as a standalone build.
-- [Slim Pond Fishin](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/auto-3d-city-builder/minigames/mg-fish/) — fishing.
-- [Cook](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/auto-3d-city-builder/minigames/mg-cook/) and [Scout](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/auto-3d-city-builder/minigames/mg-scout/) — companion activities.
+**No production regional 3D Tiles / PMTiles stream is mounted on Pages today.** Incomplete placeholder tilesets must not be reported as a usable world (see PR #128).
 
 ## Architecture
 
 ```text
-GitHub Pages (online-first playable Three.js game)
-  game/index.html + game/src/ + game/data/
-             |
-  game/build_common.py
-      +-- game/build_hosted.py --> game/game.html
-      +-- game/build_offline.py --> standalone offline HTML
-             |
-  game/tools/build_pages.py --> _site/ (Pages artifact)
+GitHub Pages (online-first Babylon WebGL2 / opt-in WebGPU)
+  game/babylon-preview/*  -->  Vite  -->  dist-babylon  -->  _site/
 
-Standalone Babylon.js 9.37.2 / WebGPU-first / WebGL2 preview
-  game/babylon-preview/main.js
-  game/babylon-preview/playable.mjs
-  game/babylon-preview/quality.mjs
-  game/babylon-preview/georegistration.cjs
-  game/babylon-preview/asset-transport.mjs
-  game/babylon-preview/ion-3dtiles-adapter.mjs
-             |
-  Vite --> game/dist-babylon/ --> _site/babylon/
+Optional legacy Three offline builders (retired from homepage)
+  game/src/ + vendor/three.js  -->  build_hosted / build_offline
 
-Preserved source datasets + licensed game-art assets
-  reference/ + data/control/ + existing preview/terrain packs
-             |
-  source provenance + redistribution rights + file integrity + loader checks
-             |
-  game-art admission (no GCP, datum, survey or human-approval gate)
-             |
-  approximate artistic placement and generated geometry
+Optional geospatial tooling (not a deployed continuous county model)
+  H3 / PMTiles / AMMOS adapter  -->  only when a complete licensed pack exists
 ```
 
-| Area | Key paths | Responsibility |
-| --- | --- | --- |
-| Gameplay | [`game/src/`](game/src/), [`game/README.md`](game/README.md) | Existing world, character, wildlife, physics approximations, saving and activities |
-| Babylon migration | [`game/babylon-preview/`](game/babylon-preview/) | WebGPU-first / WebGL2 fallback candidate, cameras, visual quality and isolated preview tests |
-| Geographic source data | [`game/reference/mount-vernon/`](game/reference/mount-vernon/), [`game/data/control/posey/`](game/data/control/posey/) | Preserved source provenance and separate scientific validation; never a game-art admission gate |
-| Processing | [`game/tools/`](game/tools/), [`auto-3d-city-builder/pipeline/`](auto-3d-city-builder/pipeline/) | Terrain, mesh, texture and packaging tools; many are opt-in or candidate-only |
-| Tests | [`game/tests/`](game/tests/) | Node/Python contracts, WebGL Chromium checks and Pages QA |
-| Deployment | [`.github/workflows/`](.github/workflows/) | CI, candidate gates, branch reconciliation and Pages publishing |
+### Performance posture (Babylon)
 
-For full gameplay, art, asset and rig details, see the [game architecture and release guide](game/README.md). For the preview's limitations, see [Babylon migration documentation](game/babylon-preview/README.md).
+Prioritize: quality tiers + hardware scaling, `freezeWorldMatrix` on static meshes, thin instances for vegetation, bounded collider counts, Draco from the pinned `@babylonjs/core` package (no CDN), and (in the TS runtime foundation) floating-origin recentering for large offsets. Software-WebGL CI is **not** a physical iPhone/Windows GPU certificate.
 
-### Geographic evidence boundaries
+### H3 hexagonal grids
 
-The game incorporates a source-derived USGS 3DEP 256 × 256 elevation snapshot and Indiana imagery reference, while **the transform to the game stage remains approximate**. The downtown aerial layer described in the repository is from **2023**, not a verified deployment of the 2025 imagery. Ground elevation is not the same as measured roof height, and an orthometric height cannot be passed off as a WGS84 ellipsoidal height.
+H3 is useful for **uniform cell budgets**, streaming priority rings, and vegetation/scatter hashes. It is not a replacement for continuous terrain meshes and must not be presented as survey tiling.
 
-[Source and geographic validation notes](game/docs/GEOGRAPHIC_PRODUCTION_ADMISSION_2026-11-26.md) remain available for scientific source-data integrity and provenance. Those validators do **not** gate artistic game assets: usable, licensed preview geometry may be rendered with approximate placement and clearly labelled game-art provenance. No game asset is represented as survey-certified or navigationally authoritative. [USGS terrain notes](game/docs/MOUNT_VERNON_3DEP_WORLD_UPGRADE.md) describe the source DEM limitations.
-
-### Planned vs implemented geospatial features
-
-The project researches COLMAP, OpenMVS, Nerfstudio/gsplat, 3DCityDB v5, CityGML/CityJSON, PostGIS, Cesium, PDAL/EPT, H3, PMTiles and 3D Tiles. Some supporting scripts, metadata contracts, tests and candidate loaders exist; **that does not mean** a complete survey-aligned model, fully trained NeRF, CUDA deployment, 3DCityDB production import or public 3D Tiles stream has been verified.
-
-[PR #80](https://github.com/ATphobia22/Tri-State-River-Valley-Video-Game/pull/80) merged as `58429389766461d0daa12294e61c7bf7f039b8b0`, adding pinned `3d-tiles-renderer`, `pmtiles` and `h3-js` plus the official NASA AMMOS Babylon adapter. The adapter now admits a local tileset as fictional game art only after source, license, technical-usability and complete-pack integrity checks; it does not require survey/GCP/vertical-datum/human approval and never confers survey authority. No production 3D Tiles pack is currently mounted.
-
-The separate [Tri-State Systems Manager](https://github.com/ATphobia22/Tri-State-Systems-Manager) is the engineering-digital-twin product. Its sovereign simulation, 120 Hz multi-physics, Vulkan, regulatory and cryptographic-audit plans are **not** shipped features of this game.
-
-## Requirements and local development
-
-- Node.js **22** recommended for parity with CI; `game/package.json` currently specifies Node `>=20`.
-- Python **3.12+** recommended for parity with CI.
-- Install dependencies from the committed `game/package-lock.json` when running the Babylon toolchain.
-- Chromium/Playwright is required for repeatable browser QA; a software-WebGL CI run is **not** proof of physical iPhone Safari or Windows graphics performance.
-
-From the repository root:
+## Local development
 
 ```bash
 python -m pip install -r game/requirements.txt
 npm --prefix game ci
-npm --prefix game run build
-npm --prefix game test
-python game/tools/build_pages.py --output _site
-
-# Babylon / WebGPU-first / WebGL2 preview
 npm --prefix game run build:babylon-preview
-
-# Software/package gates
-python game/tools/audit_runtime_graph.py
-python -m unittest discover -s game/tests -p test_pages_build.py -v
-
-# Optional scientific-source audit (separate from game-art admission and Pages release)
-python -m unittest discover -s game/tests -p test_local_earth_registration.py -v
-python -m unittest discover -s game/tests -p test_geographic_release_gate.py -v
-python -m unittest discover -s game/tests -p test_gcp_provenance_validator.py -v
-
-# Optional real-browser tests after Playwright and Chromium installation
-python -m pip install "playwright>=1.50,<2"
-python -m playwright install chromium
-python game/tests/browser_hero_smoke.py
+npm --prefix game test
+npm --prefix game run test:babylon-preview
+python game/tools/build_pages.py --output _site
 ```
 
-The production deployment performs software CI, source/license/integrity checks, runtime, accessibility, package and Chromium QA. Scientific/geodetic source audits are available separately and do not gate game-art admission or Pages release. Scientific source-data validators remain separate from game-art admission. Use `npm --prefix game test` rather than assuming a root-level `npm test` script exists. Files under `_site/` and `game/dist-babylon/` are build outputs.
+Node **22** and Python **3.12** match CI. See [game/README.md](game/README.md) for activity systems and tests.
 
-## Branches, pull requests and release checks
+## Branches and merges (issue #96)
 
-All changes should go through a small PR against `main`, pass exact-head CI and browser testing, and be merged without forcing stale branches into the release. The existing [verified branch cleanup workflow](.github/workflows/cleanup-merged-game-branches.yml) checks ancestry and merged PR-head evidence and deletes only safe, unprotected refs; divergent branches with unmerged work are retained.
+- Merge only **small, rebased** PRs with green exact-head CI.
+- Do **not** bulk-merge historical feature tips into `main`.
+- Open work: **#128** (tileset honesty), **#129** (quests/saves/seasons/Scout) — undraft after CI.
+- Epic tracking: [issue #96](https://github.com/ATphobia22/Tri-State-River-Valley-Video-Game/issues/96).
 
-**Reconciliation snapshot (2026-11-27, after PR #79):** 13 safe branch refs deleted with zero GitHub API errors; `main` plus 13 retained non-main refs were visible. This is a dated audit, not a continuously live branch counter. See [cleanup evidence](https://github.com/ATphobia22/Tri-State-River-Valley-Video-Game/actions/runs/45957883019). This README should never be treated as proof that an outstanding PR is merged.
+## License
 
-The automated pipeline produces build/test evidence and, on `main`, a Pages deployment. Successful CI means the tested scenario passed; it does not itself certify photorealism, map accuracy, iOS device performance or accessibility completeness.
-
-## Roadmap
-
-1. Establish **full Babylon.js gameplay parity**: character, camera, activities, local saves, input, fallback and quality controls before retiring Three.js.
-2. Expand the artistic Mount Vernon/Posey County world using existing terrain, imagery, licensed preview assets, adaptive LOD and optional 3D Tiles/PMTiles/H3 streaming; keep scientific source-data checks independent from game-art admission.
-3. Improve lighting, PBR geometry, character rigs, wildlife and environment materials using licensed source assets and reproducible visual QA.
-4. Complete full browser/device acceptance: desktop, mobile, Safari/iOS, offline download, accessibility, motion, memory and performance budgets.
-5. Continue safe branch reconciliation and protect public Pages from unreviewed candidate assets.
-
-## License and contributions
-
-The project declares **`UNLICENSED`**. A public repository is **not** permission to copy, redistribute or commercially use the original code, music, models, character likenesses or other game assets. Third-party governmental data and open-source dependencies carry their own source-specific terms.
-
-Open focused issues and PRs with clear reproduction steps, source provenance, tests and browser evidence. Do not commit private data, API tokens, unlicensed assets or claimed survey coordinates without independent evidence and approval.
+`UNLICENSED`. Public clone is not permission to redistribute original assets. Third-party data and open-source libraries keep their own terms.

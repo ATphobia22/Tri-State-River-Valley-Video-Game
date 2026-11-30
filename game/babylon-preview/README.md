@@ -1,71 +1,54 @@
-# Babylon.js WebGL2 production runtime with optional WebGPU
+# Babylon.js production runtime (WebGL2 default, opt-in WebGPU)
 
-This directory contains the Babylon.js 9.37.2 WebGL2 production runtime, with an explicit opt-in WebGPU experiment and a migration surface for the fictional River Valley family adventure. It is game software, not a survey-certified digital twin.
+This directory is the **production** River Valley family-adventure renderer: **Babylon.js 9.37.2**, WebGL2 by default, WebGPU when explicitly selected/supported per `engine-bootstrap.mjs`. It is entertainment game software, **not** a survey-certified digital twin.
 
+**Three.js is retired** from the GitHub Pages homepage (PR #127 era). Do not document Three as the live production baseline.
 
-## Rendering backend selection
+## Rendering backend
 
-\`engine-bootstrap.mjs\` checks \`WebGPUEngine.IsSupportedAsync\`, awaits WebGPU initialization, and only then permits \`Scene\` construction. If WebGPU is unsupported or initialization fails, the partial engine is disposed and a WebGL2-only \`Engine\` is created; WebGL1 is disabled. Production defaults to WebGPU. The explicit \`?renderer=webgl2\` query parameter is reserved for WebGL2-specific browser acceptance and troubleshooting.
+`engine-bootstrap.mjs` selects the engine **before** constructing a `Scene`. WebGL1 is disabled. Use `?renderer=webgl2` only for troubleshooting when WebGPU is the experiment path in a given build.
 
-The official [NASA-AMMOS 3D Tiles Babylon renderer](https://github.com/NASA-AMMOS/3DTilesRendererJS/tree/master/src/babylonjs/renderer) is the selected adapter, but a local tileset is not currently mounted. Its documented constraints include right-handed scenes, one active camera, no \`boundingRegion\` support, and no I3DM/PNTS or hardware/thin-instance rendering. Do not claim complete 3D Tiles 1.1 coverage; mount only compatible, licensed game-art packs and keep the existing local terrain/building scene as the playable baseline.
+The [NASA-AMMOS 3D Tiles Babylon adapter](https://github.com/NASA-AMMOS/3DTilesRendererJS/tree/master/src/babylonjs/renderer) may load a **local, complete, licensed** tileset as game art. Constraints include right-handed scenes, one active camera, limited tile types. **No regional production tileset is mounted by default.** Incomplete catalogs that reference missing GLBs must not report a usable streamed world (see PR #128).
 
-## Current production arrangement
+## Shipped playable content (approximate game art)
 
-- The legacy Three.js game remains the complete production gameplay baseline until equivalent Babylon.js play-throughs pass.
-- Babylon.js is the forward rendering/runtime target; dependencies are pinned in `game/package.json` and `game/package-lock.json`.
-- The GitHub Pages build packages the playable game and the Babylon preview. Keep existing offline and hosted paths working while migration proceeds.
-- The preview includes source-linked regional scene loading, a first 1.6 km Babylon terrain patch from the existing 257 × 257 3DEP-derived heightmap, aerial-image draping, terrain-draped streets/buildings, artistic building masses, six locally bundled CC0 exterior town GLBs, deterministic LOD4 roof assemblies with hip/gable/parapet forms, fascia, gutters, dormers and rooftop fittings, LOD4-style instanced oak/sycamore/cottonwood roadside and riparian vegetation, articulated PBR deer/turkey/rabbit rigs, three animated underwater bluegill/channel-catfish/bass actors that visually respond to the canonical fishing round, a playable 27-bone River Explorer, an enterable Posey County Courthouse lobby/courtroom, a PBR civic square, and up to four enterable downtown bookstore/café/pizzeria/market-hall interiors paired with licensed local exterior assets. Interior props use local ambientCG CC0 PBR maps, thin-instanced book spines, room-specific counters, seating, ovens, displays and produce, collision-aware doorways, reversible exterior visibility and ordinary saved player positions. The Babylon controller now traverses a ±560 m local game-art region so imported downtown buildings at their source-derived placements are reachable; verified GLB footprints register rotated conservative collision bounds, and portal placement rejects all imported footprints. Existing saves that load inside a newly registered exterior can move outward rather than becoming trapped. The runtime also includes local media, a collision-free street-side downtown new-game spawn, responsive mobile controls, shared activity/progression rules and bounded verified-asset transport.
-- Approximate elevations, footprint-derived dimensions, artistic registration and generated geometry are permitted for game presentation. They are not survey claims.
-- Generated downtown facade batches now use local ambientCG CC0-1.0 Bricks097, Concrete049 and Wood099 color/normal/roughness maps with surface-normal-aware world-aligned UV projection. Five facade styles share three texture sets (nine GPU textures total); the desktop/mobile Chromium gate waits for all nine maps to decode before accepting the preview. No runtime third-party texture requests are required.
+- ~1.6 km terrain from 257×257 3DEP-derived heights, aerial drape, streets, building masses, LOD4-style roofs, instanced vegetation
+- Enterable courthouse and selected downtown interiors; 27-bone River Explorer; wildlife and river fish stages
+- Canonical fishing/farming/cooking/hunting rules, local saves, mobile controls
+- Havok Physics V2 (SIMD) or deterministic movement fallback
+- Cinematic lighting rig (ACES, quality-tier exposure, day/night from saved hour)
 
-## Game-art intake
+Elevations, footprints, and placements are **artistic**. They are not survey, ROW, or building-code claims.
 
-The regional Posey GLBs require `KHR_draco_mesh_compression`. `draco-config.mjs` configures the pinned Babylon decoder from the matching `@babylonjs/core` package assets and Vite emits those files with the preview; the runtime does not depend on the Babylon CDN for Draco decoding. Downtown GLB materials retain PBR lighting while only the imagery-draped county terrain uses an unlit material.
+## Optional libraries (not “world complete”)
 
-Use `game-art-admission.mjs` for mesh/texture/character art and `assessTilesetGameArt` for complete 3D Tiles packs. Art can be admitted without GCP, vertical-datum, survey registration, control points or human engineering approval. Require practical runtime usability, source/provenance, pack-wide content integrity and distribution-compatible licensing. Preserve separate scientific source-data validators; they do not control game-art admission.
+| Library | Use |
+| --- | --- |
+| `h3-js` | Cell budgets / scatter hashing research |
+| `pmtiles` | Optional offline tile archives |
+| `3d-tiles-renderer` | Optional AMMOS path when a full pack exists |
 
-The admission helper is a policy contract, not a replacement for verifying actual file bytes, licensing evidence or loader compatibility. The external town-art workflow (`.github/workflows/ingest-external-game-assets.yml`) re-fetches the publisher packages, checks redistribution terms, validates the imported model/material manifests and SHA-256 digests, rebuilds the Babylon preview, and commits only the imported asset bundle. The manifest creation timestamp is provenance metadata, not geographic registration or a survey-approval gate. `asset-transport.mjs` verifies complete GLB/KTX2/PMTiles/tileset bytes against a supplied SHA-256 and size, with bounded same-origin requests. The NASA AMMOS adapter requires a pack-wide receipt and does not itself hash every child tile. A digest proves byte identity only, not geographic accuracy or ownership. The first terrain patch uses relative heights around the courthouse, preserves the source manifest's 8.4% inpainted-cell note, and makes no vertical-datum or survey claim.
+## Performance checklist
 
-## Developer workflow
+1. Quality presets via `quality.mjs` (hardware scaling, shadow maps, terrain resolution).
+2. `freezeWorldMatrix()` on static architecture.
+3. Thin instances for trees/props; dispose instance buffers on unload.
+4. Bounded Havok static building colliders; mesh collider for terrain only.
+5. Draco decoder from pinned `@babylonjs/core` assets (Vite-emitted), never CDN.
+6. Prefer texture atlases / shared ambientCG sets to limit GPU texture count.
 
-From `game/`:
+## Developer commands
 
 ```sh
+cd game
 npm ci
-npm test
+npm run test:babylon-preview
 npm run build:babylon-preview
-npm run build
 ```
 
-The suite includes Node regression tests and repository CI browser tests. Verify the current commit's workflow runs and actual Pages gameplay before calling a release complete.
+## Migration / parity backlog (issue #96)
 
-## Migration completion criteria
-
-1. Maintain Babylon.js 9.37.2, WebGPU-first engine selection with WebGL2-only fallback and pinned dependencies.
-2. Expand 3D world presentation beyond the first enterable courthouse room and civic square: more enterable downtown interiors, detailed civic/commercial building variations, countywide vegetation, additional wildlife species and higher-detail skinned animal/character GLBs. Current deer/turkey/rabbit wildlife models are procedural hierarchical-transform rigs, not skinned animal GLBs.
-3. Preserve fishing, farming, cooking, hunting, quests, inventory/progression and local saves with full gameplay parity.
-4. Use adaptive LOD, instancing, KTX2/Meshopt, H3, PMTiles and the official NASA AMMOS Babylon 3D Tiles adapter where they demonstrably improve the shipped game.
-5. Validate desktop/mobile browser stability, rendering, interaction, asset licensing/integrity, load time and memory budgets.
-6. Remove Three.js only after parity is verified; deploy and inspect the actual Pages build after merge.
-
-No deleted issue is required or recreated. No survey authority, regulatory certification or geographic accuracy guarantee is claimed.
-- The downtown building-art pass now adds deterministic LOD4 roof assemblies (gable, hip, shed, flat and parapet), a closed local PBR roof-material palette, and bounded rooftop HVAC/chimney details. Roof form and height remain artistic game geometry, not building-record or survey claims.
-
-- Downtown street context is now rendered as bounded 3D terrain-draped asphalt corridors with class-based artistic widths, paired concrete sidewalks, raised curb/gutter edges and dashed markings on numbered routes. The road surface uses the locally bundled ambientCG Asphalt033 CC0 color/normal/roughness maps; sidewalks and curbs reuse the local Concrete049 maps. Source centerlines remain the alignment input and vegetation-clearance guide, but are no longer the visible street surface. Road widths are game-art estimates, not measured right-of-way or engineering dimensions.
-- The downtown street pass now adds bounded project-original 3D streetlights with warm emissive lenses, red fire hydrants and green street-name sign assemblies along named Indiana GIO road corridors. Placement is clipped to the local game radius, sampled against the relative terrain surface, alternated across sidewalk sides and capped by explicit feature/vertex budgets. The dimensions and placement are artistic presentation estimates; no right-of-way or engineering claim is made.
-
-- Downtown intersections now receive bounded zebra-crosswalk geometry, sloped sidewalk curb cuts, raised tactile warning-pad dots and painted parallel-parking stall boundaries. Crosswalk placement is derived from intersecting local road centerlines with a spatial grid, deduplicated by intersection and limited to the nearest game-area intersections; parking is generated only on eligible named local streets. All dimensions remain artistic estimates, and geometry has explicit intersection, feature and vertex budgets.
-
-
-## Babylon Physics V2 — Havok
-
-The Babylon preview now initializes the pinned \`@babylonjs/havok@1.3.14\` MIT runtime from the npm bundle; it does not fetch a physics engine from a CDN. WebAssembly SIMD is feature-tested before initialization. Browsers without SIMD retain the existing deterministic game movement, collision and terrain-grounding path instead of failing to boot (Havok's web build requires SIMD; the documented iOS baseline is 16.4).
-
-The physics scene uses one static mesh collider for the relative-height terrain, a bounded set of low-poly static boxes for imported town-building footprints, and a dynamic rigid-body fishing bobber colliding with a small water-surface game-art proxy. These are gameplay collision approximations, not engineering or survey geometry. On WebAssembly-SIMD-capable browsers, player movement is driven by Babylon's Physics V2 `PhysicsCharacterController` swept capsule (3 m height, 0.8 m radius); the canonical adventure state still owns save/progression and validates resulting positions. Interior portal transitions recreate the capsule at the destination. Browsers without SIMD retain the deterministic movement and collision path. The capsule uses a 38° game-art slope threshold and a 0.32 m arcade step-up attempt; the Node Havok integration test exercises a 0.28 m curb step separately from tall-wall blocking/sliding. Desktop/mobile slope and step behavior remains an acceptance item; these settings are not building-code or accessibility dimensions.
-
-- The downtown streetscape now adds readable, locally rendered street-name text faces over the existing batched green sign boards, plus bounded three-aspect 3D traffic signal heads at deduplicated road intersections. Signal poles, arms, housings and red/amber/green lenses are terrain-positioned and merged into a small number of meshes; text sign and signal layers remain independently disposed with the street-context stage. Road names and intersection placement are presentation inputs only, not official traffic-control or wayfinding claims.
-
-
-## Cinematic lighting and time of day
-
-The Babylon preview now uses a shared, adaptive lighting rig: ACES tone mapping, quality-tier exposure/contrast, exponential-squared atmospheric depth, a warm late-afternoon sun, and a low-intensity cool night state. The rig follows the existing saved gameplay hour (16:00 / 21:00), scales its vignette and fog budget with the selected graphics quality, and restores the scene's prior image-processing and fog settings when disposed. It is presentation-only and does not alter gameplay time, source data, or geographic claims. The Node regression test uses Babylon's NullEngine to verify the actual light and scene configuration without requiring a GPU.
+- Expand LOD4 exteriors and LOD5 enterable heroes across more parcels
+- Finish quest/save/season/Scout increments (PR #129) under current main
+- Vehicle, full audio, and continuous county streaming **only** when real packs + CI evidence exist
+- Keep scientific geographic validators **separate** from game-art admission
