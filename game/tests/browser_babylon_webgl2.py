@@ -411,22 +411,32 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 jump_result = page.evaluate("""async () => {
                   const qa=window.__RIVER_BABYLON_QA__;
                   let peak=0,sawAir=false,simulatedSeconds=0,lastFrame=-1,framesSeen=0;
+                  let groundedSince=null;
                   const start=performance.now();
-                  while(performance.now()-start<12000){
+                  while(performance.now()-start<18000){
+                    const now=performance.now();
                     peak=Math.max(peak,Number(qa.jumpHeightMeters)||0);
-                    if(qa.jumpState==='ascending'||qa.jumpState==='descending')sawAir=true;
+                    if(qa.jumpState==='ascending'||qa.jumpState==='descending') {
+                      sawAir=true;
+                      groundedSince=null;
+                    }
                     const frame=Number(qa.frames)||0;
                     if(frame>lastFrame){
                       simulatedSeconds+=Number(qa.simulationDeltaSeconds)||0;
                       framesSeen++;
                       lastFrame=frame;
                     }
-                    if(sawAir&&qa.jumpState==='grounded')return {
-                      completed:true,peak,state:qa.jumpState,height:qa.jumpHeightMeters,
-                      velocity:qa.jumpVelocity,grounded:qa.jumpGrounded,
-                      simulatedSeconds,framesSeen
-                    };
-                    await new Promise(requestAnimationFrame);
+                    if(sawAir&&qa.jumpState==='grounded'){
+                      if(groundedSince===null)groundedSince=now;
+                      if(now-groundedSince>=350)return {
+                        completed:true,peak,state:qa.jumpState,height:qa.jumpHeightMeters,
+                        velocity:qa.jumpVelocity,grounded:qa.jumpGrounded,
+                        simulatedSeconds,framesSeen,groundedStableMilliseconds:now-groundedSince
+                      };
+                    } else {
+                      groundedSince=null;
+                    }
+                    await new Promise(resolve=>setTimeout(resolve,40));
                   }
                   return {
                     completed:false,peak,sawAir,state:qa.jumpState,height:qa.jumpHeightMeters,
@@ -435,6 +445,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     simulatedSeconds,framesSeen,rendererFrames:qa.frames,
                     simulationDeltaSeconds:qa.simulationDeltaSeconds,
                     wallElapsedMilliseconds:qa.wallElapsedMilliseconds,
+                    groundedStableMilliseconds:groundedSince===null?0:performance.now()-groundedSince,
                     characterController:qa.characterController,
                     playerPosition:qa.playerPosition3D
                   };
