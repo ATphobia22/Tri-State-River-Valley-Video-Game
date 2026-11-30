@@ -86,7 +86,6 @@ test('honors the sampling interval and represents unavailable GPU timing as null
  f.observable.fire();
  now=100;f.observable.fire();
  now=250;f.observable.fire();
- f.engineInstrumentation;
  profiler.engineInstrumentation.gpuFrameTimeCounter.current=0;
  now=500;f.observable.fire();
  const report=profiler.snapshot();
@@ -108,4 +107,6 @@ test('dispose removes the scene observer and releases both instrumentation objec
  assert.equal(profiler.sceneInstrumentation.disposals,1);
  assert.equal(profiler.snapshot().state,'disposed');
  assert.throws(()=>createBabylonPerformanceProfiler({...f,sampleCapacity:0}),/sample capacity/);
+ assert.throws(()=>createBabylonPerformanceProfiler({...f,sampleIntervalMs:-1}),/sample interval/);
+ assert.throws(()=>createBabylonPerformanceProfiler({...f,sampleIntervalMs:60001}),/sample interval/);
 });
