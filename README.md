@@ -1,6 +1,6 @@
 # River Valley — A Family Adventure
 
-[Play the browser game](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/) · [Standalone Babylon WebGL2 / optional WebGPU preview](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/babylon/babylon-preview.html) · [Detailed game guide](game/README.md)
+[Play the Babylon.js production game](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/) · [Offline Babylon bundle](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/downloads/River_Valley_Babylon_Offline.zip) · [Detailed game guide](game/README.md)
 
 **River Valley — A Family Adventure** is an online-first, family-friendly 3D browser game inspired by Mount Vernon, Posey County, Indiana, and the Ohio–Wabash River Valley. Explore a stylized landscape with River Explorer and Scout, enjoy non-graphic outdoor activities and local mini-games, and save progress in your browser. A separately built, single-file offline edition is provided.
 
@@ -38,10 +38,10 @@ The Playwright commands require the repository's Python Playwright dependency an
 
 | Experience | Entry point | Notes |
 | --- | --- | --- |
-| Main browser game | [Play now](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/) | Online-first hosted build; source under `game/` |
+| Main browser game | [Play now](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/) | Babylon.js root runtime; source under `game/babylon-preview/` |
 | Game page | [game.html](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/game.html) | Same core playable experience |
-| Standalone offline build | [Download source-tree HTML](game/River_Valley_Family_Adventure_OFFLINE.html) | Generated with `npm --prefix game run build`; open the local HTML on a supported desktop browser |
-| Babylon preview | [WebGPU / WebGL2 preview](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/babylon/babylon-preview.html) | Separate migration target; not feature-parity certified |
+| Standalone offline build | [Download Babylon offline ZIP](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/downloads/River_Valley_Babylon_Offline.zip) | Extract and serve with `python3 -m http.server 8000`; all runtime assets are local |
+| Babylon runtime | [Babylon.js game](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/babylon-preview.html) | Same production bundle as the root route |
 | Auto-3D City Builder | [Builder hub](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/auto-3d-city-builder/) | Spatial/art experimentation, not certified world geometry |
 
 The hosted site intentionally **does not register a service worker**. An old cache-cleanup worker may still exist in the packaged distribution to unregister previous installations; it is not a re-enabled offline PWA. To play without a network connection, use the downloadable offline HTML. Local browser saves are not cloud backups.
