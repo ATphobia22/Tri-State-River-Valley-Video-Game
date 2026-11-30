@@ -1,52 +1,174 @@
-name: River Valley Babylon.js Production CI
+name: River Valley Game CI
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
-
+# Superseded PR heads should not compete for SwiftShader CPU and create
+# artificial multi-minute rendering stalls in the scenario benchmark.
 concurrency:
-  group: river-valley-babylon-ci-${{ github.event.pull_request.number || github.ref }}
+  group: river-valley-game-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
-
 permissions:
   contents: read
-
 jobs:
-  babylon-production:
+  browser-game:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: npm
-          cache-dependency-path: game/package-lock.json
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install lockfile-pinned Babylon runtime
-        run: npm --prefix game ci --no-audit --no-fund
-      - name: Run active Babylon.js test suite
-        run: npm --prefix game test
-      - name: Build Babylon.js runtime and Pages package
+      - name: Install exact-lockfile geographic rendering dependencies
+        run: npm --prefix game ci --ignore-scripts --no-audit --no-fund
+      - name: Install Python HTML bundler dependency
+        run: python -m pip install -r game/requirements.txt
+      - name: Check Python syntax
+        run: python -m compileall -q game
+      - name: Prove safe ancestry and squash-merge branch cleanup gates
+        run: python -m unittest discover -s game/tests -p test_branch_reconcile.py -v
+      - name: Validate GIS world intake and synthetic-data isolation
+        run: python -m unittest discover -s game/tests -p test_gis_world_intake.py -v
+      # Scientific/geodetic source audits are manual and never gate fictional game art or release.
+      - name: Validate local 3D Tiles archive intake and binary-preserving repair
+        run: python -m unittest discover -s game/tests -p test_tile_intake.py -v
+      - name: Verify packaged tile integrity and root bounding volumes
+        run: python -m unittest discover -s game/tests -p test_verify_tileset_pack.py -v
+      - name: Validate optional GLB gzip transport and rig-safe decoding
+        run: python -m unittest discover -s game/tests -p test_optional_glb_compression.py -v
+      - name: Verify optional Unreal editor art lab policies without Unreal Engine
+        run: python -m unittest discover -s game/unreal-starter/tests -p 'test_*.py' -v
+      - name: Rebuild independent offline and hosted game
         run: npm --prefix game run build
-      - name: Verify Babylon-only packaging and offline archive
-        run: python -m unittest discover -s game/tests -p test_pages_build.py -v
-      - name: Install Chromium
+      - name: Rebuild verified-shape parcel zoning snapshot with Python regression gates
+        run: |
+          python -m unittest discover -s game/tests -p test_zoning_rebuild_python.py -v
+          python game/valley-scene/tools/rebuild_zoning.py --output /tmp/mount_vernon_zoned_rebuild.geojson
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          value=json.loads(Path('/tmp/mount_vernon_zoned_rebuild.geojson').read_text())
+          features=value['features']
+          assert len(features)==210 and len({f['id'] for f in features})==210
+          assert sum(f['properties']['built'] for f in features)>=90
+          assert all(f['properties']['flood_status']=='UNKNOWN' for f in features)
+          assert all(f['properties']['zone_source']=='INFERRED_GAME_ONLY' for f in features)
+          print('PASS: 210 official-shape GAME parcels, conservative safety status and deterministic joins')
+          PY
+      - name: Validate gameplay, terrain, models and retired-worker behavior
+        run: npm --prefix game test
+      - name: Verify Babylon migration regression suite
+        run: npm --prefix game run test:babylon-preview
+      - name: Build Babylon migration preview
+        run: npm --prefix game run build:babylon-preview
+      - name: Verify game character GLB contract and known BIA repair regression
+        run: |
+          python -m unittest discover -s game/tests -p test_character_contract_python.py -v
+          python -m unittest discover -s game/tests -p test_blender_bake_contract.py -v
+          python -m unittest discover -s game/tests -p test_character_staging_python.py -v
+          python -m unittest discover -s game/tests -p test_glb_repair_python.py -v
+      - name: Verify official Indiana GIS provenance, counts and coordinate tests
+        run: |
+          set -euo pipefail
+          (cd game && python -m unittest discover -s tests -p test_reference_python.py -v)
+          python - <<'PY'
+          from pathlib import Path
+          import json,hashlib
+          from PIL import Image
+          root=Path('game/reference/mount-vernon')
+          meta=json.loads((root/'registration.json').read_text())
+          roads=json.loads((root/'roads.geojson').read_text())['features']
+          buildings=json.loads((root/'buildings.geojson').read_text())['features']
+          assert meta['projection']=='EPSG:4326'
+          assert meta['identifiedDowntownTileYear']=='2023'
+          assert meta['roadLineCount']==len(roads)==709
+          assert meta['buildingFootprintCount']==len(buildings)==4819
+          assert meta['verticalDatumVerified'] is False
+          assert meta['allStopCoordinatesSurveyVerified'] is False
+          assert Image.open(root/'overhead.jpg').size==tuple(meta['imageDimensions'])
+          for name,digest in json.loads((root/'SHA256SUMS.json').read_text()).items():
+              assert hashlib.sha256((root/name).read_bytes()).hexdigest()==digest, f'Corrupt reference asset: {name}'
+          assert Path('game/data/reference-bundle.js').stat().st_size>800_000
+          print('PASS: 2023 downtown reference, 709 roads, 4,819 footprints, imagery provenance, checksums')
+          PY
+      - name: Audit runtime script and model dependencies before packaging
+        run: |
+          python game/tools/audit_runtime_graph.py
+          python -m unittest discover -s game/tests -p test_runtime_graph.py -v
+      - name: Verify bundled game is self-contained and complete
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from bs4 import BeautifulSoup
+          root=Path('game')
+          html=root/'River_Valley_Family_Adventure_OFFLINE.html'
+          soup=BeautifulSoup(html.read_text(),'html.parser')
+          scripts=soup.find_all('script',src=True)
+          assert not scripts, f'External script dependencies found: {scripts}'
+          assert html.stat().st_size>2_000_000
+          assert 'window.ValleyReference=' in html.read_text()
+          assert len(list((root/'assets/models').glob('*.glb')))==8
+          for lod in ('lod1','lod2'):
+            assert (root/'assets/models'/('river_explorer_'+lod+'.glb')).is_file()
+          assert (root/'src/open-world.js').exists()
+          assert (root/'docs/OPEN_WORLD_V1_7_RELEASE.md').exists()
+          print('PASS: self-contained offline HTML, 8 GLBs including both character LODs, gameplay source and release evidence')
+          PY
+      - name: Install Chromium for real WebGL character tests
         run: |
           python -m pip install "playwright>=1.50,<2"
           python -m playwright install --with-deps chromium
-      - name: Verify actual WebGL2 rendering, physics, HUD and controls
+      - name: Verify Babylon WebGL2 gameplay and Havok on desktop and mobile Chromium
         env:
-          BABYLON_SITE_DIR: _site
+          BABYLON_SITE_DIR: game/dist-babylon
         run: python game/tests/browser_babylon_webgl2.py
-      - name: Upload Babylon browser acceptance evidence
+      - name: Build source-linked Mount Vernon regional zoning scene
+        run: |
+          npm --prefix game/valley-scene ci
+          npm --prefix game/valley-scene run build
+      - name: Verify streamed region and standalone WebGL scene offline
+        run: python game/valley-scene/tools/browser_scene.py
+      - name: Exercise building and foliage workers in hosted and offline WebGL
+        run: python game/tests/browser_render_workers.py
+      - name: Test playable 3D hero on desktop and phone-sized Chromium
+        run: python game/tests/browser_hero_smoke.py
+      - name: Verify pause and accessibility UX in actual desktop and mobile Chromium
+        run: python game/tests/browser_player_experience.py
+      - name: Verify in-world wildlife, fishing tension, farming, cooking and saved progress in real Chromium
+        run: python game/tests/inworld_real_webgl_e2e.py
+      - name: Test default Pages packaging and opt-in character-review isolation
+        run: python -m unittest discover -s game/tests -p test_pages_build.py -v
+      - name: Verify opt-in River and Scout WebGL rigs and exported asset hashes
+        run: python game/tests/browser_cast_review.py
+      - name: Capture controlled 24-condition world rendering matrix on SwiftShader
+        run: python game/tests/browser_perf_matrix.py --frames 18 --output /tmp/river-hero-visual-qa/perf-matrix.json
+      - name: Verify no registered worker and local saves across online browser reload
+        run: python game/tests/service_worker_disabled_smoke.py --site-dir game --entry game.html
+      - name: Preserve real browser screenshots and pose-inspection evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: river-valley-babylon-ci-evidence
-          path: /tmp/river-babylon-webgl2/
+          name: river-valley-hero-browser-evidence
+          path: /tmp/river-hero-visual-qa/
           if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: river-valley-offline-game
+          path: |
+            game/River_Valley_Family_Adventure_OFFLINE.html
+            game/assets/models/river_explorer_rigged.glb
+            game/assets/models/river_explorer_manifest.json
+            game/assets/models/river_explorer_lod1.glb
+            game/assets/models/river_explorer_lod1_manifest.json
+            game/assets/models/river_explorer_lod2.glb
+            game/assets/models/river_explorer_lod2_manifest.json
+            game/docs/OPEN_WORLD_V1_7_RELEASE.md
+            game/docs/MOUNT_VERNON_GEOREFERENCE_V1_8.md
+            game/reference/mount-vernon/digitized-overview.png
+            game/docs/v17-inworld-browser-verified.png
+          if-no-files-found: error
