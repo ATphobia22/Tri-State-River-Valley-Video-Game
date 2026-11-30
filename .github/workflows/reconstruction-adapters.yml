@@ -48,17 +48,21 @@ jobs:
           python game/tools/nerfstudio_profiles.py --list
       - name: Inspect available native programs, do not pretend to run missing binaries
         run: python game/tools/reconstruction_engine.py doctor
-      - name: Confirm reviewed GLB is opt-in and worker remains absent from production runtime
+      - name: Confirm Babylon production packaging stays independent from optional reconstruction tools
         run: |
           python - <<'PY'
           from pathlib import Path
-          html=Path('game/index.html').read_text()
-          review=Path('game/courthouse-review.html').read_text()
+          entry=Path('game/babylon-preview.html').read_text()
+          builder=Path('game/tools/build_pages.py').read_text()
+          worker=Path('game/game-sw.js').read_text()
           engine=Path('game/tools/reconstruction_engine.py').read_text()
-          assert 'RiverGLTFLoader' in review
-          candidates=('courthouse_candidate_REVIEW_ONLY.glb','asset_PRODUCTION_READY.glb')
-          assert any(name in engine for name in candidates)
-          assert all(name not in html for name in candidates)
-          assert 'serviceWorker.register(' not in review
-          print('PASS: reconstruction is review-only and does not restore service workers')
+          assert 'id="babylon-world"' in entry
+          assert 'reconstruction_engine' not in entry
+          assert 'colmap' not in entry.lower()
+          assert 'serviceWorker.register(' not in entry
+          assert 'registration.unregister()' in worker
+          assert 'def inspect_glb' in engine
+          assert 'reconstruction_engine.py' not in builder
+          assert 'courthouse_candidate_REVIEW_ONLY.glb' not in builder
+          print('PASS: Babylon release is independent of optional photogrammetry tools')
           PY

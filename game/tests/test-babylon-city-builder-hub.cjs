@@ -34,3 +34,13 @@ test('Auto-3D City Builder hub links only to published Babylon and existing mini
     assert.ok(fs.statSync(target).isFile(), 'hub link target must be a file: ' + href);
   }
 });
+
+test('standalone mini-games return to the published family hub, not the retired viewer', () => {
+  for (const slug of ['mg-fish', 'mg-cook', 'mg-scout']) {
+    const file = path.join(repositoryRoot, 'auto-3d-city-builder', 'minigames', slug, 'index.html');
+    const html = fs.readFileSync(file, 'utf8');
+    assert.ok(html.includes("|| '../../'"), slug + ' must return to the family hub');
+    assert.ok(!html.includes('viewer/open_world.html'),
+      slug + ' must not navigate to the retired viewer');
+  }
+});

@@ -19,7 +19,9 @@ def load_builder():
 class BabylonPagesBuildTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.game = Path(self.tmp.name) / "game"
+        self.project = Path(self.tmp.name) / "project"
+        self.game = self.project / "game"
+        self.city_builder = self.project / "auto-3d-city-builder"
         self.dist = self.game / "dist-babylon"
         self.assets = self.dist / "assets"
         self.output = Path(self.tmp.name) / "pages"
@@ -54,6 +56,19 @@ class BabylonPagesBuildTests(unittest.TestCase):
             encoding="utf-8",
         )
 
+
+        family_files = {
+            "index.html": '<a href="../babylon-preview.html">Play</a><a href="minigames/mg-fish/index.html">Fish</a>',
+            "shared/rv-family-progress.js": "window.RVFamilyProgress = {};\\n",
+            "shared/character-roster.js": "window.RVCharacterRoster = {};\\n",
+            "minigames/mg-fish/index.html": '<script src="../../shared/rv-family-progress.js"></script><script>const returnUrl = "../../";</script>',
+            "minigames/mg-cook/index.html": '<script src="../../shared/rv-family-progress.js"></script><script>const returnUrl = "../../";</script>',
+            "minigames/mg-scout/index.html": '<script src="../../shared/rv-family-progress.js"></script><script>const returnUrl = "../../";</script>',
+        }
+        for relative, content in family_files.items():
+            target = self.city_builder / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(content, encoding="utf-8")
     def tearDown(self):
         self.tmp.cleanup()
 
@@ -92,6 +107,28 @@ class BabylonPagesBuildTests(unittest.TestCase):
             self.assertIn("OFFLINE-README.txt", names)
             self.assertNotIn("vendor/three.js", names)
             self.assertNotIn("downloads/River_Valley_Babylon_Offline.zip", names)
+
+
+    def test_publishes_babylon_family_hub_and_mini_games_online_and_offline(self):
+        self.build()
+        expected = [
+            "auto-3d-city-builder/index.html",
+            "auto-3d-city-builder/shared/rv-family-progress.js",
+            "auto-3d-city-builder/shared/character-roster.js",
+            "auto-3d-city-builder/minigames/mg-fish/index.html",
+            "auto-3d-city-builder/minigames/mg-cook/index.html",
+            "auto-3d-city-builder/minigames/mg-scout/index.html",
+        ]
+        for relative in expected:
+            self.assertTrue((self.output / relative).is_file(), relative)
+        self.assertFalse((self.output / "auto-3d-city-builder" / "viewer").exists())
+        self.assertFalse((self.output / "auto-3d-city-builder" / "docker").exists())
+        with zipfile.ZipFile(self.output / "downloads" / "River_Valley_Babylon_Offline.zip") as archive:
+            names = set(archive.namelist())
+            for relative in expected:
+                self.assertIn(relative, names)
+            self.assertFalse(any(name.startswith("auto-3d-city-builder/viewer/") for name in names))
+            self.assertFalse(any(name.startswith("auto-3d-city-builder/docker/") for name in names))
 
     def test_rejects_a_build_that_still_imports_three_js(self):
         (self.assets / "index-A1.js").write_text(
