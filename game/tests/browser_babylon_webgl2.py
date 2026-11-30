@@ -232,6 +232,8 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert regional.get("downtownHighTerrainMeshes", 0) > 0, regional
                 assert regional.get("downtownLowTerrainMeshes", 0) > 0, regional
                 assert regional.get("riverMeshes", 0) > 0, regional
+                assert regional.get("riverEnvironmentMeshes", 0) >= 2, regional
+                assert regional.get("riverBoundarySegments", 0) > 0, regional
                 assert regional.get("buildingProxyCount", 0) > 0 and regional.get("tileCount") == 27, regional
                 overlay = geo.get("leafon2025Overlay") or {}
                 assert overlay.get("applied") is True and overlay.get("sourceYear") == 2025, overlay

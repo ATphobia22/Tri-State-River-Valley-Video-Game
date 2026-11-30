@@ -246,7 +246,10 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
    for(const mesh of regional.buildingProxyMeshes||[])selected.add(mesh);
    for(const mesh of externalStage?.meshes||[])selected.add(mesh);
   }
-  if(layer==='river')for(const mesh of regional.riverMeshList||[])selected.add(mesh);
+  if(layer==='river'){
+   for(const mesh of regional.riverMeshList||[])selected.add(mesh);
+   for(const mesh of regional.riverEnvironmentMeshes||[])selected.add(mesh);
+  }
   if(layer==='vegetation')for(const mesh of vegetation?.meshes||[])selected.add(mesh);
   if(layer==='courthouse'){
    for(const mesh of courthouse?.meshes||[])selected.add(mesh);

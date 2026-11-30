@@ -86,6 +86,30 @@ test('Babylon regional stage verifies local GLBs, streams LOD terrain, rivers an
  assert.match(stage,/surveyAuthority:false/);
 });
 
+test('continuous regional river source contains Ohio, Wabash, old-channel and Hovey Lake surfaces',()=>{
+ const {document:gltf}=readGlb('rivers.glb');
+ const names=new Set((gltf.nodes||[]).map(node=>node.name));
+ for(const name of ['Ohio Riv','Wabash Riv','Old Channel Wabash Riv','Hovey Lk'])assert.ok(names.has(name),'missing regional water feature '+name);
+ const ranges=(gltf.accessors||[]).filter(accessor=>accessor.type==='VEC3'&&accessor.min&&accessor.max);
+ assert.equal(ranges.length,4);
+ assert.ok(ranges.some(range=>range.max[0]-range.min[0]>30000),'Ohio/Wabash source spans broad regional east-west coverage');
+ assert.ok(ranges.some(range=>range.max[2]-range.min[2]>40000),'Wabash source spans broad regional north-south coverage');
+});
+
+test('Babylon regional world creates disposable continuous riverbank and foam geometry',()=>{
+ const stage=fs.readFileSync(path.join(root,'babylon-preview','regional-world.mjs'),'utf8');
+ const geo=fs.readFileSync(path.join(root,'babylon-preview','geo-stage.mjs'),'utf8');
+ const corridor=fs.readFileSync(path.join(root,'babylon-preview','river-corridor.mjs'),'utf8');
+ assert.match(stage,/buildRiverCorridorGeometry/);
+ assert.match(stage,/regional-riverbank-ribbon/);
+ assert.match(stage,/regional-water-edge-foam/);
+ assert.match(stage,/riverBoundarySegments/);
+ assert.match(stage,/riverEnvironmentMeshes/);
+ assert.match(stage,/for\(const mesh of riverEnvironmentMeshes\)mesh\.dispose/);
+ assert.match(geo,/regional\.riverEnvironmentMeshes/);
+ assert.match(corridor,/maxBoundarySegments/);
+});
+
 test('Babylon local terrain composites the verified partial 2025 RGBA overlay over 2023 imagery',()=>{
  const stage=fs.readFileSync(path.join(root,'babylon-preview','terrain-stage.mjs'),'utf8');
  const geo=fs.readFileSync(path.join(root,'babylon-preview','geo-stage.mjs'),'utf8');

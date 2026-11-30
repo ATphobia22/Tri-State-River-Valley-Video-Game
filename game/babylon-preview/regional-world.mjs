@@ -3,8 +3,9 @@
  * not surveyed control, legal parcel geometry, or a certified flood/terrain product.
  */
 import './draco-config.mjs';
+import {buildRiverCorridorGeometry} from './river-corridor.mjs';
 import {
- SceneLoader,MeshBuilder,Matrix,Quaternion,Vector3,Color3,PBRMaterial,
+ SceneLoader,Mesh,MeshBuilder,Matrix,Quaternion,Vector3,Color3,PBRMaterial,Material,VertexData,
  RawTexture,Texture,VertexBuffer
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
@@ -146,6 +147,27 @@ function createWaterNormalTexture(scene){
  return texture;
 }
 
+function worldVertexPositions(mesh){
+ const source=mesh.getVerticesData(VertexBuffer.PositionKind);
+ if(!source||source.length<9)return null;
+ const matrix=mesh.computeWorldMatrix(true),positions=new Float32Array(source.length);
+ for(let i=0;i<source.length;i+=3){
+  const point=Vector3.TransformCoordinates(new Vector3(source[i],source[i+1],source[i+2]),matrix);
+  positions[i]=point.x;positions[i+1]=point.y;positions[i+2]=point.z;
+ }
+ return positions;
+}
+function createRiverGeometryMesh(scene,name,positions,indices,material,colors,metadata){
+ if(!positions?.length||!indices?.length)return null;
+ const mesh=new Mesh(name,scene),data=new VertexData();
+ data.positions=positions;data.indices=indices;data.normals=[];
+ if(colors?.length)data.colors=colors;
+ VertexData.ComputeNormals(data.positions,data.indices,data.normals);
+ data.applyToMesh(mesh);mesh.material=material;mesh.isPickable=false;mesh.receiveShadows=true;
+ mesh.metadata={gameArt:true,surveyAuthority:false,...metadata};
+ return mesh;
+}
+
 function prepareWaterMesh(mesh,material){
  const positions=mesh.getVerticesData(VertexBuffer.PositionKind);
  if(positions){
@@ -173,6 +195,18 @@ export function mountRegionalWorld(scene,{origin,signal,nearRadiusMeters=520}={}
  const roofMaterial=new PBRMaterial('regional-building-proxy-roof',scene);
  roofMaterial.albedoColor=Color3.White();roofMaterial.roughness=.82;roofMaterial.metallic=.035;
  const waterMaterial=new PBRMaterial('posey-county-river-water',scene);
+ const riverBankMaterial=new PBRMaterial('posey-county-riverbank-pbr',scene);
+ riverBankMaterial.albedoColor=Color3.White();riverBankMaterial.roughness=.97;
+ riverBankMaterial.metallic=0;riverBankMaterial.useVertexColors=true;riverBankMaterial.useVertexAlpha=false;
+ const riverFoamMaterial=new PBRMaterial('posey-county-river-foam-pbr',scene);
+ riverFoamMaterial.albedoColor=new Color3(.72,.81,.78);riverFoamMaterial.emissiveColor=new Color3(.035,.055,.048);
+ riverFoamMaterial.roughness=.38;riverFoamMaterial.metallic=0;riverFoamMaterial.alpha=.28;
+ riverFoamMaterial.transparencyMode=Material.MATERIAL_ALPHABLEND;
+ riverFoamMaterial.disableDepthWrite=true;riverFoamMaterial.backFaceCulling=false;
+ const bankSeasonPalette=Object.freeze({
+  spring:new Color3(.38,.34,.25),summer:new Color3(.34,.31,.23),
+  autumn:new Color3(.39,.29,.20),winter:new Color3(.31,.32,.29)
+ });
  const waterSeasonPalette=Object.freeze({
   spring:new Color3(.12,.34,.38),summer:new Color3(.11,.30,.35),
   autumn:new Color3(.17,.31,.34),winter:new Color3(.25,.39,.47)
@@ -186,6 +220,8 @@ export function mountRegionalWorld(scene,{origin,signal,nearRadiusMeters=520}={}
   if(!Object.hasOwn(waterSeasonPalette,season)||!['clear','rain','mist'].includes(weather))return false;
   activeSeason=season;activeWeather=weather;
   waterMaterial.albedoColor.copyFrom(waterSeasonPalette[season]);
+  riverBankMaterial.albedoColor.copyFrom(bankSeasonPalette[season]);
+  riverFoamMaterial.alpha=weather==='rain'?.36:weather==='mist'?.16:.28;
   waterMaterial.roughness=weather==='rain'?.14:weather==='mist'?.58:season==='winter'?.38:.2;
   waterMaterial.alpha=weather==='mist'?.78:.9;
   waterMaterial.emissiveColor.copyFrom(weather==='mist'?new Color3(.012,.02,.025):
@@ -199,7 +235,8 @@ export function mountRegionalWorld(scene,{origin,signal,nearRadiusMeters=520}={}
  const roofProxy=createProxyMesh(scene,'Posey-regional-building-proxy-roofs',proxyInfo.proxies,ROOF_PALETTE,roofMaterial,true);
  if(facadeProxy)proxyMeshes.push(facadeProxy);
  if(roofProxy)proxyMeshes.push(roofProxy);
- let countyMeshes=[],downtownHighMeshes=[],downtownLowMeshes=[],riverMeshes=[];
+ let countyMeshes=[],downtownHighMeshes=[],downtownLowMeshes=[],riverMeshes=[],riverEnvironmentMeshes=[];
+ let riverBoundarySegments=0,riverBoundaryEdges=0;
  const riverSourceMaterials=new Set();
  let metadata=Object.freeze({state:'loading',sourceAssetCount:4,buildingProxySourceCount:proxyInfo.sourceCount,
   buildingProxyCount:proxyInfo.proxies.length,buildingProxyDrawCalls:proxyMeshes.length,
@@ -247,16 +284,39 @@ export function mountRegionalWorld(scene,{origin,signal,nearRadiusMeters=520}={}
   for(const mesh of downtownLowMeshes)mesh.setEnabled(activeDowntownLod==='low');
   for(const mesh of riverMeshes){
    if(mesh.material&&mesh.material!==waterMaterial)riverSourceMaterials.add(mesh.material);
+   const positions=worldVertexPositions(mesh),indices=mesh.getIndices();
    prepareWaterMesh(mesh,waterMaterial);
+   if(!positions||!indices)continue;
+   const corridor=buildRiverCorridorGeometry(positions,indices);
+   riverBoundaryEdges+=corridor.boundaryEdgeCount;
+   riverBoundarySegments+=corridor.boundarySegmentCount;
+   if(corridor.boundarySegmentCount>0){
+    const bank=createRiverGeometryMesh(scene,mesh.name+'-continuous-game-bank',
+     corridor.bankPositions,corridor.bankIndices,riverBankMaterial,corridor.bankColors,{
+      detailTier:'regional-riverbank-ribbon',boundaryEdgeCount:corridor.boundaryEdgeCount,
+      boundarySegmentCount:corridor.boundarySegmentCount,bankWidthMeters:corridor.bankWidthMeters,
+      bankRiseMeters:corridor.bankRiseMeters,source:'Census TIGER/Line 2025 water-polygon boundary',
+      geometryPolicy:'approximate fictional game-art shoreline'
+     });
+    const foam=createRiverGeometryMesh(scene,mesh.name+'-shore-foam',
+     corridor.foamPositions,corridor.foamIndices,riverFoamMaterial,null,{
+      detailTier:'regional-water-edge-foam',boundaryEdgeCount:corridor.boundaryEdgeCount,
+      boundarySegmentCount:corridor.boundarySegmentCount,source:'procedural game-art water edge',
+      geometryPolicy:'visual effect only; not a water-level or flow model'
+     });
+    if(bank)riverEnvironmentMeshes.push(bank);
+    if(foam)riverEnvironmentMeshes.push(foam);
+   }
   }
   const riverNames=[...new Set(riverMeshes.map(mesh=>mesh.name).filter(Boolean))];
-  const requiredLoaded=countyMeshes.length>0&&(downtownHighMeshes.length>0||downtownLowMeshes.length>0)&&riverMeshes.length>0;
+  const requiredLoaded=countyMeshes.length>0&&(downtownHighMeshes.length>0||downtownLowMeshes.length>0)&&riverMeshes.length>0&&riverEnvironmentMeshes.length>0;
   metadata=Object.freeze({
    state:requiredLoaded?'loaded':'partial',
    sourceAssetCount:4,verifiedAssets:Object.keys(imported).filter(name=>imported[name]).length,
    countyTerrainMeshes:countyMeshes.length,downtownHighTerrainMeshes:downtownHighMeshes.length,
    downtownLowTerrainMeshes:downtownLowMeshes.length,activeDowntownLod,
    riverMeshes:riverMeshes.length,riverNames,
+   riverEnvironmentMeshes:riverEnvironmentMeshes.length,riverBoundaryEdges,riverBoundarySegments,
    buildingProxySourceCount:proxyInfo.sourceCount,buildingProxyCount:proxyInfo.proxies.length,
    buildingProxyDrawCalls:proxyMeshes.length,invalidBuildingProxies:proxyInfo.invalidCount,
    nearDetailRadiusMeters:nearRadiusMeters,tileCount:regionalManifest.tiles.length,
@@ -289,15 +349,18 @@ export function mountRegionalWorld(scene,{origin,signal,nearRadiusMeters=520}={}
   if(disposed)return;disposed=true;
   if(waterObserver)scene.onBeforeRenderObservable.remove(waterObserver);
   for(const mesh of proxyMeshes)mesh.dispose(false,false);
+  for(const mesh of riverEnvironmentMeshes)mesh.dispose(false,false);
+  riverEnvironmentMeshes=[];
   disposeImport(imported.poseyTerrain);disposeImport(imported.downtownHigh);
   disposeImport(imported.downtownLow);disposeImport(imported.rivers,false);
   for(const material of riverSourceMaterials)try{material.dispose(false,true);}catch{}
   riverSourceMaterials.clear();
-  waterMaterial.dispose(false,false);waterNormal.dispose();
+  waterMaterial.dispose(false,false);riverBankMaterial.dispose(false,false);riverFoamMaterial.dispose(false,false);waterNormal.dispose();
   facadeMaterial.dispose(false,false);roofMaterial.dispose(false,false);
  }
  return Object.freeze({ready,setLod,setEnvironment,dispose,get metadata(){return metadata;},
   get riverMeshes(){return riverMeshes.length;},get riverMeshList(){return riverMeshes.slice();},
+  get riverEnvironmentMeshes(){return riverEnvironmentMeshes.slice();},
   get tileMeshes(){return [...countyMeshes,...downtownHighMeshes,...downtownLowMeshes];},
   get buildingProxyMeshes(){return proxyMeshes.slice();},
   get buildingProxyCount(){return proxyInfo.proxies.length;}});
