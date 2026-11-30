@@ -136,6 +136,25 @@ class BranchCleanupTests(unittest.TestCase):
         self.assertEqual(row["status"],"DELETED_CLOSED_UNMERGED_PR")
         self.assertIn("/git/refs/heads/feat/closed-unmerged",api.deleted)
 
+    def test_closed_unmerged_pr_branch_dry_run_is_non_destructive(self):
+        api=FakeAPI()
+        api.branches.append({"name":"feat/closed-dry-run","commit":{"sha":"dry-run-head"},"protected":False})
+        api.compare["/compare/main...feat%2Fclosed-dry-run"]={
+            "ahead_by":2,"behind_by":9,"base_commit":{"sha":MAIN}}
+        api.closed=[{"merged_at":None,"merge_commit_sha":None,
+            "head":{"ref":"feat/closed-dry-run","sha":"dry-run-head","repo":{"full_name":api.repository}},
+            "base":{"ref":"main"}}]
+        original=api.get
+        def get(path):
+            if path=="/branches/feat%2Fclosed-dry-run":
+                return {"commit":{"sha":"dry-run-head"},"protected":False}
+            return original(path)
+        api.get=get
+        report=reconcile(api,apply=False)
+        row=next(row for row in report["branches"] if row["name"]=="feat/closed-dry-run")
+        self.assertEqual(row["status"],"SAFE_CLOSED_UNMERGED_PR_DRY_RUN")
+        self.assertNotIn("/git/refs/heads/feat/closed-dry-run",api.deleted)
+
     def test_closed_unmerged_pr_branch_is_retained_if_head_moved_after_pr_close(self):
         api=FakeAPI()
         api.branches.append({"name":"feat/closed-moved","commit":{"sha":"new-head"},"protected":False})
