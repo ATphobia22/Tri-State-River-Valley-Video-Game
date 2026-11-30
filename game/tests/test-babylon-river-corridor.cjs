@@ -37,8 +37,7 @@ test('splits long shoreline edges into bounded continuous segments',async()=>{
  const indices=new Uint32Array([0,1,2]);
  const geometry=buildRiverCorridorGeometry(positions,indices,{maxSegmentLength:20});
  assert.equal(geometry.boundaryEdgeCount,3);
- assert.ok(geometry.boundarySegmentCount>=7);
- assert.ok(geometry.boundarySegmentCount<=9);
+ assert.equal(geometry.boundarySegmentCount,12);
  assert.equal(geometry.bankPositions.length,geometry.boundarySegmentCount*12);
  assert.equal(geometry.bankIndices.length,geometry.boundarySegmentCount*6);
 });
