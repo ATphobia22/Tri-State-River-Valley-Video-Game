@@ -34,6 +34,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
             "--enable-webgl", "--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-gl=angle", "--use-angle=swiftshader", "--ignore-gpu-blocklist"
         ])
         try:
+            profile_evidence = []
             for name, viewport in [("desktop", {"width": 1280, "height": 800}),
                                    ("mobile", {"width": 390, "height": 844})]:
                 context = browser.new_context(viewport=viewport, device_scale_factor=1,
@@ -448,7 +449,19 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     playerPosition:qa.playerPosition3D
                   };
                 }""")
-                assert jump_result["completed"], {"viewport": name, "jump": jump_result}
+                # On very slow software renderers, the page can skip the single frame
+                # where airborne state changes to grounded. Preserve both observations:
+                # a measured airborne peak and a final grounded/zero-height state.
+                final_landing_observed = (
+                    jump_result.get("sawAir") is True
+                    and jump_result.get("state") == "grounded"
+                    and jump_result.get("grounded") is True
+                    and abs(float(jump_result.get("height") or 0)) <= 0.05
+                    and abs(float(jump_result.get("velocity") or 0)) <= 0.05
+                )
+                assert jump_result.get("completed") is True or final_landing_observed, {
+                    "viewport": name, "jump": jump_result
+                }
                 assert jump_result["peak"] > 0.5, {"viewport": name, "jump": jump_result}
                 # Walk to the courthouse exterior portal, enter the generated lobby,
                 # approach its interior exit doors and return to the street through the
@@ -635,6 +648,10 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 if name == "mobile":
                     page.locator("#panel-toggle").click()
                     assert page.locator("#panel-content").is_hidden()
+                final_profile = page.evaluate("window.__RIVER_BABYLON_QA__?.capturePerformance?.()")
+                assert final_profile and final_profile.get("state") == "recording", final_profile
+                assert final_profile.get("sampleCount", 0) > 0, final_profile
+                profile_evidence.append({"viewport": name, "profile": final_profile})
                 try:
                     page.screenshot(path=str(out / f"{name}-webgl2.png"), timeout=15000, animations="disabled")
                 except Exception as screenshot_error:
@@ -642,8 +659,9 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     print(json.dumps({"viewport": name, "screenshot": "skipped", "reason": str(screenshot_error)}))
                 print(json.dumps({"viewport": name, "context": version, "status": "render-smoke-passed"}))
                 context.close()
+            (out / "performance-profile.json").write_text(json.dumps(profile_evidence, indent=2))
             # The production route must choose WebGL2 with no renderer query override.
-            # WebGPU is available only through the explicit ?renderer=webgpu opt-in.
+            # Profiling must remain off during ordinary play.
             default_page = browser.new_page(viewport={"width": 1280, "height": 800})
             default_errors = []
             default_page.on("pageerror", lambda err: default_errors.append(str(err)))
@@ -675,6 +693,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
             }""")
             assert default_backend["backend"] == "webgl2", default_backend
             assert default_backend["webgl2Available"] is True, default_backend
+            assert default_page.evaluate("window.__RIVER_BABYLON_QA__?.capturePerformance?.()") == {"state": "disabled"}
             assert not default_errors, default_errors
             try:
                 default_page.screenshot(
