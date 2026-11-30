@@ -164,9 +164,19 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
  interactButton?.addEventListener('click',handleInteraction);cycleButton?.addEventListener('click',cycleTime);
  jumpButton?.addEventListener('click',requestJump);
  updateHUD();
- let lastHUD=0,lastPositionSave=performance.now();
+ let lastHUD=0,lastPositionSave=performance.now(),lastSimulationFrameTime=performance.now();
  const observer=scene.onBeforeRenderObservable.add(()=>{
-  const dt=frameDeltaSeconds(engine.getDeltaTime());
+  const frameTime=performance.now();
+  const wallElapsedMilliseconds=Math.max(0,frameTime-lastSimulationFrameTime);
+  lastSimulationFrameTime=frameTime;
+  const rendererDeltaMilliseconds=engine.getDeltaTime();
+  // The renderer may report a small nominal delta while SwiftShader or a constrained
+  // mobile GPU is actually presenting frames much more slowly. Use the larger elapsed
+  // interval, bounded in gameplay.mjs, so movement and jumping do not enter slow motion.
+  const dt=frameDeltaSeconds(rendererDeltaMilliseconds,wallElapsedMilliseconds);
+  qa.simulationDeltaSeconds=dt;
+  qa.rendererDeltaMilliseconds=rendererDeltaMilliseconds;
+  qa.wallElapsedMilliseconds=wallElapsedMilliseconds;
   const dx=Number(keys.has('d')||keys.has('arrowright')||keys.has('right'))-
            Number(keys.has('a')||keys.has('arrowleft')||keys.has('left'));
   const dz=Number(keys.has('s')||keys.has('arrowdown')||keys.has('back'))-
