@@ -287,6 +287,7 @@ const lightingObserver=scene.onBeforeRenderObservable.add(()=>{
  hud.update(qa);
 });
 sharedActivities=await installSharedActivities({scene,adventure,qa});
+if(physicsQaMode)qa.seedSaveSlot=(slot,save)=>sharedActivities.seedSaveSlot(slot,save);
 attachPhysicsRuntime();
 // Checkpoint reconciliation: existing discovered waypoints earn canonical legacy
 // rewards exactly once, including saves created before the shared-rule migration.
