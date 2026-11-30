@@ -9,7 +9,7 @@ const ui=fs.readFileSync(path.join(root,'babylon-ui.js'),'utf8');
 const main=fs.readFileSync(path.join(root,'babylon-preview','main.js'),'utf8');
 test('visual menu provides accessible start, settings, controls and world art library',()=>{
  for(const id of ['main-menu','menu-start','menu-resume','menu-settings','menu-controls','menu-library','settings-dialog','controls-dialog','library-dialog','open-menu','open-settings'])assert.match(html,new RegExp('id="'+id+'"'));
- assert.match(html,/aria-modal="true"/);
+ assert.match(html,/aria-modal="true"/);\n assert.match(html,/<script type="module" src="\.\/babylon-ui\.js"><\/script>/);
  assert.match(html,/aria-labelledby="menu-title"/);
  assert.match(ui,/dialog\.showModal\(\)/);
  assert.match(ui,/document\.body\.classList\.add\("is-playing"\)/);
