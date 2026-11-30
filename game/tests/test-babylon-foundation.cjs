@@ -37,9 +37,14 @@ test('unregistered tiles never advertise surveyed terrain', () => {
   assert.equal(accepted.admitted,true);
   assert.equal(geo.admit({...accepted.manifest,approved:false}).admitted,false);
 });
-test('hosted and offline legacy output remains isolated during migration', () => {
-  assert.doesNotMatch(read('index.html'),/babylon-preview\/main\.js/);
-  assert.match(read('build_common.py'),/compile_source/);
+test('Babylon is the only game runtime and retired Three.js source cannot re-enter the release', () => {
+  const builder=read('tools/build_pages.py');
+  assert.match(builder,/dist-babylon/);
+  assert.match(builder,/Three\\.js runtime reference/);
+  assert.equal(fs.existsSync(path.join(root,'src')),false);
+  assert.equal(fs.existsSync(path.join(root,'vendor','three.js')),false);
+  assert.equal(fs.existsSync(path.join(root,'vendor','gltf-loader.js')),false);
+  assert.equal(fs.existsSync(path.join(root,'index.html')),false);
 });
 
 test('scientific registration stays separate from licensed game-art tileset admission',()=>{
