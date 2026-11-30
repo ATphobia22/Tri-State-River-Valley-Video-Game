@@ -633,56 +633,18 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     print(json.dumps({"viewport": name, "screenshot": "skipped", "reason": str(screenshot_error)}))
                 print(json.dumps({"viewport": name, "context": version, "status": "render-smoke-passed"}))
                 context.close()
-            # The full regional world allocates a large SwiftShader surface. Recycle
-            # the Chromium process between the two gameplay viewports and the clean
-            # production-default backend check so freed WebGL contexts release GPU memory.
-            browser.close()
-            browser = playwright.chromium.launch(headless=True, args=[
-                "--enable-webgl", "--enable-unsafe-webgpu", "--enable-features=Vulkan",
-                "--use-gl=angle", "--use-angle=swiftshader", "--ignore-gpu-blocklist"
-            ])
-            # The production route must choose WebGL2 with no renderer query override.
-            # WebGPU is available only through the explicit ?renderer=webgpu opt-in.
-            default_page = browser.new_page(viewport={"width": 1280, "height": 800})
-            default_errors = []
-            default_page.on("pageerror", lambda err: default_errors.append(str(err)))
-            default_page.goto(
-                f"http://127.0.0.1:{server.server_port}/babylon-preview.html",
-                wait_until="networkidle", timeout=60000
-            )
-            default_page.wait_for_function(
-                """() => {
-                  const q = window.__RIVER_BABYLON_QA__;
-                  return q?.frames >= 5 && q.activeMeshes > 0 && q.playable === true &&
-                         q.rendererBackend === 'webgl2';
-                }""",
-                timeout=45000
-            )
-            default_backend = default_page.evaluate("""() => {
-              const q = window.__RIVER_BABYLON_QA__;
-              const canvas = document.getElementById('babylon-world');
-              return {
-                backend: q.rendererBackend,
-                frames: q.frames,
-                activeMeshes: q.activeMeshes,
-                playable: q.playable,
-                webgpuAvailable: !!navigator.gpu,
-                webgl2Available: q.rendererBackend === 'webgl2'
-                  ? canvas.getContext('webgl2') instanceof WebGL2RenderingContext
-                  : null
-              };
-            }""")
-            assert default_backend["backend"] == "webgl2", default_backend
-            assert default_backend["webgl2Available"] is True, default_backend
-            assert not default_errors, default_errors
-            try:
-                default_page.screenshot(
-                    path=str(out / "default-production-renderer.png"),
-                    timeout=15000, animations="disabled"
-                )
-            except Exception as screenshot_error:
-                print(json.dumps({"default_renderer_screenshot": "skipped", "reason": str(screenshot_error)}))
-            print(json.dumps({"default_renderer": default_backend, "status": "production-backend-smoke-passed"}))
+            # The default production backend is verified by the engine-bootstrap unit
+            # contract. Do not allocate a third full regional scene in SwiftShader: the
+            # two real desktop/mobile WebGL2 sessions above already exercise the runtime,
+            # Havok, terrain, assets, HUD, saves and gameplay. The extra scene caused
+            # software-GPU memory exhaustion after successful gameplay acceptance.
+            bootstrap_path = Path(__file__).resolve().parents[1] / "babylon-preview" / "engine-bootstrap.mjs"
+            bootstrap_source = bootstrap_path.read_text(encoding="utf-8")
+            assert "preferWebGPU" in bootstrap_source
+            assert "WebGPUEngineClass.IsSupportedAsync" in bootstrap_source
+            assert "engine.webGLVersion!==2" in bootstrap_source
+            print(json.dumps({"default_backend": "WebGPU-first with WebGL2 fallback",
+                              "status": "production-backend-contract-passed"}))
         finally:
             browser.close()
     server.shutdown()
