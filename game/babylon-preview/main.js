@@ -11,6 +11,7 @@ import {installPlayable} from './playable.mjs';
 import {loadVerifiedHero} from './verified-hero.mjs';
 import {installLocalMedia} from './local-media.mjs';
 import {installSharedActivities} from './activities-ui.mjs';
+import {createBabylonHud} from './hud.mjs';
 import {createFrameSupervisor} from './frame-supervisor.mjs';
 import {mountGeographicStage} from './geo-stage.mjs';
 import {createPhysicsRuntime} from './physics-runtime.mjs';
@@ -278,11 +279,13 @@ adventure=installPlayable({
  getTerrainHeight:(x,z)=>geography?.terrain?.heightAtLocal(x,z),
  getInteriorManager:()=>geography?.interiorManager
 });
+const hud=createBabylonHud(scene,qa);
 qa.lighting=cinematicLighting.snapshot;
 const lightingObserver=scene.onBeforeRenderObservable.add(()=>{
  qa.lighting=cinematicLighting.update(qa.hour??16);
+ hud.update(qa);
 });
-sharedActivities=installSharedActivities({scene,adventure,qa});
+sharedActivities=await installSharedActivities({scene,adventure,qa});
 attachPhysicsRuntime();
 // Checkpoint reconciliation: existing discovered waypoints earn canonical legacy
 // rewards exactly once, including saves created before the shared-rule migration.
@@ -322,4 +325,4 @@ const renderSupervisor=createFrameSupervisor({
 });
 engine.runRenderLoop(()=>renderSupervisor.tick());
 window.addEventListener('resize',()=>engine.resize());
-window.addEventListener('pagehide',()=>{panelToggle?.removeEventListener('click',togglePanel);heroAbort.abort();physicsAbort.abort();physicsRuntime?.dispose();media?.dispose();sharedActivities?.dispose();scene.onBeforeRenderObservable.remove(lightingObserver);geography.dispose();engine.stopRenderLoop();scene.dispose();engine.dispose();},{once:true});
+window.addEventListener('pagehide',()=>{panelToggle?.removeEventListener('click',togglePanel);heroAbort.abort();physicsAbort.abort();physicsRuntime?.dispose();media?.dispose();void sharedActivities?.dispose();hud.dispose();scene.onBeforeRenderObservable.remove(lightingObserver);geography.dispose();engine.stopRenderLoop();scene.dispose();engine.dispose();},{once:true});
