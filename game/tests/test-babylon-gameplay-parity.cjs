@@ -6,7 +6,7 @@ const {pathToFileURL}=require('node:url');
 const path=require('node:path');
 const core=require('../babylon-preview/core.js');
 const skills=require('../babylon-preview/gameplay-skills.js');
-const world={huntTargetAt:(round,now)=>{const seconds=Math.max(0,Math.min(12,(now-round.startedAt)/1000));return Math.max(.08,Math.min(.92,round.baseTarget+Math.sin(seconds*1.35)*.075));}};
+const world=require('../babylon-preview/world-rules.cjs');
 const sessionPromise=import(pathToFileURL(path.resolve(__dirname,'../babylon-preview/shared-activities.mjs')).href);
 function memoryStorage(){const values=new Map();return {
  getItem:key=>values.has(key)?values.get(key):null,
