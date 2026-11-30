@@ -15,9 +15,14 @@ export const INTERIOR_WALL_COLLIDERS=Object.freeze([
 /** Convert renderer milliseconds to bounded simulation seconds.
  * Larger stalls still advance gameplay, while movement subdivides distance for collision safety.
  */
-export function frameDeltaSeconds(milliseconds){
- return Number.isFinite(milliseconds)&&milliseconds>0
-  ?Math.min(milliseconds/1000,MAX_FRAME_DELTA_SECONDS):0;
+export function frameDeltaSeconds(rendererMilliseconds,wallElapsedMilliseconds=0){
+ const rendererDelta=Number.isFinite(rendererMilliseconds)&&rendererMilliseconds>0
+  ?rendererMilliseconds:0;
+ const wallElapsed=Number.isFinite(wallElapsedMilliseconds)&&wallElapsedMilliseconds>0
+  ?wallElapsedMilliseconds:0;
+ const elapsedMilliseconds=Math.max(rendererDelta,wallElapsed);
+ return elapsedMilliseconds>0
+  ?Math.min(elapsedMilliseconds/1000,MAX_FRAME_DELTA_SECONDS):0;
 }
 export const BUILDINGS=Object.freeze(Array.from({length:24},(_,i)=>Object.freeze({
  id:'block-'+i,x:(i%6-2.5)*15,z:(Math.floor(i/6)-1.5)*18,width:8,height:6+(i%4)*2,depth:9

@@ -327,7 +327,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert activities["season"] == "summer" and activities["weather"] == "clear", activities
                 for control in ["save-slot", "world-season", "world-weather", "world-time", "county-region",
                                 "region-travel", "homestead-build", "pet-toggle",
-                                "fishing-cast", "fishing-reel", "farm-action", "cook-action", "hunting-track"]:
+                                "fishing-cast", "fishing-reel", "farm-action", "cook-action", "hunting-track", "jump-button"]:
                     assert page.locator("#" + control).count() == 1, control
                 assert not errors, errors
                 panel = page.locator("#control-panel")
@@ -389,6 +389,58 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.activeMovementKeys.length === 0", timeout=10000)
                 end_x = page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x")
                 assert end_x < start_x - 0.1, {"viewport": name, "start": start_x, "end": end_x}
+                # Verify the live player capsule rises and lands using the desktop Space key
+                # or the touch-sized Jump control, not a detached test-only physics body.
+                jump_requests_before = page.evaluate("window.__RIVER_BABYLON_QA__?.jumpRequests || 0")
+                if name == "mobile":
+                    page.locator("#jump-button").tap()
+                else:
+                    page.locator("#babylon-world").focus()
+                    page.keyboard.down("Space")
+                    try:
+                        page.wait_for_function(
+                            f"window.__RIVER_BABYLON_QA__?.jumpRequests > {jump_requests_before}",
+                            timeout=10000
+                        )
+                    finally:
+                        page.keyboard.up("Space")
+                page.wait_for_function(
+                    f"window.__RIVER_BABYLON_QA__?.jumpRequests > {jump_requests_before}",
+                    timeout=10000
+                )
+                jump_result = page.evaluate("""async () => {
+                  const qa=window.__RIVER_BABYLON_QA__;
+                  let peak=0,sawAir=false,simulatedSeconds=0,lastFrame=-1,framesSeen=0;
+                  const start=performance.now();
+                  while(performance.now()-start<12000){
+                    peak=Math.max(peak,Number(qa.jumpHeightMeters)||0);
+                    if(qa.jumpState==='ascending'||qa.jumpState==='descending')sawAir=true;
+                    const frame=Number(qa.frames)||0;
+                    if(frame>lastFrame){
+                      simulatedSeconds+=Number(qa.simulationDeltaSeconds)||0;
+                      framesSeen++;
+                      lastFrame=frame;
+                    }
+                    if(sawAir&&qa.jumpState==='grounded')return {
+                      completed:true,peak,state:qa.jumpState,height:qa.jumpHeightMeters,
+                      velocity:qa.jumpVelocity,grounded:qa.jumpGrounded,
+                      simulatedSeconds,framesSeen
+                    };
+                    await new Promise(requestAnimationFrame);
+                  }
+                  return {
+                    completed:false,peak,sawAir,state:qa.jumpState,height:qa.jumpHeightMeters,
+                    velocity:qa.jumpVelocity,grounded:qa.jumpGrounded,
+                    accepted:qa.jumpRequestAccepted,requests:qa.jumpRequests,
+                    simulatedSeconds,framesSeen,rendererFrames:qa.frames,
+                    simulationDeltaSeconds:qa.simulationDeltaSeconds,
+                    wallElapsedMilliseconds:qa.wallElapsedMilliseconds,
+                    characterController:qa.characterController,
+                    playerPosition:qa.playerPosition3D
+                  };
+                }""")
+                assert jump_result["completed"], {"viewport": name, "jump": jump_result}
+                assert jump_result["peak"] > 0.5, {"viewport": name, "jump": jump_result}
                 # Walk to the courthouse exterior portal, enter the generated lobby,
                 # approach its interior exit doors and return to the street through the
                 # same keyboard/mobile Interact path available to players.

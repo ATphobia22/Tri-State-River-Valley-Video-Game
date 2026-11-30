@@ -30,6 +30,9 @@ test('slow renderer frames advance bounded simulation time without giant movemen
  assert.equal(frameDeltaSeconds(16),.016);
  assert.equal(frameDeltaSeconds(150),.15);
  assert.equal(frameDeltaSeconds(800),.15);
+ assert.equal(frameDeltaSeconds(16,125),.125,'wall-clock elapsed time prevents simulation slow-motion under renderer throttling');
+ assert.equal(frameDeltaSeconds(16,250),.15,'long stalls remain bounded by the maximum catch-up step');
+ assert.equal(frameDeltaSeconds(20,17),.02,'a faster renderer delta is retained');
  assert.equal(frameDeltaSeconds(0),0);
  assert.equal(frameDeltaSeconds(-1),0);
  assert.equal(frameDeltaSeconds(NaN),0);

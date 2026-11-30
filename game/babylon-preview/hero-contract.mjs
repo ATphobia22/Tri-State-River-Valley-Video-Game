@@ -5,7 +5,9 @@ const ACTIONS=Object.freeze(['Idle','Walk','Run','Sprint','FishingCast','Cook','
 export const HERO_MODEL_HEIGHT_UNITS=17;
 export const HERO_TARGET_HEIGHT_UNITS=3;
 export const HERO_SCALE=HERO_TARGET_HEIGHT_UNITS/HERO_MODEL_HEIGHT_UNITS;
-export function chooseHeroAction(distance,dt,sprint=false){
+export function chooseHeroAction(distance,dt,sprint=false,jumpState='grounded'){
+ if(jumpState==='ascending')return 'Jump';
+ if(jumpState==='descending')return 'Land';
  if(!Number.isFinite(distance)||distance<=0||!Number.isFinite(dt)||dt<=0)return 'Idle';
  const speed=distance/dt;
  if(speed<0.05)return 'Idle';

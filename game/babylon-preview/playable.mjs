@@ -1,10 +1,12 @@
 import {MeshBuilder,Vector3,Color3,PBRMaterial,PointLight} from '@babylonjs/core';
 import {createAdventure,STOPS,getBrowserStorage,frameDeltaSeconds} from './gameplay.mjs';
 import {chooseHeroAction} from './hero-contract.mjs';
+import {createJumpController} from './jump-controller.mjs';
 import {createScoutCompanion} from './scout-companion.mjs';
 /** Illustrative world gameplay; never reports unsurveyed locations as authoritative geography. */
 export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerrainHeight=()=>0,getInteriorManager=()=>null}){
  const game=createAdventure({storage:getBrowserStorage(window)});
+ const jumpController=createJumpController();
  let lastPersistedPosition={...game.snapshot().position};
  const markPositionPersisted=()=>{lastPersistedPosition={...game.snapshot().position};};
  const player=MeshBuilder.CreateCapsule('playable-explorer',{height:3,radius:.8},scene);
@@ -41,6 +43,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
  const syncMovementKeys=()=>{qa.activeMovementKeys=[...keys];};
  const interactButton=document.getElementById('discover-waypoint');
  const cycleButton=document.getElementById('cycle-time');
+ const jumpButton=document.getElementById('jump-button');
  function updateHUD(){
   const s=game.snapshot(),stop=game.nearby();
   qa.hour=s.hour;
@@ -80,7 +83,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
        reason:'portal-teleport-fallback'};
      }
     }
-    if(transition.position)markPositionPersisted();
+    if(transition.position){jumpController.reset();markPositionPersisted();}
     qa.interiorState=transition.action;
     qa.interiorId=transition.interiorId||'posey-county-courthouse-lobby';
     qa.interiorTitle=transition.title||'Posey County Courthouse';
@@ -91,6 +94,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
   interact();
  }
  function cycleTime(){if(game.setTime(game.snapshot().hour<18?21:16))markPositionPersisted();updateHUD();}
+ function requestJump(){const accepted=jumpController.requestJump();qa.jumpRequests=(qa.jumpRequests||0)+1;qa.jumpRequestAccepted=accepted;qa.jumpState=jumpController.snapshot().state;return accepted;}
  function setTime(hour){
   const changed=game.setTime(hour);
   if(changed){markPositionPersisted();updateHUD();}
@@ -99,6 +103,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
  function setPosition(x,z,persist=true){
   const moved=game.setPosition(x,z,persist);
   if(moved){
+   jumpController.reset();
    physicsCharacterController?.teleportTo({x,y:groundAt(x,z)+1.5,z});
    markPositionPersisted();updateHUD();
   }
@@ -107,6 +112,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
  function setSaveSlot(slot){
   const changed=game.setSaveSlot(slot);
   if(changed){
+   jumpController.reset();
    const position=game.snapshot().position;
    physicsCharacterController?.teleportTo({x:position.x,y:groundAt(position.x,position.z)+1.5,z:position.z});
    markPositionPersisted();updateHUD();
@@ -120,6 +126,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
    keys.add(key);keyboardKeys.add(key);syncMovementKeys();
    if(key.startsWith('arrow'))event.preventDefault();
   }
+  if(key===' '&&!event.repeat){event.preventDefault();requestJump();}
   if(key==='e'&&!event.repeat)handleInteraction();
   if(key==='t'&&!event.repeat)cycleTime();
  }
@@ -155,44 +162,65 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
  window.addEventListener('pointerup',releasePointer,true);
  window.addEventListener('pointercancel',releasePointer,true);
  interactButton?.addEventListener('click',handleInteraction);cycleButton?.addEventListener('click',cycleTime);
+ jumpButton?.addEventListener('click',requestJump);
  updateHUD();
- let lastHUD=0,lastPositionSave=performance.now();
+ let lastHUD=0,lastPositionSave=performance.now(),lastSimulationFrameTime=performance.now();
  const observer=scene.onBeforeRenderObservable.add(()=>{
-  const dt=frameDeltaSeconds(engine.getDeltaTime());
+  const frameTime=performance.now();
+  const wallElapsedMilliseconds=Math.max(0,frameTime-lastSimulationFrameTime);
+  lastSimulationFrameTime=frameTime;
+  const rendererDeltaMilliseconds=engine.getDeltaTime();
+  // The renderer may report a small nominal delta while SwiftShader or a constrained
+  // mobile GPU is actually presenting frames much more slowly. Use the larger elapsed
+  // interval, bounded in gameplay.mjs, so movement and jumping do not enter slow motion.
+  const dt=frameDeltaSeconds(rendererDeltaMilliseconds,wallElapsedMilliseconds);
+  qa.simulationDeltaSeconds=dt;
+  qa.rendererDeltaMilliseconds=rendererDeltaMilliseconds;
+  qa.wallElapsedMilliseconds=wallElapsedMilliseconds;
   const dx=Number(keys.has('d')||keys.has('arrowright')||keys.has('right'))-
            Number(keys.has('a')||keys.has('arrowleft')||keys.has('left'));
   const dz=Number(keys.has('s')||keys.has('arrowdown')||keys.has('back'))-
            Number(keys.has('w')||keys.has('arrowup')||keys.has('forward'));
   const before=game.snapshot().position;
   const sprint=keys.has('shift')||keys.has('sprint');
-  let snapshot;
-  if(physicsCharacterController && Math.hypot(dx,dz)>1e-8){
+  let snapshot,jumpState=jumpController.step(dt),jumpHeight=jumpState.height;
+  if(physicsCharacterController){
    const magnitude=Math.hypot(dx,dz),speed=sprint?15:9;
-   const targetX=before.x+(dx/magnitude)*speed*dt;
-   const targetZ=before.z+(dz/magnitude)*speed*dt;
-   const targetGround=groundSample(targetX,targetZ).height;
+   const displacement={x:magnitude>1e-8?(dx/magnitude)*speed*dt:0,y:0,
+    z:magnitude>1e-8?(dz/magnitude)*speed*dt:0};
    const currentPhysics=physicsCharacterController.getPosition();
    if(currentPhysics && Number.isFinite(currentPhysics.y)){
-    const moved=physicsCharacterController.moveBy({x:targetX-before.x,
-     y:targetGround+1.5-currentPhysics.y,z:targetZ-before.z});
-    if(moved && game.setPosition(moved.x,moved.z,false)){
+    const horizontal=physicsCharacterController.moveBy(displacement)||currentPhysics;
+    const targetGround=groundSample(horizontal.x,horizontal.z).height;
+    const targetY=targetGround+1.5+jumpState.height;
+    const verticalDelta=targetY-horizontal.y;
+    let moved=Math.abs(verticalDelta)>.005
+     ?(physicsCharacterController.moveBy({x:0,y:verticalDelta,z:0})||horizontal):horizontal;
+    let actualGround=groundSample(moved.x,moved.z).height;
+    if(!jumpState.grounded && jumpState.state==='descending' &&
+       moved.y<=actualGround+1.5+.09)jumpState=jumpController.land();
+    // Keep the visible capsule aligned with the actual Havok support height, including
+    // standing on a curb or ramp above the sampled terrain surface.
+    const supportOffset=moved.y-actualGround-1.5;
+    jumpHeight=supportOffset>.005?supportOffset:0;
+    if(!game.setPosition(moved.x,moved.z,false)){
+     physicsCharacterController.teleportTo({x:before.x,y:groundAt(before.x,before.z)+1.5+jumpHeight,z:before.z});
      snapshot=game.snapshot();
-    }else{
-     physicsCharacterController.teleportTo({x:before.x,y:groundAt(before.x,before.z)+1.5,z:before.z});
-     snapshot=game.snapshot();
-    }
+    }else snapshot=game.snapshot();
    }else{
     // The first Havok step can publish the capsule position one frame after creation.
-    // Keep the deterministic state stable for that frame; the controller remains attached.
+    // Keep deterministic state stable for that frame; the controller remains attached.
     snapshot=game.snapshot();
    }
    qa.characterController={state:'enabled',backend:'Babylon Physics V2 / Havok',
     movement:'swept-capsule',capsuleHeight:3,capsuleRadius:.8,maxSlopeDegrees:38,stepHeightMeters:.32};
   }else{
    snapshot=game.move(dx,dz,dt,sprint);
-   if(!physicsCharacterController)qa.characterController={state:'deterministic-fallback',
-    backend:'existing-gameplay-collision'};
+   jumpHeight=jumpState.height;
+   qa.characterController={state:'deterministic-fallback',backend:'existing-gameplay-collision'};
   }
+  qa.jumpState=jumpState.state;qa.jumpHeightMeters=jumpHeight;
+  qa.jumpVelocity=jumpState.velocity;qa.jumpGrounded=jumpState.grounded;
   const traveled=Math.hypot(snapshot.position.x-before.x,snapshot.position.z-before.z);
   if(traveled>0.0001)heading=Math.atan2(snapshot.position.x-before.x,snapshot.position.z-before.z);
   // Persist at a bounded cadence instead of writing localStorage on every render frame.
@@ -204,22 +232,22 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
   const groundY=playerGround.height;
   qa.playerGroundSampled=playerGround.sampled;
   qa.terrainGroundSampled=playerGround.sampled;
-  const worldPosition={...snapshot.position,y:groundY};
+  const worldPosition={...snapshot.position,y:groundY+jumpHeight};
   for(const stop of STOPS){const marker=markers.get(stop.id);if(marker)marker.position.y=groundAt(stop.x,stop.z)+.09;}
   if(heroVisual){
-   try{heroVisual.setPose({position:worldPosition,heading,action:chooseHeroAction(traveled,dt,sprint)});}
+   try{heroVisual.setPose({position:worldPosition,heading,action:chooseHeroAction(traveled,dt,sprint,jumpState.state)});}
    catch(error){
     qa.heroState='fallback';qa.heroError=String(error?.message||error);
     try{heroVisual.dispose();}catch(disposeError){console.error('hero disposal failed',disposeError);}
     heroVisual=null;player.setEnabled(true);
    }
   }
-  player.position.set(snapshot.position.x,groundY+1.5,snapshot.position.z);
+  player.position.set(snapshot.position.x,groundY+1.5+jumpHeight,snapshot.position.z);
   scout.update(dt,new Vector3(snapshot.position.x,groundY,snapshot.position.z),heading,{moving:traveled>.0001});
   qa.scoutGroundY=scout.root.position.y;
   lamp.position.set(snapshot.position.x,groundY+4,snapshot.position.z);
   lamp.intensity=snapshot.hour>=19?1.4:0;
-  camera.setTarget(new Vector3(snapshot.position.x,groundY+1.5,snapshot.position.z));
+  camera.setTarget(new Vector3(snapshot.position.x,groundY+1.5+jumpHeight,snapshot.position.z));
   qa.playable=true;qa.playerPosition={...snapshot.position};qa.playerPosition3D={...worldPosition};qa.playerGroundY=groundY;
   syncMovementKeys();qa.discoveredCount=snapshot.discovered.length;
   qa.nearby=snapshot.nearby;qa.hour=snapshot.hour;
@@ -262,6 +290,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
    node.removeEventListener('pointerdown',down);node.removeEventListener('lostpointercapture',lost);
   }
   interactButton?.removeEventListener('click',handleInteraction);cycleButton?.removeEventListener('click',cycleTime);
+  jumpButton?.removeEventListener('click',requestJump);
  }
  window.addEventListener('pagehide',stop,{once:true});
  return Object.freeze({snapshot:game.snapshot,stop,attachHeroVisual,attachPhysicsController,
