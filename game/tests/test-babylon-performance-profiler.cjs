@@ -31,7 +31,7 @@ function fixture(){
    this.drawCallsCounter=counter(42);this.disposals=0;}
   dispose(){this.disposals++;}
  }
- return {scene,engine,observable,FakeEngineInstrumentation,FakeSceneInstrumentation};
+ return {scene,engine,observable,EngineInstrumentationClass:FakeEngineInstrumentation,SceneInstrumentationClass:FakeSceneInstrumentation};
 }
 
 test('captures real Babylon frame counters and keeps a bounded percentile window',async()=>{
