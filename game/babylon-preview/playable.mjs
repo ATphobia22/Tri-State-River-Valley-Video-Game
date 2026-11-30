@@ -188,11 +188,10 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
      ?(physicsCharacterController.moveBy({x:0,y:verticalDelta,z:0})||horizontal):horizontal;
     let actualGround=groundSample(moved.x,moved.z).height;
     if(!jumpState.grounded && jumpState.state==='descending' &&
-       moved.y<=actualGround+1.5+.09){
-     jumpState=jumpController.land();jumpHeight=0;
-    }else if(!jumpState.grounded){
-     jumpHeight=Math.max(0,moved.y-actualGround-1.5);
-    }else jumpHeight=0;
+       moved.y<=actualGround+1.5+.09)jumpState=jumpController.land();
+    // Keep the visible capsule aligned with the actual Havok support height, including
+    // standing on a curb or ramp above the sampled terrain surface.
+    jumpHeight=Math.max(0,moved.y-actualGround-1.5);
     if(!game.setPosition(moved.x,moved.z,false)){
      physicsCharacterController.teleportTo({x:before.x,y:groundAt(before.x,before.z)+1.5+jumpHeight,z:before.z});
      snapshot=game.snapshot();
