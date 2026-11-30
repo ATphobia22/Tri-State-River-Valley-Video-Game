@@ -5,7 +5,7 @@
 import './draco-config.mjs';
 import {buildRiverCorridorGeometry} from './river-corridor.mjs';
 import {
- SceneLoader,Mesh,MeshBuilder,Matrix,Quaternion,Vector3,Color3,PBRMaterial,VertexData,
+ SceneLoader,Mesh,MeshBuilder,Matrix,Quaternion,Vector3,Color3,PBRMaterial,Material,VertexData,
  RawTexture,Texture,VertexBuffer
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
@@ -201,7 +201,7 @@ export function mountRegionalWorld(scene,{origin,signal,nearRadiusMeters=520}={}
  const riverFoamMaterial=new PBRMaterial('posey-county-river-foam-pbr',scene);
  riverFoamMaterial.albedoColor=new Color3(.72,.81,.78);riverFoamMaterial.emissiveColor=new Color3(.035,.055,.048);
  riverFoamMaterial.roughness=.38;riverFoamMaterial.metallic=0;riverFoamMaterial.alpha=.28;
- riverFoamMaterial.transparencyMode=PBRMaterial.PBRMATERIAL_ALPHABLEND;
+ riverFoamMaterial.transparencyMode=Material.MATERIAL_ALPHABLEND;
  riverFoamMaterial.disableDepthWrite=true;riverFoamMaterial.backFaceCulling=false;
  const bankSeasonPalette=Object.freeze({
   spring:new Color3(.38,.34,.25),summer:new Color3(.34,.31,.23),
