@@ -15,7 +15,7 @@
 - **Not yet complete:** full Babylon gameplay parity (including all save-slot and progression fields, vehicle/drive, jump/locomotion and audio parity), countywide continuous world coverage, complete local 3D Tiles payload streaming, physical-device performance/memory qualification, and a verified production cutover from Three.js.
 - **Regional 3D Tiles status:** the Pages catalog path contains no deployed binary payloads. The incomplete building/tree payload references and one-transform/80-instance placeholder have been retired. The viewer now rejects metadata-only tilesets and falls back to the playable local scene.
 - **Latest merged renderer increment:** PR [#127](https://github.com/ATphobia22/Tri-State-River-Valley-Video-Game/pull/127), merge commit `6eabeace5c50b516b745cc47cc159c86a2fadcd2`. Its checks passed on the merged PR head; main-branch CI and Pages deployment are separately tracked.
-- **Open parity work:** PR [#124](https://github.com/ATphobia22/Tri-State-River-Valley-Video-Game/pull/124) is not yet mergeable against current main and must be reconciled before merging. Do not treat its proposed quest/save/season work as shipped until its exact current head passes checks and the PR is merged.
+- **Open parity work:** the current-main port of six quests, three save slots, seasons/weather, county vignettes, homestead construction and Scout is under [PR #129](https://github.com/ATphobia22/Tri-State-River-Valley-Video-Game/pull/129). Stale PR #124 was closed without merging its old branch history. Do not treat PR #129 features as shipped until its exact current head passes checks and merges.
 
 Build and verify from the repository root:
 
