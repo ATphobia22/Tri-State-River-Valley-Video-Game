@@ -592,7 +592,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 # before exercising the adventure drawer and activity controls.
                 assert page.locator("#main-menu").is_visible()
                 page.locator("#menu-start").click()
-                page.wait_for_function("document.body.classList.contains('is-playing') && !document.getElementById('main-menu').hidden", timeout=10000)
+                page.wait_for_function("document.body.classList.contains('is-playing') && document.getElementById('main-menu').hidden", timeout=10000)
                 page.wait_for_function("document.getElementById('fishing-cast')?.disabled === false", timeout=15000)
                 reached_pier = page.locator("#fishing-cast").is_enabled()
                 assert reached_pier, {"device": name, "player": page.evaluate(
