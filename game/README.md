@@ -4,7 +4,7 @@
 
 # River Valley — Babylon.js Game Architecture and Release Guide
 
-**Production release architecture:** `babylon-preview/main.js` is the sole active runtime entrypoint. Vite builds the pinned Babylon.js modules and local assets into `dist-babylon/`; `tools/build_pages.py` packages that build at the Pages root and creates a standalone offline ZIP. The legacy Three.js source tree is inactive rollback material and is excluded from release builds, active tests, and deployment artifacts.
+**Production release architecture:** `babylon-preview/main.js` is the sole active runtime entrypoint. Vite builds the pinned Babylon.js modules and local assets into `dist-babylon/`; `tools/build_pages.py` packages that build at the Pages root and creates a standalone offline ZIP. The retired Three.js runtime, renderer source tree, and vendored loader have been removed. Babylon.js is the sole production game renderer and release entrypoint.
 
 [**Courthouse mesh and character source gate**](docs/POSEY_COURTHOUSE_AND_CHARACTER_SOURCE_GATE_20261123.md) · [**Cinematic photorealism and look development**](docs/CINEMATIC_ART_LOOKDEV_20261123.md) · [**COLMAP/OpenMVS/Nerfstudio reconstruction worker**](docs/COURTHOUSE_PHOTOGRAMMETRY_PIPELINE_20261123.md) · [**Nerfstudio profile and COLMAP DB audit**](docs/NERFSTUDIO_COLMAP_DATABASE_AUDIT_20261123.md) · [**2025 Posey aerial source audit**](docs/MOUNT_VERNON_2025_LEAFON.md) · [**Play the game**](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/) · [Repository overview](../README.md) · [Offline HTML download](River_Valley_Family_Adventure_OFFLINE.html) · [**Mount Vernon map links**](docs/MOUNT_VERNON_47620_MAP_LINKS.md) · [GitHub Actions](../.github/workflows/game-ci.yml)
 
