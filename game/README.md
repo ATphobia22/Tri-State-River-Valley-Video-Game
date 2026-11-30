@@ -14,14 +14,14 @@ This `game/` directory contains the **playable family adventure**. It is separat
 
 ## Current production and migration status — November 30, 2026
 
-The **Three.js runtime remains the published production game**. Babylon.js 9.37.2 is an independently built migration preview under `babylon-preview/`; it is not yet a replacement for the production game and must not be described as complete gameplay parity.
+Babylon.js 9.37.2 is the active production migration target under `babylon-preview/`; the current branch adds Babylon GUI HUD and IndexedDB-first three-slot persistence with localStorage migration. The existing Three.js build remains preserved as a rollback artifact until the default Pages entrypoint cutover and parity acceptance are verified.
 
 - Babylon uses **WebGL2 by default**, with explicit WebGPU opt-in through `?renderer=webgpu`. Backend initialization completes before the Scene is constructed. WebGL1 is disabled.
 - The Babylon preview contains a local 3DEP-derived terrain patch, imagery and regional scene assets, downtown/courthouse buildings and interiors, local PBR textures, the River Explorer, wildlife, shared outdoor activities and Havok Physics V2 on WebAssembly-SIMD-capable browsers.
 - Browsers without the required SIMD capability use the deterministic non-Havok movement/collision fallback. This is a supported fallback, not proof that Havok runs on every browser.
-- The Babylon increment now includes six landmark quests, three browser save slots, seasons/weather, five illustrative county destinations, homestead construction and Scout. Remaining parity includes durable IndexedDB save migration/export/import, complete cross-engine progression fields, vehicle/drive and jump/locomotion parity, audio parity, physical-device acceptance and measured production performance/memory budgets.
+- The Babylon increment now includes six landmark quests, three browser save slots, seasons/weather, five illustrative county destinations, homestead construction and Scout. The current branch adds IndexedDB persistence and Babylon GUI HUD. Remaining parity includes export/import tooling, complete cross-engine progression fields, vehicle/drive and jump/locomotion parity, audio parity, physical-device acceptance and measured production performance/memory budgets.
 - The regional Pages 3D Tiles catalog is **not a deployed regional world**. Incomplete tile payload references and the inaccurate vegetation instance placeholder were removed; metadata-only tilesets are rejected by the viewer. The local Babylon terrain/building scene remains the playable baseline until a complete licensed pack is staged and verified.
-- Do not remove the Three.js implementation until the Babylon version passes equivalent end-to-end gameplay, save migration, browser, offline/package, accessibility and deployment checks.
+- Do not delete the legacy Three.js source or dependencies until Babylon passes equivalent end-to-end gameplay, save migration, browser, offline/package, accessibility and deployment checks.
 
 Recommended local verification from the repository root:
 
