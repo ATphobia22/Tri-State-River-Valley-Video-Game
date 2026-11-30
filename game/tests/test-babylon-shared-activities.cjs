@@ -3,9 +3,9 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const C=require('../src/core.js');
-const Skills=require('../src/gameplay-skills.js');
-const World=require('../src/open-world.js');
+const C=require('../babylon-preview/core.js');
+const Skills=require('../babylon-preview/gameplay-skills.js');
+const World={huntTargetAt:(round,now)=>{const seconds=Math.max(0,Math.min(12,(now-round.startedAt)/1000));return Math.max(.08,Math.min(.92,round.baseTarget+Math.sin(seconds*1.35)*.075));}};
 const load=import('../babylon-preview/shared-activities.mjs');
 
 const memory=()=>{
