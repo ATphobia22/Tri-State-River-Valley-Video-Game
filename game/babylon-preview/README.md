@@ -26,6 +26,12 @@ Use `game-art-admission.mjs` for mesh/texture/character art and `assessTilesetGa
 
 The admission helper is a policy contract, not a replacement for verifying actual file bytes, licensing evidence or loader compatibility. The external town-art workflow (`.github/workflows/ingest-external-game-assets.yml`) re-fetches the publisher packages, checks redistribution terms, validates the imported model/material manifests and SHA-256 digests, rebuilds the Babylon preview, and commits only the imported asset bundle. The manifest creation timestamp is provenance metadata, not geographic registration or a survey-approval gate. `asset-transport.mjs` verifies complete GLB/KTX2/PMTiles/tileset bytes against a supplied SHA-256 and size, with bounded same-origin requests. The NASA AMMOS adapter requires a pack-wide receipt and does not itself hash every child tile. A digest proves byte identity only, not geographic accuracy or ownership. The first terrain patch uses relative heights around the courthouse, preserves the source manifest's 8.4% inpainted-cell note, and makes no vertical-datum or survey claim.
 
+## Opt-in runtime performance profiling
+
+Append `?profile=1` to the Babylon route to enable local runtime profiling (for example, `/babylon/babylon-preview.html?profile=1`). The browser exposes `window.__RIVER_BABYLON_QA__.capturePerformance()` for an on-demand snapshot containing bounded frame-time, render-time, active-mesh evaluation, physics, draw-call, shader-compilation and scene-object metrics, including rolling p50/p95 summaries. The default 240-sample window is kept in page memory only and is discarded when the page closes.
+
+GPU frame time is reported only when the browser and driver expose a usable timer-query result; `null` means unavailable, not zero and not a CPU-time estimate. Software Chromium results are regression evidence, not a substitute for physical desktop GPU or iPhone Safari measurements. Profiling is disabled unless explicitly requested and does not upload telemetry.
+
 ## Developer workflow
 
 From `game/`:
