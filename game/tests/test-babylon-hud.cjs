@@ -18,6 +18,7 @@ test('Babylon GUI HUD uses the pinned GUI package and live progression telemetry
   assert.ok(hud.includes(field),'HUD must display '+field);
  assert.match(hud,/texture\.dispose\(\)/);
  assert.match(main,/createBabylonHud/);
+ assert.match(main,/qa\.gui=\{state:'ready',package:'@babylonjs\/gui'/);
  assert.match(main,/hud\.update\(qa\)/);
  assert.match(main,/hud\.dispose\(\)/);
 });
