@@ -3,9 +3,9 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const C=require('../src/core.js');
-const Skills=require('../src/gameplay-skills.js');
-const World=require('../src/open-world.js');
+const C=require('../babylon-preview/core.js');
+const Skills=require('../babylon-preview/gameplay-skills.js');
+const World=require('../babylon-preview/world-rules.cjs');
 const load=import('../babylon-preview/shared-activities.mjs');
 
 const memory=()=>{

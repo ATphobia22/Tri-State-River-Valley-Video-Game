@@ -2,26 +2,26 @@
 
 **Blender rig-to-offline PBR pipeline**: [baking, strict GLB validation, direct binary decoding and bone-mounted props](docs/BLENDER_OFFLINE_PBR_RIG_PIPELINE_20261123.md). Actual v2 Blender source meshes and deformed clip-frame tests are still required; the live 27-joint rig is deliberately preserved.
 
-# River Valley — Game Architecture and Release Guide
+# River Valley — Babylon.js Game Architecture and Release Guide
 
-**Production release architecture:** `src/` and the hosted/offline builders remain the production gameplay path. Babylon.js 9.37.2 is built independently with Vite into `dist-babylon/` and published under `/babylon/` as the migration preview. Do not retire the Three.js runtime until full Babylon gameplay parity, browser acceptance and device performance gates pass.
+**Production release architecture:** `babylon-preview/main.js` is the sole active runtime entrypoint. Vite builds the pinned Babylon.js modules and local assets into `dist-babylon/`; `tools/build_pages.py` packages that build at the Pages root and creates a standalone offline ZIP. The legacy Three.js source tree is inactive rollback material and is excluded from release builds, active tests, and deployment artifacts.
 
 [**Courthouse mesh and character source gate**](docs/POSEY_COURTHOUSE_AND_CHARACTER_SOURCE_GATE_20261123.md) · [**Cinematic photorealism and look development**](docs/CINEMATIC_ART_LOOKDEV_20261123.md) · [**COLMAP/OpenMVS/Nerfstudio reconstruction worker**](docs/COURTHOUSE_PHOTOGRAMMETRY_PIPELINE_20261123.md) · [**Nerfstudio profile and COLMAP DB audit**](docs/NERFSTUDIO_COLMAP_DATABASE_AUDIT_20261123.md) · [**2025 Posey aerial source audit**](docs/MOUNT_VERNON_2025_LEAFON.md) · [**Play the game**](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/) · [Repository overview](../README.md) · [Offline HTML download](River_Valley_Family_Adventure_OFFLINE.html) · [**Mount Vernon map links**](docs/MOUNT_VERNON_47620_MAP_LINKS.md) · [GitHub Actions](../.github/workflows/game-ci.yml)
 
-**Version 1.13.0** · Three.js production runtime · Babylon.js 9.37.2 migration preview · Local browser saves · Standalone offline HTML · No account or server required.
+**Version 1.13.0** · Babylon.js 9.37.2 production runtime · WebGPU preference with WebGL2 fallback · IndexedDB/localStorage browser saves · Offline ZIP · No account or server required.
 
 This `game/` directory contains the **playable family adventure**. It is separate from the Tri-State Systems Manager digital twin. The official geographical references are used to orient the fictional game; game terrain, fictional towns, models, river effects and heights are not survey or regulatory products.
 
 ## Current production and migration status — November 30, 2026
 
-The Three.js runtime remains the published production game. The Pages builder publishes the legacy hosted game at `/` and `/game.html`, with the standalone offline HTML. Babylon.js is independently built and published under `/babylon/` as a migration preview. Three.js remains active until full gameplay parity is demonstrated.
+Babylon.js 9.37.2 is the only active production runtime under `babylon-preview/`. The Pages builder publishes the Babylon Vite bundle at `/`, `/game.html`, and `/babylon-preview.html`, plus a standalone offline ZIP. The legacy Three.js source is retained only as inactive rollback material and is not shipped.
 
-- Babylon uses **WebGL2 by default** and allows explicit WebGPU opt-in through `?renderer=webgpu`; any failed partial WebGPU engine is disposed before WebGL2 fallback. Backend initialization completes before the Scene is constructed. WebGL1 is disabled.
+- Babylon prefers **WebGPU by default** and falls back to WebGL2 after disposing any failed partial WebGPU engine. Backend initialization completes before the Scene is constructed. WebGL1 is disabled.
 - The Babylon preview contains a local 3DEP-derived terrain patch, imagery and regional scene assets, downtown/courthouse buildings and interiors, local PBR textures, the River Explorer, wildlife, shared outdoor activities and Havok Physics V2 on WebAssembly-SIMD-capable browsers.
 - Browsers without the required SIMD capability use the deterministic non-Havok movement/collision fallback. This is a supported fallback, not proof that Havok runs on every browser.
 - The Babylon increment now includes six landmark quests, three browser save slots, seasons/weather, five illustrative county destinations, homestead construction and Scout. The current branch adds IndexedDB persistence and Babylon GUI HUD. Remaining parity includes export/import tooling, complete cross-engine progression fields, vehicle/drive and jump/locomotion parity, audio parity, physical-device acceptance and measured production performance/memory budgets.
 - The regional Pages 3D Tiles catalog is **not a deployed regional world**. Incomplete tile payload references and the inaccurate vegetation instance placeholder were removed; metadata-only tilesets are rejected by the viewer. The local Babylon terrain/building scene remains the playable baseline until a complete licensed pack is staged and verified.
-- Three.js remains part of the production release pipeline and published artifact until the Babylon runtime passes the parity checklist. Continue to expand and verify Babylon gameplay parity, county-scale content, physical-device performance and asset streaming.
+- The legacy Three.js source is not part of the release pipeline or published artifact. Continue to expand and verify Babylon gameplay parity, county-scale content, physical-device performance and asset streaming.
 
 Recommended local verification from the repository root:
 
