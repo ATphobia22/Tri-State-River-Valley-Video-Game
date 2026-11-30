@@ -15,7 +15,11 @@ function fakeIndexedDB(){
  class FakeDatabase{
   constructor(records){this.records=records;this.objectStoreNames={contains:name=>name==='slots'};}
   createObjectStore(){return new FakeObjectStore(this.records);}
-  transaction(){return {objectStore:()=>new FakeObjectStore(this.records),oncomplete:null,onerror:null};}
+  transaction(){
+   const tx={objectStore:()=>new FakeObjectStore(this.records),oncomplete:null,onerror:null,onabort:null};
+   queueMicrotask(()=>queueMicrotask(()=>tx.oncomplete?.()));
+   return tx;
+  }
   close(){}
  }
  return {open(name,version){
