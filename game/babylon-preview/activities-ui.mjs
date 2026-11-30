@@ -201,7 +201,7 @@ export async function installSharedActivities({scene,adventure,qa}){
    fishArt:{...fishLife.metadata,...fishArt},recipes:Object.keys(session.recipes()).length,
    wildlifeArt:wildlife.metadata,companion:companion.metadata,companionEnabled:Boolean(s.save.pet),
    quests:s.save.completed.length,questTotal:core.STOPS.length,
-   inventory:{...inventory},saveSlot:activeSlot,season:s.save.season,weather:s.save.weather,
+   inventory:{...inventory},coins:s.save.coins,xp:s.save.xp,saveSlot:activeSlot,season:s.save.season,weather:s.save.weather,
    region:s.save.countyRegion,time:s.save.time,homestead:s.save.homestead,pet:s.save.pet,
    mode:s.save.mode,worldEvents:s.save.worldSimulation?.events?.length||0,
    physics:{state:bobberAggregate?'havok':'kinematic-fallback',engine:bobberAggregate?'Havok Physics V2':'deterministic fallback',
