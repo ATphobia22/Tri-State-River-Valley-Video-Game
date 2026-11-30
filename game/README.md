@@ -12,6 +12,29 @@
 
 This `game/` directory contains the **playable family adventure**. It is separate from the Tri-State Systems Manager digital twin. The official geographical references are used to orient the fictional game; game terrain, fictional towns, models, river effects and heights are not survey or regulatory products.
 
+## Current production and migration status — November 30, 2026
+
+The **Three.js runtime remains the published production game**. Babylon.js 9.37.2 is an independently built migration preview under `babylon-preview/`; it is not yet a replacement for the production game and must not be described as complete gameplay parity.
+
+- Babylon uses **WebGL2 by default**, with explicit WebGPU opt-in through `?renderer=webgpu`. Backend initialization completes before the Scene is constructed. WebGL1 is disabled.
+- The Babylon preview contains a local 3DEP-derived terrain patch, imagery and regional scene assets, downtown/courthouse buildings and interiors, local PBR textures, the River Explorer, wildlife, shared outdoor activities and Havok Physics V2 on WebAssembly-SIMD-capable browsers.
+- Browsers without the required SIMD capability use the deterministic non-Havok movement/collision fallback. This is a supported fallback, not proof that Havok runs on every browser.
+- The Babylon increment now includes six landmark quests, three browser save slots, seasons/weather, five illustrative county destinations, homestead construction and Scout. Remaining parity includes durable IndexedDB save migration/export/import, complete cross-engine progression fields, vehicle/drive and jump/locomotion parity, audio parity, physical-device acceptance and measured production performance/memory budgets.
+- The regional Pages 3D Tiles catalog is **not a deployed regional world**. Incomplete tile payload references and the inaccurate vegetation instance placeholder were removed; metadata-only tilesets are rejected by the viewer. The local Babylon terrain/building scene remains the playable baseline until a complete licensed pack is staged and verified.
+- Do not remove the Three.js implementation until the Babylon version passes equivalent end-to-end gameplay, save migration, browser, offline/package, accessibility and deployment checks.
+
+Recommended local verification from the repository root:
+
+```bash
+npm --prefix game ci --no-audit --no-fund
+npm --prefix game test
+npm --prefix game run test:babylon-preview
+npm --prefix game run build:babylon-preview
+npm --prefix game run build
+```
+
+For actual browser acceptance, install Playwright Chromium and run `python game/tests/browser_babylon_webgl2.py` plus `python game/tests/browser_live_babylon_qa.py`. A Node/NullEngine test or software-WebGL run does not establish physical iPhone Safari or desktop GPU performance.
+
 ## Current playable systems
 
 | System | Implemented behavior |
@@ -31,7 +54,7 @@ This `game/` directory contains the **playable family adventure**. It is separat
 
 **Geographic limit:** The county boundary and settlement points are sourced reference geography, **not** evidence of continuous countywide 3D terrain. New Harmony, Griffin, Poseyville and Cynthiana are thematic *vignettes inside the existing Mount Vernon-area local stage*, not site-accurate town reconstructions. [Data provenance and scope](docs/POSEY_COUNTY_EXPANSION_v1.10.md).
 
-**Source-backed terrain update:** The Mount Vernon world includes an offline USGS 3DEP 256 × 256 DEM snapshot and SHA-256 provenance receipt. If the dataset fails admission, the older illustrative DEM remains available. Indiana GIO aerial imagery (2023 at downtown) is shown by default; 2025 imagery and surveyed landmark meshes are not installed. See [elevation acquisition and accuracy limitations](docs/MOUNT_VERNON_3DEP_WORLD_UPGRADE.md).
+**Source-backed terrain update:** The Mount Vernon world includes an offline USGS 3DEP 256 × 256 DEM snapshot and SHA-256 provenance receipt. If the dataset fails admission, the older illustrative DEM remains available. The Three.js production view still uses 2023 downtown aerial imagery; the Babylon preview applies the verified 2025 Indiana GIO leaf-on overlay to approximately 98.5% of its imagery footprint, retaining 2023 fallback pixels in uncovered areas. Surveyed landmark meshes are not installed. See [elevation acquisition and accuracy limitations](docs/MOUNT_VERNON_3DEP_WORLD_UPGRADE.md).
 
 ## Key directories and responsibilities
 

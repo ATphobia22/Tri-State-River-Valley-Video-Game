@@ -18,6 +18,15 @@
     ],
   };
   function isOnline() { return typeof navigator === 'undefined' ? true : navigator.onLine !== false; }
+  function hasRenderableContent(tile) {
+    if (!tile || typeof tile !== 'object') return false;
+    const content = tile.content;
+    if (content && typeof (content.uri || content.url) === 'string' && (content.uri || content.url).trim()) return true;
+    if (Array.isArray(tile.contents) && tile.contents.some(item =>
+      item && typeof (item.uri || item.url) === 'string' && (item.uri || item.url).trim()
+    )) return true;
+    return Array.isArray(tile.children) && tile.children.some(hasRenderableContent);
+  }
   async function probeTileset(url, timeoutMs) {
     timeoutMs = timeoutMs || 2500;
     const ctrl = new AbortController();
@@ -27,7 +36,7 @@
       clearTimeout(t);
       if (!res.ok) return null;
       const json = await res.json();
-      if (!json || !json.root) return null;
+      if (!json || !json.root || !hasRenderableContent(json.root)) return null;
       return { url, tileset: json };
     } catch (_) { clearTimeout(t); return null; }
   }
@@ -56,5 +65,5 @@
       radii: isOnline() ? POLICY.online : POLICY.offline,
     };
   }
-  global.RVStreamingPolicy = { POLICY, isOnline, probeTileset, resolveContentSource, tierParams };
+  global.RVStreamingPolicy = { POLICY, isOnline, hasRenderableContent, probeTileset, resolveContentSource, tierParams };
 })(typeof window !== 'undefined' ? window : globalThis);
