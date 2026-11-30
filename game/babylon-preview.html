@@ -1,39 +1,56 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>River Valley — Babylon.js WebGL2 Game Runtime</title>
-<style>
-html,body{height:100%;margin:0;background:#0d242a;color:#eff5e5;font:15px system-ui}
-#babylon-world{display:block;width:100%;height:100%;touch-action:none}#babylon-world:focus-visible{outline:2px solid #f1bd70;outline-offset:-2px}
-aside{position:fixed;top:12px;left:12px;padding:14px;background:#0c2530e8;border:1px solid #b9ceae60;border-radius:12px;max-width:330px}
-#panel-toggle{display:block;margin:0 0 8px;padding:7px 10px;background:#153b40;color:#fff;border:1px solid #a8c7a677;border-radius:7px;min-height:36px}
-#panel-content{min-width:0}aside.collapsed{max-width:180px;max-height:none;overflow:visible}aside.collapsed #panel-content{display:none}
-
-label{display:block;margin:8px 0}select{background:#153b40;color:white;padding:5px;border-radius:6px}#status{font-size:12px;color:#d9e5c5}
-#adventure-status{display:block;margin:8px 0;font-size:12px;color:#d9e5c5}#actions{position:fixed;bottom:14px;left:14px;display:flex;flex-wrap:wrap;gap:8px;max-width:95vw;z-index:5}#actions button{min-width:45px;min-height:45px;background:#153b40;color:#fff;border:1px solid #a8c7a677;border-radius:7px;touch-action:none}#actions button:disabled{opacity:.55}aside{z-index:2;max-height:calc(100vh - 110px);overflow-y:auto}
-#media-panel{margin-top:8px;border-top:1px solid #b9ceae60;padding-top:8px}
-#media-panel input{max-width:100%}
-#media-panel audio{max-width:100%;width:100%}
-#media-panel button{padding:6px 10px;background:#153b40;color:#fff;border:1px solid #a8c7a677;border-radius:6px;margin:4px 4px 4px 0}
-#media-panel button:disabled{opacity:.5}
-#media-panel select{max-width:100%}
-#media-panel small{display:block}
-#intro-overlay{position:fixed;inset:0;background:#000e;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
-#intro-overlay[hidden]{display:none}
-#intro-player{max-width:95vw;max-height:75vh}
-#intro-skip{font-size:18px;padding:10px 20px}
-#gameplay-panel{margin-top:8px;border-top:1px solid #b9ceae60;padding-top:8px}
-#gameplay-panel label{font-size:12px}
-#gameplay-panel select{max-width:100%;min-height:34px}
-#gameplay-panel button{padding:7px 10px;margin:3px;background:#153b40;color:#fff;border:1px solid #b9ceae60;border-radius:7px;min-height:38px}
-#gameplay-panel button:disabled{opacity:.45;cursor:not-allowed}
-#gameplay-panel section{padding-top:6px;border-top:1px solid #ffffff22}
-#gameplay-panel output{display:block;font-size:12px;color:#d9e5c5;margin:6px 0}
-#activity-aim{width:100%;accent-color:#f1bd70}
-@media(max-width:600px){aside{top:8px;left:8px;max-width:230px;max-height:38vh;padding:10px;font-size:13px}#panel-content{max-height:calc(38vh - 46px);overflow-y:auto}aside.collapsed{max-width:160px;max-height:none}#actions{left:8px;bottom:8px;gap:5px;max-width:calc(100vw - 16px)}#actions button{min-width:40px;min-height:40px;font-size:12px}}
-</style></head><body>
-<canvas id="babylon-world" tabindex="0" aria-label="Babylon.js WebGL2 game runtime with optional WebGPU backend"></canvas>
-<aside id="control-panel"><button id="panel-toggle" type="button" aria-expanded="true" aria-controls="panel-content">Hide controls</button><div id="panel-content"><strong>River Valley · Babylon.js game runtime</strong>
-<label>Graphics quality <select id="quality"><option>low</option><option selected>medium</option><option>high</option><option>ultra</option><option>cinematic</option></select></label>
+<title>Tri-State River Valley — Explore the Ohio River Valley</title>
+<link rel="stylesheet" href="./babylon-ui.css"></head><body>
+<canvas id="babylon-world" tabindex="0" aria-label="Tri-State River Valley 3D game world"></canvas>
+<header id="game-topbar" class="game-topbar">
+ <a class="brand-lockup" href="#main-menu" aria-label="Tri-State River Valley home"><span class="brand-mark">RV</span><span><strong>TRI-STATE</strong><small>RIVER VALLEY</small></span></a>
+ <div class="topbar-world"><span class="live-dot"></span><span>POSEY COUNTY · INDIANA</span></div>
+ <div class="topbar-actions"><button class="icon-button" id="open-settings" type="button" aria-label="Open settings" title="Settings">⚙</button><button class="menu-button" id="open-menu" type="button">Menu</button></div>
+</header>
+<section id="main-menu" class="menu-screen" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+ <div class="menu-backdrop"></div><div class="menu-content">
+  <div class="eyebrow"><span class="eyebrow-line"></span> WHERE THE RIVERS MEET <span class="eyebrow-line"></span></div>
+  <div class="menu-emblem">RV</div><h1 id="menu-title">TRI-STATE<br><span>RIVER VALLEY</span></h1>
+  <p class="menu-subtitle">Your valley. Your adventures. Your story.</p>
+  <div class="menu-actions"><button id="menu-start" class="primary-action" type="button"><span>Explore the Valley</span><span aria-hidden="true">↗</span></button><button id="menu-resume" class="secondary-action" type="button" hidden>Resume Adventure</button><button id="menu-settings" class="text-action" type="button">Settings</button><button id="menu-controls" class="text-action" type="button">How to Play</button><button id="menu-library" class="text-action" type="button">World &amp; Art Library</button></div>
+  <div class="menu-footer"><span>WEBGPU · WEBGL2</span><span>AN OPEN-WORLD FAMILY ADVENTURE</span><span>VERSION 1.16</span></div>
+ </div>
+</section>
+<dialog id="settings-dialog" class="ui-dialog" aria-labelledby="settings-title"><form method="dialog" class="dialog-card">
+ <div class="dialog-heading"><div><span class="eyebrow-small">PERSONALIZE YOUR EXPERIENCE</span><h2 id="settings-title">Settings</h2></div><button class="close-button" value="cancel" aria-label="Close settings">×</button></div>
+ <section class="settings-section"><h3>Graphics</h3><p>Choose the visual quality that best suits your device.</p><label class="setting-row" for="quality"><span><strong>Graphics quality</strong><small>Adjust terrain detail, shadows and rendering scale</small></span><select id="quality"><option value="low">Performance</option><option value="medium" selected>Balanced</option><option value="high">High detail</option><option value="ultra">Ultra</option><option value="cinematic">Cinematic</option></select></label><p class="settings-note">WebGPU is preferred when available. WebGL2 is used as the compatibility fallback.</p></section>
+ <section class="settings-section"><h3>World presentation</h3><p>Toggle world layers from the Adventure panel while exploring.</p><button type="button" class="secondary-action compact" id="settings-world-layers">Open world layers</button></section>
+ <section class="settings-section"><h3>Sound &amp; intro</h3><p>Your own soundtrack and introduction video can be selected locally in the Adventure panel. They are not uploaded.</p><button type="button" class="secondary-action compact" id="settings-media">Open local media</button></section>
+ <div class="dialog-footer"><button class="primary-action compact" value="cancel">Save &amp; close</button></div>
+</form></dialog>
+<dialog id="controls-dialog" class="ui-dialog" aria-labelledby="controls-title"><form method="dialog" class="dialog-card">
+ <div class="dialog-heading"><div><span class="eyebrow-small">MOVEMENT &amp; INTERACTION</span><h2 id="controls-title">How to Play</h2></div><button class="close-button" value="cancel" aria-label="Close controls">×</button></div>
+ <div class="control-grid">
+  <div class="control-row"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span><strong>Move</strong><small>Walk through the valley</small></span></div>
+  <div class="control-row"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd><span><strong>Move</strong><small>Arrow-key alternative</small></span></div>
+  <div class="control-row"><kbd>SHIFT</kbd><span><strong>Sprint</strong><small>Move faster across the world</small></span></div>
+  <div class="control-row"><kbd>SPACE</kbd><span><strong>Jump</strong><small>Clear small obstacles and explore</small></span></div>
+  <div class="control-row"><kbd>E</kbd><span><strong>Interact</strong><small>Discover landmarks and use nearby portals</small></span></div>
+  <div class="control-row"><kbd>T</kbd><span><strong>Day / Night</strong><small>Switch the world lighting</small></span></div>
+ </div>
+ <div class="touch-help"><strong>Touchscreen</strong><span>Use the on-screen directional pad, Run and Jump controls. Tap Interact when a landmark or doorway is available.</span></div>
+ <div class="dialog-footer"><button class="primary-action compact" value="cancel">Got it</button></div>
+</form></dialog>
+<dialog id="library-dialog" class="ui-dialog library-dialog" aria-labelledby="library-title"><form method="dialog" class="dialog-card">
+ <div class="dialog-heading"><div><span class="eyebrow-small">THE WORLD IS BUILT FROM LAYERS</span><h2 id="library-title">World &amp; Art Library</h2></div><button class="close-button" value="cancel" aria-label="Close art library">×</button></div>
+ <section class="library-section"><h3>Active surface materials</h3><p>Locally bundled CC0 PBR texture families used by the current Babylon world.</p><div class="material-grid">
+  <article class="material-card brick"><span class="material-swatch"></span><strong>Bricks 097</strong><small>Brick façades · color / normal / roughness</small></article>
+  <article class="material-card concrete"><span class="material-swatch"></span><strong>Concrete 049</strong><small>Stonework &amp; sidewalks · PBR maps</small></article>
+  <article class="material-card wood"><span class="material-swatch"></span><strong>Wood 099</strong><small>Painted siding &amp; timber · PBR maps</small></article>
+  <article class="material-card asphalt"><span class="material-swatch"></span><strong>Asphalt 033</strong><small>Road surfaces · PBR maps</small></article>
+ </div><p class="library-note">Publisher: ambientCG · License: CC0 1.0. Materials are shipped locally; no runtime texture CDN is required.</p></section>
+ <section class="library-section"><h3>World environments</h3><div class="environment-list"><span>01</span><div><strong>Ohio River corridor</strong><small>Water, shoreline, riverbank vegetation</small></div><span>02</span><div><strong>Posey County terrain</strong><small>Heightfield, rolling land and seasonal presentation</small></div><span>03</span><div><strong>Downtown Mount Vernon</strong><small>Buildings, streets, sidewalks, signs and civic square</small></div><span>04</span><div><strong>Courthouse &amp; interiors</strong><small>Landmark, enterable spaces and furnishings</small></div><span>05</span><div><strong>Woodland &amp; wildlife</strong><small>Oak, sycamore, cottonwood, deer, turkey and rabbit</small></div></div></section>
+ <section class="library-section"><h3>Integrated project-original models</h3><p>Courthouse, barn, cottage, fishing pier, riverboat and River Explorer are present in the repository. The live scene decides which assets appear in each region.</p></section>
+ <section class="library-section"><h3>Catalogued external art sources</h3><p>These are discovery candidates, not all installed assets. Each pack must pass exact license, file-integrity, material, rig and runtime checks before it is shipped.</p><div class="source-chips"><a href="https://kenney.nl/assets/city-kit-suburban" target="_blank" rel="noopener noreferrer">Kenney City Kit</a><a href="https://quaternius.com/packs/ultimateanimatedanimals.html" target="_blank" rel="noopener noreferrer">Quaternius Animated Animals</a><a href="https://polyhaven.com/" target="_blank" rel="noopener noreferrer">Poly Haven</a><a href="https://ambientcg.com/" target="_blank" rel="noopener noreferrer">ambientCG</a></div></section>
+ <div class="dialog-footer"><button class="primary-action compact" value="cancel">Close library</button></div>
+</form></dialog>
+<aside id="control-panel" class="adventure-drawer"><button id="panel-toggle" type="button" aria-expanded="true" aria-controls="panel-content">Hide adventure panel</button><div id="panel-content"><div class="drawer-heading"><span class="eyebrow-small">YOUR ADVENTURE</span><strong>Valley Journal</strong></div><div id="panel-content"><strong class="drawer-runtime-title">River Valley · Adventure systems</strong>
 <p id="status" role="status">Initializing Babylon.js WebGL2 runtime...</p>
 <small>Approximate source-derived terrain and building art; no survey authority is claimed.</small><p id="hero-status" role="status">Loading verified project-original River Explorer…</p><p id="adventure-status" role="status">Loading gameplay...</p><small>Local 3D terrain and buildings are artistic reconstructions; no 3D Tiles pack is mounted.</small>
 <details id="media-panel"><summary>My local soundtrack and intro</summary>
@@ -75,7 +92,7 @@ label{display:block;margin:8px 0}select{background:#153b40;color:white;padding:5
 </section>
 <section><strong>Camp Cooking</strong><label>Recipe <select id="cook-recipe" aria-label="Choose recipe"></select></label>
 <button type="button" id="cook-action">Cook from Pantry</button></section>
-<output id="activity-result" aria-live="polite" role="status">Walk to the corresponding activity station to play.</output>
+<output id="activity-result" aria-live="polite" role="status">Visit a nearby activity station to play.</output>
 </details>
 <details id="world-layers"><summary>World layer controls</summary>
 <label><input type="checkbox" data-world-layer="terrain" checked> Terrain</label>
@@ -89,4 +106,4 @@ label{display:block;margin:8px 0}select{background:#153b40;color:white;padding:5
 </details></div></aside>
 <div id="intro-overlay" hidden><video id="intro-player" controls playsinline preload="none" aria-label="Selected local game introduction"></video><button id="intro-skip" type="button">Skip Intro</button></div>
 <div id="actions" aria-label="Mobile game controls"><button data-move="left" aria-label="Walk left">◀</button><button data-move="forward" aria-label="Walk forward">▲</button><button data-move="back" aria-label="Walk backward">▼</button><button data-move="right" aria-label="Walk right">▶</button><button data-move="sprint" aria-label="Sprint">Run</button><button id="jump-button" aria-label="Jump">Jump</button><button id="discover-waypoint" disabled>Interact</button><button id="cycle-time">Day/Night</button></div>
-<script type="module" src="./babylon-preview/main.js"></script></body></html>
+<script src="./babylon-ui.js"></script><script type="module" src="./babylon-preview/main.js"></script></body></html>
