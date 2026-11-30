@@ -40,7 +40,7 @@ test('unregistered tiles never advertise surveyed terrain', () => {
 test('Babylon is the only game runtime and retired Three.js source cannot re-enter the release', () => {
   const builder=read('tools/build_pages.py');
   assert.match(builder,/dist-babylon/);
-  assert.match(builder,/Three\\.js runtime reference/);
+  assert.ok(builder.includes('Three.js runtime reference found'));
   assert.equal(fs.existsSync(path.join(root,'src')),false);
   assert.equal(fs.existsSync(path.join(root,'vendor','three.js')),false);
   assert.equal(fs.existsSync(path.join(root,'vendor','gltf-loader.js')),false);
