@@ -1,13 +1,13 @@
 # Babylon.js WebGL2 production runtime with optional WebGPU
 
-This directory contains the Babylon.js 9.37.2 WebGL2 production runtime, with an explicit opt-in WebGPU experiment and a migration surface for the fictional River Valley family adventure. It is game software, not a survey-certified digital twin.
+This directory contains the Babylon.js 9.37.2 migration runtime for the fictional River Valley family adventure. WebGL2 is the default backend; WebGPU is opt-in. The legacy Three.js game remains the production gameplay baseline until parity is proven. This is game software, not a survey-certified digital twin.
 
 
 ## Rendering backend selection
 
-\`engine-bootstrap.mjs\` checks \`WebGPUEngine.IsSupportedAsync\`, awaits WebGPU initialization, and only then permits \`Scene\` construction. If WebGPU is unsupported or initialization fails, the partial engine is disposed and a WebGL2-only \`Engine\` is created; WebGL1 is disabled. Production defaults to WebGPU. The explicit \`?renderer=webgl2\` query parameter is reserved for WebGL2-specific browser acceptance and troubleshooting.
+`engine-bootstrap.mjs` checks `WebGPUEngine.IsSupportedAsync`, awaits WebGPU initialization, and only then permits `Scene` construction. If WebGPU is unsupported or initialization fails, the partial engine is disposed and a WebGL2-only `Engine` is created; WebGL1 is disabled. Production defaults to WebGL2. The explicit `?renderer=webgpu` query parameter opts into WebGPU capability testing; `?renderer=webgl2` forces the WebGL2 path for browser acceptance and troubleshooting.
 
-The official [NASA-AMMOS 3D Tiles Babylon renderer](https://github.com/NASA-AMMOS/3DTilesRendererJS/tree/master/src/babylonjs/renderer) is the selected adapter, but a local tileset is not currently mounted. Its documented constraints include right-handed scenes, one active camera, no \`boundingRegion\` support, and no I3DM/PNTS or hardware/thin-instance rendering. Do not claim complete 3D Tiles 1.1 coverage; mount only compatible, licensed game-art packs and keep the existing local terrain/building scene as the playable baseline.
+The official [NASA-AMMOS 3D Tiles Babylon renderer](https://github.com/NASA-AMMOS/3DTilesRendererJS/tree/master/src/babylonjs/renderer) is the selected adapter, but a local tileset is not currently mounted. Its documented constraints include right-handed scenes, one active camera, no `boundingRegion` support, and no I3DM/PNTS or hardware/thin-instance rendering. Do not claim complete 3D Tiles 1.1 coverage; mount only compatible, licensed game-art packs and keep the existing local terrain/building scene as the playable baseline.
 
 ## Current production arrangement
 
@@ -41,7 +41,7 @@ The suite includes Node regression tests and repository CI browser tests. Verify
 
 ## Migration completion criteria
 
-1. Maintain Babylon.js 9.37.2, WebGPU-first engine selection with WebGL2-only fallback and pinned dependencies.
+1. Maintain Babylon.js 9.37.2, WebGL2-default engine selection with opt-in WebGPU and WebGL1 disabled; keep dependencies pinned.
 2. Expand 3D world presentation beyond the first enterable courthouse room and civic square: more enterable downtown interiors, detailed civic/commercial building variations, countywide vegetation, additional wildlife species and higher-detail skinned animal/character GLBs. Current deer/turkey/rabbit wildlife models are procedural hierarchical-transform rigs, not skinned animal GLBs.
 3. Preserve fishing, farming, cooking, hunting, quests, inventory/progression and local saves with full gameplay parity.
 4. Use adaptive LOD, instancing, KTX2/Meshopt, H3, PMTiles and the official NASA AMMOS Babylon 3D Tiles adapter where they demonstrably improve the shipped game.
@@ -59,7 +59,7 @@ No deleted issue is required or recreated. No survey authority, regulatory certi
 
 ## Babylon Physics V2 — Havok
 
-The Babylon preview now initializes the pinned \`@babylonjs/havok@1.3.14\` MIT runtime from the npm bundle; it does not fetch a physics engine from a CDN. WebAssembly SIMD is feature-tested before initialization. Browsers without SIMD retain the existing deterministic game movement, collision and terrain-grounding path instead of failing to boot (Havok's web build requires SIMD; the documented iOS baseline is 16.4).
+The Babylon preview now initializes the pinned `@babylonjs/havok@1.3.14` MIT runtime from the npm bundle; it does not fetch a physics engine from a CDN. WebAssembly SIMD is feature-tested before initialization. Browsers without SIMD retain the existing deterministic game movement, collision and terrain-grounding path instead of failing to boot (Havok's web build requires SIMD; the documented iOS baseline is 16.4).
 
 The physics scene uses one static mesh collider for the relative-height terrain, a bounded set of low-poly static boxes for imported town-building footprints, and a dynamic rigid-body fishing bobber colliding with a small water-surface game-art proxy. These are gameplay collision approximations, not engineering or survey geometry. On WebAssembly-SIMD-capable browsers, player movement is driven by Babylon's Physics V2 `PhysicsCharacterController` swept capsule (3 m height, 0.8 m radius); the canonical adventure state still owns save/progression and validates resulting positions. Interior portal transitions recreate the capsule at the destination. Browsers without SIMD retain the deterministic movement and collision path. The capsule uses a 38° game-art slope threshold and a 0.32 m arcade step-up attempt; the Node Havok integration test exercises a 0.28 m curb step separately from tall-wall blocking/sliding. Desktop/mobile slope and step behavior remains an acceptance item; these settings are not building-code or accessibility dimensions.
 
@@ -68,4 +68,4 @@ The physics scene uses one static mesh collider for the relative-height terrain,
 
 ## Cinematic lighting and time of day
 
-The Babylon preview now uses a shared, adaptive lighting rig: ACES tone mapping, quality-tier exposure/contrast, exponential-squared atmospheric depth, a warm late-afternoon sun, and a low-intensity cool night state. The rig follows the existing saved gameplay hour (16:00 / 21:00), scales its vignette and fog budget with the selected graphics quality, and restores the scene's prior image-processing and fog settings when disposed. It is presentation-only and does not alter gameplay time, source data, or geographic claims. The Node regression test uses Babylon's NullEngine to verify the actual light and scene configuration without requiring a GPU.
+The Babylon preview uses a shared, adaptive lighting rig: ACES tone mapping, quality-tier exposure/contrast, exponential-squared atmospheric depth, a warm late-afternoon sun, and a low-intensity cool night state. The rig follows the existing saved gameplay hour (16:00 / 21:00), scales its vignette and fog budget with the selected graphics quality, and restores the scene's prior image-processing and fog settings when disposed. It is presentation-only and does not alter gameplay time, source data, or geographic claims. The Node regression test uses Babylon's NullEngine to verify the actual light and scene configuration without requiring a GPU.
