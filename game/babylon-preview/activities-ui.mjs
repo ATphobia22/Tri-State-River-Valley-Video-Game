@@ -125,7 +125,7 @@ export async function installSharedActivities({scene,adventure,qa}){
   const next=Number(node.value);if(!Number.isInteger(next)||next<0||next>2)return;
   if(!adventure.setSaveSlot(next))return;
   activeSlot=next;
-  session=createActivitySession({core,skills,world,storage,slot:activeSlot});
+  session=createActivitySession({core,skills,world,storage:saveStorage,slot:activeSlot});
   for(const waypoint of adventure.snapshot().discovered)session.discover(waypoint);
   const save=session.snapshot().save;
   const regionControl=find('county-region');if(regionControl)regionControl.value=save.countyRegion;
