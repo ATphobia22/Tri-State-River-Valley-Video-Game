@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
 
-URL = "https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/babylon/babylon-preview.html?renderer=webgl2"
+URL = "https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/babylon/babylon-preview.html?renderer=webgl2&profile=1"
 
 
 def validate_url(value):
@@ -34,13 +34,19 @@ def verify(page, device, output):
         "() => { const g = window.__RIVER_BABYLON_QA__?.geography; return g?.state === 'source-plotted' && g.terrain?.state === 'loaded' && g.terrain.heightRangeMeters > 0; }",
         timeout=45000,
     )
+    profile = page.evaluate("window.__RIVER_BABYLON_QA__?.capturePerformance?.()")
+    assert profile and profile.get("state") == "recording", (device, profile)
+    assert profile.get("sampleCount", 0) > 0, (device, profile)
+    assert profile.get("metrics", {}).get("frameTimeMs", {}).get("sampleCount", 0) > 0, (device, profile)
+    assert profile.get("latest", {}).get("frameTimeMs", 0) > 0, (device, profile)
+    assert profile.get("latest", {}).get("gpuFrameTimeMs") is None or profile["latest"]["gpuFrameTimeMs"] >= 0, (device, profile)
     data = page.evaluate("""() => {
         const gl = document.getElementById('babylon-world')?.getContext('webgl2');
         const q = window.__RIVER_BABYLON_QA__;
         return { webgl2: gl instanceof WebGL2RenderingContext, frames: q.frames,
           activeMeshes: q.activeMeshes, meshCount: q.meshCount,
           playerPosition: q.playerPosition, geography: q.geography,
-          worldCollisionObstacleCount: q.worldCollisionObstacleCount,
+          worldCollisionObstacleCount: q.worldCollisionObstacleCount, performanceProfile: q.capturePerformance(),
           status: document.getElementById('status')?.textContent };
     }""")
     assert data["webgl2"] and data["meshCount"] >= 3, (device, data)
@@ -102,7 +108,7 @@ def verify(page, device, output):
     output.mkdir(parents=True, exist_ok=True)
     page.screenshot(path=str(output / (device + "-live-webgl2.png")), full_page=True)
     return {"device": device, "url": URL, "http": response.status, "renderer": data,
-            "movement_delta_x": end - start, "night": True, "errors": errors}
+            "movement_delta_x": end - start, "night": True, "performance_profile": profile, "errors": errors}
 
 
 def main():

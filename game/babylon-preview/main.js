@@ -13,6 +13,9 @@ import {installLocalMedia} from './local-media.mjs';
 import {installSharedActivities} from './activities-ui.mjs';
 import {createBabylonHud} from './hud.mjs';
 import {createFrameSupervisor} from './frame-supervisor.mjs';
+import {EngineInstrumentation} from '@babylonjs/core/Instrumentation/engineInstrumentation.js';
+import {SceneInstrumentation} from '@babylonjs/core/Instrumentation/sceneInstrumentation.js';
+import {createBabylonPerformanceProfiler} from './performance-profiler.mjs';
 import {mountGeographicStage} from './geo-stage.mjs';
 import {createPhysicsRuntime} from './physics-runtime.mjs';
 import {createCinematicLighting} from './cinematic-lighting.mjs';
@@ -92,6 +95,12 @@ qa={frames:0,meshCount:scene.meshes.length,activeMeshes:0,renderState:'healthy',
  rendererBackend:renderBackend,
  browserCapabilities,computePolicy:chooseComputeProfile(browserCapabilities),
  physics:{state:'loading',enabled:false,backend:'Havok Physics V2'}};
+const profileEnabled=new URLSearchParams(window.location.search).get('profile')==='1';
+const performanceProfiler=profileEnabled?createBabylonPerformanceProfiler({
+ engine,scene,EngineInstrumentationClass:EngineInstrumentation,SceneInstrumentationClass:SceneInstrumentation
+}):null;
+qa.performanceProfiling=Object.freeze({enabled:profileEnabled,state:profileEnabled?'recording':'disabled',sampleIntervalMs:profileEnabled?250:null,localOnly:true});
+qa.capturePerformance=()=>performanceProfiler?.snapshot()??Object.freeze({state:'disabled'});
 const physicsQaMode=new URLSearchParams(location.search).get('qa')==='physics';
 if(physicsQaMode){
  qa.runPhysicsAcceptance=async()=>{
@@ -327,4 +336,4 @@ const renderSupervisor=createFrameSupervisor({
 });
 engine.runRenderLoop(()=>renderSupervisor.tick());
 window.addEventListener('resize',()=>engine.resize());
-window.addEventListener('pagehide',()=>{panelToggle?.removeEventListener('click',togglePanel);heroAbort.abort();physicsAbort.abort();physicsRuntime?.dispose();media?.dispose();void sharedActivities?.dispose();hud.dispose();scene.onBeforeRenderObservable.remove(lightingObserver);geography.dispose();engine.stopRenderLoop();scene.dispose();engine.dispose();},{once:true});
+window.addEventListener('pagehide',()=>{panelToggle?.removeEventListener('click',togglePanel);heroAbort.abort();physicsAbort.abort();performanceProfiler?.dispose();physicsRuntime?.dispose();media?.dispose();void sharedActivities?.dispose();hud.dispose();scene.onBeforeRenderObservable.remove(lightingObserver);geography.dispose();engine.stopRenderLoop();scene.dispose();engine.dispose();},{once:true});
