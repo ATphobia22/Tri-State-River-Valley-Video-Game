@@ -20,7 +20,7 @@ test('default production renderer initializes WebGPU before Scene construction',
   dispose(){events.push(['webgl-dispose']);}
  }
  const canvas={};
- const result=await createProductionEngine(canvas);
+ const result=await createProductionEngine(canvas,{WebGPUEngineClass:WebGPU,EngineClass:WebGL});
  assert.equal(result.backend,'webgpu');
  assert.ok(result.engine instanceof WebGPU);
  assert.deepEqual(events.map(e=>e[0]),['webgpu-create','webgpu-init']);
