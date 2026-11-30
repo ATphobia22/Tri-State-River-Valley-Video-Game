@@ -1,0 +1,26 @@
+{
+  "city_id": "mount-vernon-in",
+  "display_name": "Mount Vernon, Indiana",
+  "bbox_wgs84": [-87.95, 37.88, -87.85, 37.98],
+  "canonical_epsg": 26916,
+  "vertical_datum": "NAVD88",
+  "geoid_model": "GEOID18",
+  "game_runtime": {
+    "engine": "babylon.js",
+    "version": "9.37.2",
+    "backend": "webgpu-preferred-webgl2-fallback",
+    "three_js": "retired-from-production"
+  },
+  "tiles": {
+    "status": "NOT_DEPLOYED_NO_RENDERABLE_CONTENT",
+    "path": "tiles/mount-vernon/tileset.json",
+    "notes": "Metadata catalog only; no binary payloads on Pages"
+  },
+  "dependencies_optional": ["3d-tiles-renderer", "pmtiles", "h3-js", "@babylonjs/havok"],
+  "public_pack_policy": {
+    "ceii": "UNAVAILABLE",
+    "restricted_utilities": "UNAVAILABLE",
+    "survey_authority": false
+  },
+  "updated": "2026-11-30"
+}
