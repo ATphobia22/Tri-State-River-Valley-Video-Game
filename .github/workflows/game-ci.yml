@@ -35,6 +35,8 @@ jobs:
         run: npm --prefix game run build
       - name: Verify Babylon-only packaging and offline archive
         run: python -m unittest discover -s game/tests -p test_pages_build.py -v
+      - name: Verify safe game branch reconciliation policy
+        run: python -m unittest discover -s game/tests -p test_branch_reconcile.py -v
       - name: Install Chromium
         run: |
           python -m pip install "playwright>=1.50,<2"
