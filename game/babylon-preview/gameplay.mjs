@@ -23,9 +23,12 @@ export const BUILDINGS=Object.freeze(Array.from({length:24},(_,i)=>Object.freeze
  id:'block-'+i,x:(i%6-2.5)*15,z:(Math.floor(i/6)-1.5)*18,width:8,height:6+(i%4)*2,depth:9
 })));
 export const STOPS=Object.freeze([
- Object.freeze({id:'pier',title:'River Pier',x:-38,z:49}),
- Object.freeze({id:'grove',title:'Oak Grove',x:38,z:49}),
- Object.freeze({id:'farm',title:'Valley Farm',x:0,z:-50})
+ Object.freeze({id:'courthouse',title:'Posey County Courthouse',x:0,z:19.5}),
+ Object.freeze({id:'pier',title:'Ohio River Pier',x:-38,z:49}),
+ Object.freeze({id:'grove',title:'Oak Grove Wildlife Trail',x:38,z:49}),
+ Object.freeze({id:'farm',title:'Valley Family Farm',x:0,z:-50}),
+ Object.freeze({id:'dock',title:'Working River Dock',x:-120,z:120}),
+ Object.freeze({id:'trail',title:'Wildflower Trail',x:120,z:-120})
 ]);
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
@@ -71,15 +74,32 @@ export function isGamePositionWalkable(x,z,obstacles=[]){
  return validPosition(x,z,normalizeWorldObstacles(obstacles));
 }
 export function getBrowserStorage(host){try{return host?.localStorage??null;}catch{return null;}}
-export function createAdventure({storage=null}={}){
- let persisted={};
- try{persisted=JSON.parse(storage?.getItem(KEY)||'{}')||{};}catch{/* unavailable or damaged storage */}
+export function createAdventure({storage=null,slot=0}={}){
+ if(!Number.isInteger(slot)||slot<0||slot>2)throw new RangeError('save slot must be 0, 1 or 2');
  const ids=new Set(STOPS.map(s=>s.id));
- const discovered=new Set(Array.isArray(persisted.discovered)?persisted.discovered.filter(id=>ids.has(id)):[]);
- let worldObstacles=Object.freeze([]);
- let x=30,z=0,hour=finite(persisted.hour)&&persisted.hour>=0&&persisted.hour<24?persisted.hour:16;
- if(validPosition(persisted.position?.x,persisted.position?.z,worldObstacles)){x=persisted.position.x;z=persisted.position.z;}
- const save=()=>{try{storage?.setItem(KEY,JSON.stringify({version:1,discovered:[...discovered],hour,position:{x,z}}));}catch{/* no persistence permission */}};
+ const keyFor=value=>value===0?KEY:KEY+'-slot-'+value;
+ let activeSlot=slot,key=keyFor(slot),persisted={};
+ const discovered=new Set();
+ let worldObstacles=Object.freeze([]),x=30,z=0,hour=16;
+ function loadSlot(){
+  persisted={};
+  try{persisted=JSON.parse(storage?.getItem(key)||'{}')||{};}catch{/* unavailable or damaged storage */}
+  discovered.clear();
+  for(const id of Array.isArray(persisted.discovered)?persisted.discovered:[])
+   if(ids.has(id))discovered.add(id);
+  x=30;z=0;
+  hour=finite(persisted.hour)&&persisted.hour>=0&&persisted.hour<24?persisted.hour:16;
+  if(validPosition(persisted.position?.x,persisted.position?.z,worldObstacles)){
+   x=persisted.position.x;z=persisted.position.z;
+  }
+ }
+ loadSlot();
+ const save=()=>{try{storage?.setItem(key,JSON.stringify({version:1,discovered:[...discovered],hour,position:{x,z}}));}catch{/* no persistence permission */}};
+ function setSaveSlot(next){
+  if(!Number.isInteger(next)||next<0||next>2)return false;
+  if(next===activeSlot)return true;
+  save();activeSlot=next;key=keyFor(next);loadSlot();return true;
+ }
  function move(dx,dz,dt,sprint=false){
   if(!finite(dx)||!finite(dz)||!finite(dt)||dt<=0)return snapshot();
   const n=Math.hypot(dx,dz);if(n<1e-9)return snapshot();
@@ -100,13 +120,14 @@ export function createAdventure({storage=null}={}){
  function setTime(t){if(!finite(t)||t<0||t>=24)return false;hour=t;save();return true;}
  function setWorldObstacles(records){worldObstacles=normalizeWorldObstacles(records);return worldObstacles.length;}
  function setPosition(nx,nz,persist=true){if(!validPosition(nx,nz,worldObstacles))return false;x=nx;z=nz;if(persist)save();return true;}
- // Interior rooms are detached game-art spaces. Their authorized portal transition may
- // cross an exterior building collider, but must still respect world bounds and room walls.
+ // Entering a detached interior intentionally crosses its exterior building footprint.
+ // It still respects the playable bounds and all authored interior wall colliders.
  function setInteriorPosition(nx,nz,persist=true){
-  if(!finite(nx)||!finite(nz)||Math.abs(nx)>PLAYABLE_WORLD_BOUNDS||Math.abs(nz)>PLAYABLE_WORLD_BOUNDS||staticCollision(nx,nz))return false;
+  if(!finite(nx)||!finite(nz)||Math.abs(nx)>PLAYABLE_WORLD_BOUNDS||
+     Math.abs(nz)>PLAYABLE_WORLD_BOUNDS||staticCollision(nx,nz))return false;
   x=nx;z=nz;if(persist)save();return true;
  }
- function snapshot(){return {position:{x,z},hour,discovered:[...discovered],total:STOPS.length,nearby:nearby()?.id||null,
-  worldObstacleCount:worldObstacles.length};}
- return Object.freeze({move,nearby,discover,setTime,setPosition,setInteriorPosition,setWorldObstacles,snapshot});
+ function snapshot(){return {position:{x,z},hour,discovered:[...discovered],total:STOPS.length,
+  nearby:nearby()?.id||null,saveSlot:activeSlot,worldObstacleCount:worldObstacles.length};}
+ return Object.freeze({move,nearby,discover,setTime,setPosition,setInteriorPosition,setSaveSlot,setWorldObstacles,snapshot});
 }

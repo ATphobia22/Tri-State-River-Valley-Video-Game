@@ -256,7 +256,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 }""", timeout=30000)
                 hero = page.evaluate("window.__RIVER_BABYLON_QA__")
                 assert hero["heroState"] == "rigged", hero
-                assert hero["waypointMarkerType"] == "ground-ring" and hero["waypointMarkerCount"] == 3, hero
+                assert hero["waypointMarkerType"] == "ground-ring" and hero["waypointMarkerCount"] == 6, hero
                 assert hero["terrainGroundFollow"] is True and hero["terrainGroundSampled"] is True and hero["playerGroundSampled"] is True, hero
                 assert abs(hero["playerPosition3D"]["y"] - hero["playerGroundY"]) < 1e-5, hero
                 assert abs(hero["heroGroundY"] - hero["playerGroundY"]) < 1e-3, hero
@@ -310,7 +310,11 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert activity_physics["bobber"]["position"]["y"] < 0.46, activity_physics
                 activities = page.evaluate("window.__RIVER_BABYLON_QA__.activities")
                 assert activities["wildlifeSpecies"] == 3 and activities["recipes"] == 6, activities
-                for control in ["fishing-cast", "fishing-reel", "farm-action", "cook-action", "hunting-track"]:
+                assert activities["questTotal"] == 6 and activities["saveSlot"] == 0, activities
+                assert activities["season"] == "summer" and activities["weather"] == "clear", activities
+                for control in ["save-slot", "world-season", "world-weather", "world-time", "county-region",
+                                "region-travel", "homestead-build", "pet-toggle",
+                                "fishing-cast", "fishing-reel", "farm-action", "cook-action", "hunting-track"]:
                     assert page.locator("#" + control).count() == 1, control
                 assert not errors, errors
                 panel = page.locator("#control-panel")
@@ -498,6 +502,51 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 }""", timeout=10000)
                 page.locator("#soundtrack-stop").click()
                 assert page.locator("#soundtrack-player").evaluate("(audio) => audio.paused")
+                page.evaluate("""() => {
+                  const save=window.ValleyCore.freshSave('Family Explorer');
+                  save.coins=500;
+                  localStorage.setItem('river-family-adventure-v1-slot-1',JSON.stringify(save));
+                }""")
+                page.locator("#save-slot").select_option("1")
+                page.wait_for_function("window.__RIVER_BABYLON_QA__?.activities?.saveSlot === 1", timeout=10000)
+                page.locator("#world-season").select_option("autumn")
+                page.locator("#world-weather").select_option("rain")
+                page.locator("#world-time").evaluate("(el) => { el.value='21'; el.dispatchEvent(new Event('input',{bubbles:true})); }")
+                page.wait_for_function("""() => {
+                  const a=window.__RIVER_BABYLON_QA__?.activities;
+                  return a?.season==='autumn' && a?.weather==='rain' && a?.time===21;
+                }""", timeout=10000)
+                page.locator("#county-region").select_option("new-harmony")
+                page.locator("#region-travel").click()
+                page.wait_for_function("""() => {
+                  const qa=window.__RIVER_BABYLON_QA__;
+                  return qa?.activities?.region==='new-harmony' &&
+                    Math.abs(qa.playerPosition.x+360)<.01 && Math.abs(qa.playerPosition.z-260)<.01;
+                }""", timeout=15000)
+                page.locator("#homestead-build").click()
+                page.wait_for_function("window.__RIVER_BABYLON_QA__?.activities?.homestead === true", timeout=10000)
+                pet_before = page.evaluate("window.__RIVER_BABYLON_QA__.activities.pet")
+                page.locator("#pet-toggle").click()
+                page.wait_for_function(
+                    f"window.__RIVER_BABYLON_QA__?.activities?.pet === {str(not pet_before).lower()}",
+                    timeout=10000
+                )
+                pet_after = not pet_before
+                page.reload(wait_until="domcontentloaded", timeout=60000)
+                page.wait_for_function("window.__RIVER_BABYLON_QA__?.playable === true", timeout=45000)
+                page.locator("#save-slot").select_option("1")
+                page.wait_for_function("""() => {
+                  const a=window.__RIVER_BABYLON_QA__?.activities;
+                  return a?.saveSlot===1 && a?.season==='autumn' && a?.weather==='rain' &&
+                    a?.region==='new-harmony' && a?.homestead===true;
+                }""", timeout=15000)
+                assert page.evaluate("window.__RIVER_BABYLON_QA__.activities.pet") is pet_after
+                page.locator("#save-slot").select_option("0")
+                page.wait_for_function("""() => {
+                  const a=window.__RIVER_BABYLON_QA__?.activities;
+                  return a?.saveSlot===0 && a?.season==='summer' && a?.weather==='clear' &&
+                    a?.homestead===false;
+                }""", timeout=15000)
                 if name == "mobile":
                     page.locator("#panel-toggle").click()
                     assert page.locator("#panel-content").is_hidden()

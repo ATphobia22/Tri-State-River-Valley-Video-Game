@@ -9,7 +9,7 @@ export const ACTIVITY_SITES=Object.freeze({
  farm:Object.freeze({x:0,z:-50,radius:16,title:'Valley Farm'}),
  cook:Object.freeze({x:0,z:-50,radius:16,title:'Camp Kitchen'})
 });
-const WAYPOINT_QUESTS=Object.freeze({pier:'riverfront',grove:'oak',farm:'farm'});
+const WAYPOINT_QUESTS=Object.freeze({courthouse:'courthouse',pier:'riverfront',grove:'oak',farm:'farm',dock:'dock',trail:'trail'});
 const validNumber=value=>typeof value==='number'&&Number.isFinite(value);
 const finiteTime=value=>validNumber(value)&&value>=0;
 const goodAim=value=>validNumber(value)&&value>=0&&value<=1;
@@ -102,10 +102,50 @@ export function createActivitySession({core,skills,world,storage=null,clock=Date
   if(outcome.result==='hit')commit(outcome.save);
   return {result:outcome.result,kind:round.kind,target};
  }
+ function setTime(hour){
+  if(!validNumber(hour)||hour<0||hour>=24)return false;
+  commit({...save,time:hour});return true;
+ }
+ function setEnvironment({season=save.season,weather=save.weather,region=save.countyRegion,cell=null}={}){
+  if(!['spring','summer','autumn','winter'].includes(season)||
+     !['clear','rain','mist'].includes(weather)||
+     !(core.COUNTY_REGION_IDS||['mount-vernon']).includes(region))return {result:'invalid'};
+  const next=core.validateSave(save);
+  next.season=season;next.weather=weather;next.countyRegion=region;
+  next.worldSimulation=core.recordEnvironment(next.worldSimulation,{season,weather,region,cell});
+  commit(next);
+  return {result:'updated',season,weather,region};
+ }
+ function visitRegion(id){
+  const outcome=core.visitCountyRegion(save,id);
+  if(outcome.result==='invalid')return outcome;
+  const next=outcome.save;
+  next.worldSimulation=core.recordEnvironment(next.worldSimulation,{
+   season:next.season,weather:next.weather,region:id,cell:null
+  });
+  commit(next);return outcome;
+ }
+ function buildHomestead(){
+  const outcome=core.buildHomestead(save);
+  if(outcome.result==='built')commit(outcome.save);
+  return {result:outcome.result,save:core.validateSave(outcome.save)};
+ }
+ function setPet(enabled){
+  if(typeof enabled!=='boolean')return null;
+  commit({...save,pet:enabled});return enabled;
+ }
+ function setMuted(enabled){
+  if(typeof enabled!=='boolean')return null;
+  commit({...save,muted:enabled});return enabled;
+ }
+ function setMode(mode){
+  if(!['walk','drive'].includes(mode))return false;
+  commit({...save,mode});return true;
+ }
  function snapshot(now=clock()){
   const timestamp=finiteTime(now)?now:0;
   return {
-   save:core.validateSave(save),
+   save:core.validateSave(save),slot,
    fishing:fishing?{...fishing,cue:skills.fishCue(fishing,timestamp)}:null,
    hunting:hunting?{...hunting,target:world.huntTargetAt(hunting,timestamp)}:null
   };
@@ -114,7 +154,8 @@ export function createActivitySession({core,skills,world,storage=null,clock=Date
   return skills.sampleWildlife(now,position,{x:ACTIVITY_SITES.hunt.x,z:ACTIVITY_SITES.hunt.z},hunting);
  }
  return Object.freeze({
-  key,discover,castFish,reelFish,farm,waterFarm,cook,trackAnimal,shootAnimal,
+  key,slot,discover,castFish,reelFish,farm,waterFarm,cook,trackAnimal,shootAnimal,
+  setTime,setEnvironment,visitRegion,buildHomestead,setPet,setMuted,setMode,
   snapshot,wildlife,canUse:canUseActivity,recipes:()=>core.RECIPES,
   species:()=>skills.SPECIES
  });
