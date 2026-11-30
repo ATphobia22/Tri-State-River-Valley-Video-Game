@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const C=require('../babylon-preview/core.js');
 const Skills=require('../babylon-preview/gameplay-skills.js');
-const World={huntTargetAt:(round,now)=>{const seconds=Math.max(0,Math.min(12,(now-round.startedAt)/1000));return Math.max(.08,Math.min(.92,round.baseTarget+Math.sin(seconds*1.35)*.075));}};
+const World=require('../babylon-preview/world-rules.cjs');
 const load=import('../babylon-preview/shared-activities.mjs');
 
 const memory=()=>{
