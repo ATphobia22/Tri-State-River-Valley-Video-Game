@@ -82,7 +82,7 @@ export function installSharedActivities({scene,adventure,qa}){
  for(const [id,recipe] of Object.entries(session.recipes())){
   const option=document.createElement('option');option.value=id;option.textContent=recipe.title;recipes?.append(option);
  }
- const updateOutcome=result=>{const output=find('activity-result');if(output)output.textContent=result;};
+ const updateOutcome=result=>{const output=find('activity-result');if(output)output.textContent=result;const progression=find('world-progression-status');if(progression)progression.textContent=result;};
  function onClick(id,site,handler){
   const node=find(id);if(!node)throw new Error('missing Babylon activity control: '+id);
   const listener=()=>{
