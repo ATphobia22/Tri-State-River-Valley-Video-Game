@@ -1,6 +1,6 @@
-# Babylon.js WebGL2-default runtime with optional WebGPU
+# Babylon.js production runtime — WebGPU preference with WebGL2 fallback
 
-This directory contains the Babylon.js 9.37.2 migration runtime for the fictional River Valley family adventure. WebGL2 is the default backend; WebGPU is opt-in. The legacy Three.js game remains the production gameplay baseline until parity is proven. This is game software, not a survey-certified digital twin.
+This directory contains the Babylon.js 9.37.2 production runtime for the fictional River Valley family adventure. WebGPU is preferred when supported; WebGL2 is the required fallback and WebGL1 is disabled. The legacy Three.js source is inactive and is not part of the release artifact. This is game software, not a survey-certified digital twin.
 
 
 ## Rendering backend selection
@@ -13,7 +13,7 @@ The official [NASA-AMMOS 3D Tiles Babylon renderer](https://github.com/NASA-AMMO
 
 - The legacy Three.js game remains the complete production gameplay baseline until equivalent Babylon.js play-throughs pass.
 - Babylon.js is the forward rendering/runtime target; dependencies are pinned in `game/package.json` and `game/package-lock.json`.
-- The GitHub Pages build packages the playable game and the Babylon preview. Keep existing offline and hosted paths working while migration proceeds.
+- The GitHub Pages build packages Babylon at the root, with `/game.html` and `/babylon-preview.html` aliases and a standalone offline ZIP.
 - The preview includes source-linked regional scene loading, a first 1.6 km Babylon terrain patch from the existing 257 × 257 3DEP-derived heightmap, aerial-image draping, terrain-draped streets/buildings, artistic building masses, six locally bundled CC0 exterior town GLBs, deterministic LOD4 roof assemblies with hip/gable/parapet forms, fascia, gutters, dormers and rooftop fittings, LOD4-style instanced oak/sycamore/cottonwood roadside and riparian vegetation, articulated PBR deer/turkey/rabbit rigs, three animated underwater bluegill/channel-catfish/bass actors that visually respond to the canonical fishing round, a playable 27-bone River Explorer, an enterable Posey County Courthouse lobby/courtroom, a PBR civic square, and up to four enterable downtown bookstore/café/pizzeria/market-hall interiors paired with licensed local exterior assets. Interior props use local ambientCG CC0 PBR maps, thin-instanced book spines, room-specific counters, seating, ovens, displays and produce, collision-aware doorways, reversible exterior visibility and ordinary saved player positions. The Babylon controller now traverses a ±560 m local game-art region so imported downtown buildings at their source-derived placements are reachable; verified GLB footprints register rotated conservative collision bounds, and portal placement rejects all imported footprints. Existing saves that load inside a newly registered exterior can move outward rather than becoming trapped. The runtime also includes local media, a collision-free street-side downtown new-game spawn, responsive mobile controls, shared activity/progression rules and bounded verified-asset transport.
 - Approximate elevations, footprint-derived dimensions, artistic registration and generated geometry are permitted for game presentation. They are not survey claims.
 - Generated downtown facade batches now use local ambientCG CC0-1.0 Bricks097, Concrete049 and Wood099 color/normal/roughness maps with surface-normal-aware world-aligned UV projection. Five facade styles share three texture sets (nine GPU textures total); the desktop/mobile Chromium gate waits for all nine maps to decode before accepting the preview. No runtime third-party texture requests are required.
@@ -41,12 +41,12 @@ The suite includes Node regression tests and repository CI browser tests. Verify
 
 ## Migration completion criteria
 
-1. Maintain Babylon.js 9.37.2, WebGL2-default engine selection with opt-in WebGPU and WebGL1 disabled; keep dependencies pinned.
+1. Maintain Babylon.js 9.37.2, WebGPU preference with WebGL2 fallback and WebGL1 disabled; keep dependencies pinned.
 2. Expand 3D world presentation beyond the first enterable courthouse room and civic square: more enterable downtown interiors, detailed civic/commercial building variations, countywide vegetation, additional wildlife species and higher-detail skinned animal/character GLBs. Current deer/turkey/rabbit wildlife models are procedural hierarchical-transform rigs, not skinned animal GLBs.
 3. Preserve fishing, farming, cooking, hunting, quests, inventory/progression and local saves with full gameplay parity.
 4. Use adaptive LOD, instancing, KTX2/Meshopt, H3, PMTiles and the official NASA AMMOS Babylon 3D Tiles adapter where they demonstrably improve the shipped game.
 5. Validate desktop/mobile browser stability, rendering, interaction, asset licensing/integrity, load time and memory budgets.
-6. Remove Three.js only after parity is verified; deploy and inspect the actual Pages build after merge.
+6. Keep Three.js inactive and excluded from shipped artifacts; continue parity expansion and verify each main-branch Pages deployment.
 
 No deleted issue is required or recreated. No survey authority, regulatory certification or geographic accuracy guarantee is claimed.
 - The downtown building-art pass now adds deterministic LOD4 roof assemblies (gable, hip, shed, flat and parapet), a closed local PBR roof-material palette, and bounded rooftop HVAC/chimney details. Roof form and height remain artistic game geometry, not building-record or survey claims.
