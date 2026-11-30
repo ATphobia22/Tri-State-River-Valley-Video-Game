@@ -27,7 +27,7 @@ export function createBabylonHud(scene,qa){
  panel.paddingLeft='14px';panel.paddingRight='14px';panel.paddingTop='10px';panel.paddingBottom='10px';
  panel.isPointerBlocker=false;texture.addControl(panel);
  const stack=new StackPanel('river-valley-hud-stack');
- stack.isVertical=true;stack.spacing=3;stack.width=1;stack.height=1;
+ stack.isVertical=true;stack.spacing=3;stack.width='100%';stack.height='100%';
  panel.addControl(stack);
  const heading=label('river-valley-hud-heading','RIVER VALLEY  /  BABYLON',16,'#f1bd70');
  const objective=label('river-valley-hud-objective','Explore Posey County',14,'#eff5e5');
@@ -60,19 +60,16 @@ export function createBabylonHud(scene,qa){
   const storage=state.saveStorage?.backend||'initializing';
   heading.text='RIVER VALLEY  /  BABYLON';
   objective.text=state.adventureObjective||'Explore Posey County and discover all six landmarks';
-  progress.text='Quests '+quests+'/'+total+'  ·  Coins '+(save.coins??0)+'  ·  XP '+(save.xp??0)+
+  progress.text='Quests '+quests+'/'+total+'  ·  Coins '+(activities.coins??save.coins??0)+'  ·  XP '+(activities.xp??save.xp??0)+
    '  ·  Fish '+(inventory.fish??0);
   world.text=regionName+'  ·  '+season+'  ·  '+weather+'  ·  '+formatTime(time);
   engine.text=backend+'  ·  '+physics+'  ·  Save '+storage;
  }
  update(qa);
- const onResize=()=>{texture.scaleTo(1600,900);};
- scene.getEngine().onResizeObservable.add(onResize);
  return Object.freeze({
   texture,
   update,
   dispose(){
-   scene.getEngine().onResizeObservable.removeCallback(onResize);
    texture.dispose();
   }
  });
