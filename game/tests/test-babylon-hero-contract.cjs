@@ -9,6 +9,8 @@ const manifest={name:'RiverExplorer',bytes:20,sha256:'6'.repeat(64),boneCount:27
 test('validated movement action selects named clips and rejects invalid input',async()=>{
  const {chooseHeroAction}=await load;
  assert.equal(chooseHeroAction(0,0.016,false),'Idle');
+ assert.equal(chooseHeroAction(0,0.016,false,'ascending'),'Jump');
+ assert.equal(chooseHeroAction(0,0.016,false,'descending'),'Land');
  assert.equal(chooseHeroAction(0.15,0.016,false),'Walk');
  assert.equal(chooseHeroAction(0.24,0.016,true),'Sprint');
  assert.equal(chooseHeroAction(Infinity,0.016,true),'Idle');
