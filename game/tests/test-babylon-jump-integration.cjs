@@ -15,6 +15,6 @@ test('live Babylon player jump is wired to keyboard, mobile HUD, Havok and anima
  assert.match(playable,/chooseHeroAction\(traveled,dt,sprint,jumpState\.state\)/);
  assert.match(playable,/jumpButton\?\.addEventListener\('click',requestJump\)/);
  assert.match(html,/id="jump-button"/);
- assert.match(browser,/jump_peak > 0\.5/);
+ assert.match(browser,/jump_result\[\"peak\"\] > 0\.5/);
  assert.match(browser,/jump-button/);
 });
