@@ -48,11 +48,11 @@ function writeRecord(db,key,value){
  });
 }
 
-export async function openSaveStorage({
- indexedDB:factory=globalThis.indexedDB,
- localStorage=globalThis.localStorage,
- onStatus=()=>{}
-}={}){
+export async function openSaveStorage(options={}){
+ let factory=options.indexedDB,localStorage=options.localStorage;
+ const onStatus=typeof options.onStatus==='function'?options.onStatus:()=>{};
+ if(!Object.hasOwn(options,'indexedDB')){try{factory=globalThis.indexedDB;}catch{factory=null;}}
+ if(!Object.hasOwn(options,'localStorage')){try{localStorage=globalThis.localStorage;}catch{localStorage=null;}}
  const values=new Map(),pending=new Set();
  let db=null,backend='memory',closed=false;
  for(const key of SAVE_SLOT_KEYS){const value=safeGet(localStorage,key);if(value!==null)values.set(key,value);}
