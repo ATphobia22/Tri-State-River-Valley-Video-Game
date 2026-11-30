@@ -97,3 +97,18 @@ test('Babylon activity bootstrap awaits durable storage and releases it on pageh
  assert.match(ui,/saveStorage\.close/);
  assert.match(main,/await installSharedActivities/);
 });
+
+
+test('immediate localStorage backup wins over an older IndexedDB write after reload',async()=>{
+ const {openSaveStorage}=await load;
+ const key='river-family-adventure-v1-slot-1',idb=fakeIndexedDB();
+ const oldPayload='{"coins":10,"pet":false}',newPayload='{"coins":500,"pet":true}';
+ const first=await openSaveStorage({indexedDB:idb,localStorage:memoryStorage()});
+ first.setItem(key,oldPayload);await first.flush();await first.close();
+ const reload=await openSaveStorage({indexedDB:idb,localStorage:memoryStorage({[key]:newPayload})});
+ assert.equal(reload.getItem(key),newPayload);
+ await reload.flush();await reload.close();
+ const recovered=await openSaveStorage({indexedDB:idb,localStorage:memoryStorage()});
+ assert.equal(recovered.getItem(key),newPayload);
+ await recovered.close();
+});
