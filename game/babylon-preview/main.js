@@ -280,6 +280,7 @@ adventure=installPlayable({
  getInteriorManager:()=>geography?.interiorManager
 });
 const hud=createBabylonHud(scene,qa);
+qa.gui={state:'ready',package:'@babylonjs/gui',hud:'fullscreen-2d',pointerTransparent:true};
 qa.lighting=cinematicLighting.snapshot;
 const lightingObserver=scene.onBeforeRenderObservable.add(()=>{
  qa.lighting=cinematicLighting.update(qa.hour??16);
