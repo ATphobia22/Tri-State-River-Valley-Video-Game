@@ -63,7 +63,7 @@ def _copy_family_hub(project_root: Path, destination: Path) -> None:
                 if source_root.resolve() not in target.parents or not target.is_file():
                     raise FileNotFoundError(f"Broken family activity script in {relative}: {script_path}")
         if relative.endswith(".js") and re.search(
-            r"(?:from|import)\s*['"][^'"]*three(?:\.js)?['"]|\bTHREE\.", content, re.I
+            r"(?:from|import)\s*[\"'][^\"']*three(?:\.js)?[\"']|\bTHREE\.", content, re.I
         ):
             raise ValueError(f"Three.js runtime reference found in family activity source: {relative}")
         target = destination / "auto-3d-city-builder" / relative
