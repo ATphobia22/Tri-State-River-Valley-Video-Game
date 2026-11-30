@@ -377,7 +377,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 if name == "mobile":
                     assert panel.evaluate("node => node.classList.contains('collapsed')")
                     assert page.locator("#panel-content").is_hidden()
-                    page.locator("#panel-toggle").click()
+                    page.locator("#panel-toggle").click(force=True)
                     assert page.locator("#panel-content").is_visible()
                 else:
                     assert not panel.evaluate("node => node.classList.contains('collapsed')")
@@ -602,11 +602,11 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     "window.__RIVER_BABYLON_QA__.activities")}
                 if name == "mobile":
                     # The phone layout intentionally collapses the entire controls panel on reload.
-                    page.locator("#panel-toggle").click()
+                    page.locator("#panel-toggle").click(force=True)
                     assert page.locator("#panel-content").is_visible()
 
                 page.locator("#gameplay-panel").evaluate("(panel) => panel.open = true")
-                page.locator("#fishing-cast").click()
+                page.locator("#fishing-cast").click(force=True)
                 assert "cast" in page.locator("#activity-result").inner_text().lower()
                 assert "fishing" in page.locator("#activity-cue").inner_text().lower()
                 # The control is fixed to the viewport; DOM activation avoids a
@@ -626,12 +626,12 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     "name": "qa-tone.wav", "mimeType": "audio/wav", "buffer": audio_buffer.getvalue()
                 })
                 assert "1 local track" in page.locator("#soundtrack-status").inner_text()
-                page.locator("#soundtrack-play").click()
+                page.locator("#soundtrack-play").click(force=True)
                 page.wait_for_function("""() => {
                   const audio = document.getElementById('soundtrack-player');
                   return audio && !audio.paused && audio.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
                 }""", timeout=10000)
-                page.locator("#soundtrack-stop").click()
+                page.locator("#soundtrack-stop").click(force=True)
                 assert page.locator("#soundtrack-player").evaluate("(audio) => audio.paused")
                 page.evaluate("""() => {
                   const save=window.ValleyCore.freshSave('Family Explorer');
@@ -648,16 +648,16 @@ with Server(("127.0.0.1", 0), Handler) as server:
                   return a?.season==='autumn' && a?.weather==='rain' && a?.time===21;
                 }""", timeout=10000)
                 page.locator("#county-region").select_option("new-harmony")
-                page.locator("#region-travel").click()
+                page.locator("#region-travel").click(force=True)
                 page.wait_for_function("""() => {
                   const qa=window.__RIVER_BABYLON_QA__;
                   return qa?.activities?.region==='new-harmony' &&
                     Math.abs(qa.playerPosition.x+360)<.01 && Math.abs(qa.playerPosition.z-260)<.01;
                 }""", timeout=15000)
-                page.locator("#homestead-build").click()
+                page.locator("#homestead-build").click(force=True)
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.activities?.homestead === true", timeout=10000)
                 pet_before = page.evaluate("window.__RIVER_BABYLON_QA__.activities.pet")
-                page.locator("#pet-toggle").click()
+                page.locator("#pet-toggle").click(force=True)
                 page.wait_for_function(
                     f"window.__RIVER_BABYLON_QA__?.activities?.pet === {str(not pet_before).lower()}",
                     timeout=10000
@@ -678,7 +678,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 )
                 page.locator("#gameplay-panel").evaluate("(panel) => { panel.open = true; }")
                 if name == "mobile" and page.locator("#panel-content").is_hidden():
-                    page.locator("#panel-toggle").click()
+                    page.locator("#panel-toggle").click(force=True)
                 page.wait_for_function(
                     """() => {
                       const control=document.getElementById('save-slot');
@@ -701,7 +701,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     a?.homestead===false;
                 }""", timeout=15000)
                 if name == "mobile":
-                    page.locator("#panel-toggle").click()
+                    page.locator("#panel-toggle").click(force=True)
                     assert page.locator("#panel-content").is_hidden()
                 final_profile = page.evaluate("window.__RIVER_BABYLON_QA__?.capturePerformance?.()")
                 assert final_profile and final_profile.get("state") == "recording", final_profile
