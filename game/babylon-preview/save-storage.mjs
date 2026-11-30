@@ -62,26 +62,27 @@ export async function openSaveStorage(options={}){
    db=await openDatabase(factory);
    const tx=db.transaction(SAVE_OBJECT_STORE,'readonly');
    const records=await requestValue(tx.objectStore(SAVE_OBJECT_STORE).getAll());
+   const durableValues=new Map();
    for(const record of records||[]){
     if(typeof record?.key==='string'&&typeof record.value==='string')
-     values.set(record.key,record.value);
+     durableValues.set(record.key,record.value);
    }
    backend='indexeddb';
-   // Migrate pre-IndexedDB localStorage saves exactly as stored. Core validation
-   // remains the authority for interpreting and upgrading save schemas.
+   // localStorage is mirrored synchronously before IndexedDB commits. On a
+   // reload during an outstanding transaction, prefer that newer backup and
+   // reconcile the durable record instead of restoring stale progress.
    for(const key of SAVE_SLOT_KEYS){
-    const durable=records?.some(record=>record?.key===key);
-    if(!durable){
-     const legacy=safeGet(localStorage,key);
-     if(legacy!==null){
-      values.set(key,legacy);
-      const promise=writeRecord(db,key,legacy).catch(error=>{
-       backend=localStorage?'localstorage':'memory';
-       onStatus({backend,error:String(error?.message||error),phase:'migration'});
-       return false;
-      });
-      pending.add(promise);promise.finally(()=>pending.delete(promise));
-     }
+    const backup=safeGet(localStorage,key);
+    const durable=durableValues.get(key);
+    const preferred=backup!==null?backup:durable;
+    if(preferred!==undefined&&preferred!==null)values.set(key,preferred);
+    if(backup!==null&&backup!==durable){
+     const promise=writeRecord(db,key,backup).catch(error=>{
+      backend=localStorage?'localstorage':'memory';
+      onStatus({backend,error:String(error?.message||error),phase:'reconcile'});
+      return false;
+     });
+     pending.add(promise);promise.finally(()=>pending.delete(promise));
     }
    }
   }catch(error){
