@@ -76,7 +76,7 @@ test('failed WebGPU initialization disposes the partial engine before WebGL2 fal
   dispose(){events.push('webgpu-dispose');}
  }
  class WebGL {constructor(){events.push('webgl-create');this.webGLVersion=2;}dispose(){}}
- const result=await createProductionEngine({}, {WebGPUEngineClass:WebGPU,EngineClass:WebGL});
+ const result=await createProductionEngine({}, {preferWebGPU:true,WebGPUEngineClass:WebGPU,EngineClass:WebGL});
  assert.equal(result.backend,'webgl2');
  assert.deepEqual(events,['webgpu-create','webgpu-init','webgpu-dispose','webgl-create']);
 });
