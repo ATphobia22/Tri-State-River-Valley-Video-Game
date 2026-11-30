@@ -1,4 +1,4 @@
-# Babylon.js WebGL2 production runtime with optional WebGPU
+# Babylon.js WebGL2-default migration runtime with optional WebGPU
 
 This directory contains the Babylon.js 9.37.2 migration runtime for the fictional River Valley family adventure. WebGL2 is the default backend; WebGPU is opt-in. The legacy Three.js game remains the production gameplay baseline until parity is proven. This is game software, not a survey-certified digital twin.
 
