@@ -14,7 +14,7 @@ const WEBGL2_OPTIONS=Object.freeze({
  * fall back to WebGL2; WebGL1 is never accepted as a production backend.
  */
 export async function createProductionEngine(canvas,{
- preferWebGPU=true,
+ preferWebGPU=false,
  webgpuOptions={},
  webglOptions={},
  WebGPUEngineClass=WebGPUEngine,
@@ -50,7 +50,7 @@ export async function createProductionEngine(canvas,{
 }
 
 export const PRODUCTION_RENDERER_POLICY=Object.freeze({
- preferredBackend:'webgpu',
+ preferredBackend:'webgl2',
  fallbackBackend:'webgl2',
  optionalWebGPU:true,
  webgl1Allowed:false,
