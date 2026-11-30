@@ -1,7 +1,7 @@
 /** Babylon WebGL2 presentation over the game's canonical, unit-tested rules. */
-import '../src/core.js';
-import '../src/gameplay-skills.js';
-import '../src/open-world.js';
+import './core.js';
+import './gameplay-skills.js';
+import './world-rules.mjs';
 import {MeshBuilder} from '@babylonjs/core/Meshes/meshBuilder.js';
 import {PBRMaterial} from '@babylonjs/core/Materials/PBR/pbrMaterial.js';
 import {Color3} from '@babylonjs/core/Maths/math.color.js';
@@ -23,7 +23,7 @@ const REGION_STAGES=Object.freeze({
  cynthiana:Object.freeze({x:360,z:300,title:'Cynthiana'})
 });
 export async function installSharedActivities({scene,adventure,qa}){
- const core=globalThis.ValleyCore,skills=globalThis.ValleyGameplaySkills,world=globalThis.ValleyOpenWorld;
+ const core=globalThis.ValleyCore,skills=globalThis.ValleyGameplaySkills,world=globalThis.ValleyWorldRules||{huntTargetAt:(round,now)=>Math.max(.08,Math.min(.92,round.baseTarget+Math.sin(Math.max(0,Math.min(12,(now-round.startedAt)/1000))*1.35)*.075))};
  const saveStorage=await openSaveStorage({onStatus:status=>{qa.saveStorage={backend:status.backend,error:status.error||null};}});
  qa.saveStorage=saveStorage.snapshot();
  let activeSlot=0;
