@@ -24,10 +24,10 @@ const REGION_STAGES=Object.freeze({
 });
 export async function installSharedActivities({scene,adventure,qa}){
  const core=globalThis.ValleyCore,skills=globalThis.ValleyGameplaySkills,world=globalThis.ValleyOpenWorld;
- const storage=await openSaveStorage({onStatus:status=>{qa.saveStorage={backend:status.backend,error:status.error||null};}});
- qa.saveStorage=storage.snapshot();
+ const saveStorage=await openSaveStorage({onStatus:status=>{qa.saveStorage={backend:status.backend,error:status.error||null};}});
+ qa.saveStorage=saveStorage.snapshot();
  let activeSlot=0;
- let session=createActivitySession({core,skills,world,storage,slot:activeSlot});
+ let session=createActivitySession({core,skills,world,storage:saveStorage,slot:activeSlot});
  const find=id=>document.getElementById(id);
  const nodes=[],materials=[],listeners=[],plots=[];
  const wildlife=mountWildlifeStage(scene,{baseX:ACTIVITY_SITES.hunt.x,baseZ:ACTIVITY_SITES.hunt.z});
@@ -249,7 +249,7 @@ export async function installSharedActivities({scene,adventure,qa}){
    for(const [node,listener,event='click'] of listeners)node.removeEventListener(event,listener);
    for(const node of nodes)node.dispose();
    for(const mat of materials)mat.dispose();
-   await storage.close();
+   await saveStorage.close();
   }
  });
 }
