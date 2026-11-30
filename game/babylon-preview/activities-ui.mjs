@@ -10,7 +10,7 @@ import {ACTIVITY_SITES,createActivitySession} from './shared-activities.mjs';
 import {mountWildlifeStage} from './wildlife-stage.mjs';
 import {mountRiverFishStage} from './river-fish-stage.mjs';
 import {mountCompanionStage} from './companion-stage.mjs';
-import {getBrowserStorage} from './gameplay.mjs';
+import {openSaveStorage} from './save-storage.mjs';
 
 const PALETTE=Object.freeze({
  fish:'#478d9e',hunt:'#9a784c',farm:'#8b9e50',cook:'#b87b55'
@@ -22,9 +22,10 @@ const REGION_STAGES=Object.freeze({
  poseyville:Object.freeze({x:-360,z:-300,title:'Poseyville'}),
  cynthiana:Object.freeze({x:360,z:300,title:'Cynthiana'})
 });
-export function installSharedActivities({scene,adventure,qa}){
+export async function installSharedActivities({scene,adventure,qa}){
  const core=globalThis.ValleyCore,skills=globalThis.ValleyGameplaySkills,world=globalThis.ValleyOpenWorld;
- const storage=getBrowserStorage(window);
+ const storage=await openSaveStorage({onStatus:status=>{qa.saveStorage={backend:status.backend,error:status.error||null};}});
+ qa.saveStorage=storage.snapshot();
  let activeSlot=0;
  let session=createActivitySession({core,skills,world,storage,slot:activeSlot});
  const find=id=>document.getElementById(id);
@@ -242,12 +243,13 @@ export function installSharedActivities({scene,adventure,qa}){
  updateUI();
  return Object.freeze({
   onDiscover,session,setPhysicsRuntime,
-  dispose(){
+  async dispose(){
    scene.onBeforeRenderObservable.remove(observer);
    wildlife.dispose();fishLife.dispose();companion.dispose();homeRoot.dispose(true,false);
    for(const [node,listener,event='click'] of listeners)node.removeEventListener(event,listener);
    for(const node of nodes)node.dispose();
    for(const mat of materials)mat.dispose();
+   await storage.close();
   }
  });
 }
