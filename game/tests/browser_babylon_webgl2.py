@@ -26,7 +26,7 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
 with Server(("127.0.0.1", 0), Handler) as server:
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
-    url = f"http://127.0.0.1:{server.server_port}/babylon-preview.html?renderer=webgl2&qa=physics"
+    url = f"http://127.0.0.1:{server.server_port}/babylon-preview.html?renderer=webgl2&qa=physics&profile=1"
     out = Path(os.environ.get("BABYLON_QA_DIR", tempfile.gettempdir())) / "river-babylon-webgl2"
     out.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as playwright:
@@ -54,6 +54,14 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     "window.__RIVER_BABYLON_QA__?.physics?.enabled === true && typeof window.__RIVER_BABYLON_QA__?.runPhysicsAcceptance === 'function'",
                     timeout=30000, polling=100
                 )
+                profile = page.evaluate("window.__RIVER_BABYLON_QA__?.capturePerformance?.()")
+                assert profile and profile.get("state") == "recording", profile
+                assert profile.get("sampleCount", 0) > 0, profile
+                assert profile.get("scene", {}).get("activeMeshes", 0) > 0, profile
+                assert profile.get("metrics", {}).get("frameTimeMs", {}).get("sampleCount", 0) > 0, profile
+                assert profile.get("latest", {}).get("frameTimeMs", 0) > 0, profile
+                assert profile.get("sampleCapacity") == 240, profile
+                assert profile.get("latest", {}).get("gpuFrameTimeMs") is None or profile["latest"]["gpuFrameTimeMs"] >= 0, profile
                 # Source-admitted geography is more meaningful than the old fabricated-box mesh count.
                 try:
                     page.wait_for_function("() => { const g=window.__RIVER_BABYLON_QA__?.geography; return g?.state==='source-plotted' && g.terrain?.state==='loaded' && g.terrain.heightRangeMeters>0; }", timeout=60000, polling=100)
@@ -637,6 +645,10 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 if name == "mobile":
                     page.locator("#panel-toggle").click()
                     assert page.locator("#panel-content").is_hidden()
+                final_profile = page.evaluate("window.__RIVER_BABYLON_QA__?.capturePerformance?.()")
+                assert final_profile and final_profile.get("state") == "recording", final_profile
+                assert final_profile.get("sampleCount", 0) > 0, final_profile
+                print(json.dumps({"viewport": name, "performance_profile": final_profile}))
                 try:
                     page.screenshot(path=str(out / f"{name}-webgl2.png"), timeout=15000, animations="disabled")
                 except Exception as screenshot_error:
