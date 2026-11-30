@@ -633,6 +633,14 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     print(json.dumps({"viewport": name, "screenshot": "skipped", "reason": str(screenshot_error)}))
                 print(json.dumps({"viewport": name, "context": version, "status": "render-smoke-passed"}))
                 context.close()
+            # The full regional world allocates a large SwiftShader surface. Recycle
+            # the Chromium process between the two gameplay viewports and the clean
+            # production-default backend check so freed WebGL contexts release GPU memory.
+            browser.close()
+            browser = playwright.chromium.launch(headless=True, args=[
+                "--enable-webgl", "--enable-unsafe-webgpu", "--enable-features=Vulkan",
+                "--use-gl=angle", "--use-angle=swiftshader", "--ignore-gpu-blocklist"
+            ])
             # The production route must choose WebGL2 with no renderer query override.
             # WebGPU is available only through the explicit ?renderer=webgpu opt-in.
             default_page = browser.new_page(viewport={"width": 1280, "height": 800})
