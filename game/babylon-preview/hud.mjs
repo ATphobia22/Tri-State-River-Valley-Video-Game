@@ -36,7 +36,7 @@ export function createBabylonHud(scene,qa){
  const engine=label('river-valley-hud-engine','WebGL2  ·  Havok loading  ·  Save initializing',11,'#9eb9b1');
  for(const control of [heading,objective,progress,world,engine])stack.addControl(control);
  const crosshair=label('river-valley-hud-crosshair','+',24,'#f5f3df');
- crosshair.width='32px';crosshair.height='32px';
+ crosshair.width='32px';crosshair.height='32px';crosshair.isPointerBlocker=false;
  crosshair.horizontalAlignment=Control.HORIZONTAL_ALIGNMENT_CENTER;
  crosshair.verticalAlignment=Control.VERTICAL_ALIGNMENT_CENTER;
  texture.addControl(crosshair);
