@@ -544,6 +544,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     }""",
                     timeout=10000
                 )
+                page.wait_for_function("window.__RIVER_BABYLON_QA__?.activities?.saveSlot === 0", timeout=10000)
                 page.locator("#save-slot").select_option("1")
                 page.wait_for_function("""() => {
                   const a=window.__RIVER_BABYLON_QA__?.activities;
