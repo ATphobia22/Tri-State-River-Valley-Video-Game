@@ -518,7 +518,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 page.evaluate("""() => {
                   const save=window.ValleyCore.freshSave('Family Explorer');
                   save.coins=500;
-                  localStorage.setItem('river-family-adventure-v1-slot-1',JSON.stringify(save));
+                  if(!window.__RIVER_BABYLON_QA__?.seedSaveSlot?.(1,save))throw new Error('QA save seeding failed');
                 }""")
                 page.locator("#save-slot").select_option("1")
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.activities?.saveSlot === 1", timeout=10000)
