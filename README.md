@@ -4,7 +4,33 @@
 
 **River Valley — A Family Adventure** is an online-first, family-friendly 3D browser game inspired by Mount Vernon, Posey County, Indiana, and the Ohio–Wabash River Valley. Explore a stylized landscape with River Explorer and Scout, enjoy non-graphic outdoor activities and local mini-games, and save progress in your browser. A separately built, single-file offline edition is provided.
 
-**Published game version:** `1.13.0` (from `game/package.json`). **Production gameplay:** existing Three.js / WebGL runtime. **Babylon.js 9.37.2 / WebGPU-first with WebGL2 fallback migration preview:** now includes the 257 × 257-derived terrain source with adaptive 65–257 mesh resolutions, 2023 aerial imagery with a partial 2025 leaf-on overlay, regional Posey County and Ohio River GLBs with downtown LODs, PBR streets and detailed buildings, enterable courthouse and commercial interiors, the 27-bone River Explorer, procedural wildlife rigs, canonical fishing/farming/cooking/hunting progression, Havok Physics V2 terrain/building collision and a swept player capsule on WebAssembly-SIMD-capable browsers, a dynamic fishing bobber, and readable downtown street signs with 3D traffic signals. Unsupported SIMD devices retain deterministic movement/collision fallback. **Important:** Babylon remains a separate migration target until full gameplay parity is verified; Three.js has not been removed.
+**Published game version:** `1.13.0` (from `game/package.json`). **Production gameplay:** existing Three.js / WebGL runtime. **Babylon.js 9.37.2 migration preview:** WebGL2 is the default Babylon backend; WebGPU is an explicit opt-in via `?renderer=webgpu`, with WebGL2 fallback and WebGL1 disabled. now includes the 257 × 257-derived terrain source with adaptive 65–257 mesh resolutions, 2023 aerial imagery with a partial 2025 leaf-on overlay, regional Posey County and Ohio River GLBs with downtown LODs, PBR streets and detailed buildings, enterable courthouse and commercial interiors, the 27-bone River Explorer, procedural wildlife rigs, canonical fishing/farming/cooking/hunting progression, Havok Physics V2 terrain/building collision and a swept player capsule on WebAssembly-SIMD-capable browsers, a dynamic fishing bobber, and readable downtown street signs with 3D traffic signals. Unsupported SIMD devices retain deterministic movement/collision fallback. **Important:** Babylon remains a separate migration target until full gameplay parity is verified; Three.js has not been removed.
+
+
+## Current implementation status — November 30, 2026
+
+- **Production release remains the Three.js game.** Babylon is a separate migration runtime; do not remove Three.js until gameplay parity, browser acceptance, saves, physics, activities, and deployment are proven on Babylon.
+- **Babylon renderer policy:** WebGL2 is the default and production-safe backend. WebGPU is opt-in with `?renderer=webgpu`; the backend is selected before Scene creation, partial WebGPU initialization is disposed on failure, and WebGL1 is disabled.
+- **Babylon content already present:** local 3DEP-derived terrain, imagery draping, downtown/courthouse geometry and interiors, locally bundled PBR materials, character and wildlife rigs, fishing/farming/cooking/hunting activities, Havok Physics V2 where WebAssembly SIMD is supported, and desktop/mobile Chromium acceptance.
+- **Not yet complete:** full Babylon gameplay parity (including all save-slot and progression fields, vehicle/drive, jump/locomotion and audio parity), countywide continuous world coverage, complete local 3D Tiles payload streaming, physical-device performance/memory qualification, and a verified production cutover from Three.js.
+- **Regional 3D Tiles status:** the Pages catalog path contains no deployed binary payloads. The incomplete building/tree payload references and one-transform/80-instance placeholder have been retired. The viewer now rejects metadata-only tilesets and falls back to the playable local scene.
+- **Latest merged renderer increment:** PR [#127](https://github.com/ATphobia22/Tri-State-River-Valley-Video-Game/pull/127), merge commit `6eabeace5c50b516b745cc47cc159c86a2fadcd2`. Its checks passed on the merged PR head; main-branch CI and Pages deployment are separately tracked.
+- **Open parity work:** PR [#124](https://github.com/ATphobia22/Tri-State-River-Valley-Video-Game/pull/124) is not yet mergeable against current main and must be reconciled before merging. Do not treat its proposed quest/save/season work as shipped until its exact current head passes checks and the PR is merged.
+
+Build and verify from the repository root:
+
+```bash
+npm --prefix game ci --no-audit --no-fund
+npm --prefix game test
+npm --prefix game run test:babylon-preview
+npm --prefix game run build:babylon-preview
+npm --prefix game run build
+python -m playwright install chromium
+python game/tests/browser_babylon_webgl2.py
+python game/tests/browser_live_babylon_qa.py
+```
+
+The Playwright commands require the repository's Python Playwright dependency and a local browser runtime. CI remains the authoritative recorded run; a successful build alone is not proof of live gameplay or physical-device performance.
 
 > **Geographic accuracy:** This is a fictional game, not a survey-certified digital twin. Official-derived references are mixed with approximate terrain, buildings, river levels, town vignettes, animals and generated art. Game-art admission permits approximate placement and reconstruction but never establishes survey, cadastral, navigation or engineering authority.
 
@@ -46,7 +72,7 @@ GitHub Pages (online-first playable Three.js game)
              |
   game/tools/build_pages.py --> _site/ (Pages artifact)
 
-Standalone Babylon.js 9.37.2 / WebGPU-first / WebGL2 preview
+Standalone Babylon.js 9.37.2 / WebGL2 default / opt-in WebGPU preview
   game/babylon-preview/main.js
   game/babylon-preview/playable.mjs
   game/babylon-preview/quality.mjs
@@ -69,7 +95,7 @@ Preserved source datasets + licensed game-art assets
 | Area | Key paths | Responsibility |
 | --- | --- | --- |
 | Gameplay | [`game/src/`](game/src/), [`game/README.md`](game/README.md) | Existing world, character, wildlife, physics approximations, saving and activities |
-| Babylon migration | [`game/babylon-preview/`](game/babylon-preview/) | WebGPU-first / WebGL2 fallback candidate, cameras, visual quality and isolated preview tests |
+| Babylon migration | [`game/babylon-preview/`](game/babylon-preview/) | WebGL2-default / opt-in WebGPU migration candidate, cameras, visual quality and isolated preview tests |
 | Geographic source data | [`game/reference/mount-vernon/`](game/reference/mount-vernon/), [`game/data/control/posey/`](game/data/control/posey/) | Preserved source provenance and separate scientific validation; never a game-art admission gate |
 | Processing | [`game/tools/`](game/tools/), [`auto-3d-city-builder/pipeline/`](auto-3d-city-builder/pipeline/) | Terrain, mesh, texture and packaging tools; many are opt-in or candidate-only |
 | Tests | [`game/tests/`](game/tests/) | Node/Python contracts, WebGL Chromium checks and Pages QA |
