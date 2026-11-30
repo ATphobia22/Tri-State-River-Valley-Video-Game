@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {prepareParcels} from './parcel-projection.mjs';
 import ZONING from './zoning-sim.cjs';
+import {observeCanvasViewport} from './viewport-resize.mjs';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
@@ -284,8 +285,8 @@ async function start(){
   sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
   Object.assign(sun.shadow.camera,{left:-42,right:42,top:42,bottom:-42,near:1,far:260});sun.shadow.normalBias=.035;
   controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.49;controls.minDistance=1.6;controls.maxDistance=90000;
-  function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
-  resize();addEventListener('resize',resize);
+  disposeViewportResize=observeCanvasViewport({canvas:$('world'),renderer,camera,maxPixelRatio:1.75});
+  addEventListener('pagehide',()=>{disposeViewportResize?.();renderer.dispose();},{once:true});
   [manifest,ground]=await Promise.all([jsonFile('scene.json'),bytes('ground.bin').then(b=>new Int16Array(b))]);
   await Promise.all([actor('river',location.x,location.z,.107,0),actor('bill_tucker',location.x+1.35,location.z+.35,.107,0),actor('scout',location.x-1.25,location.z+.25,.85,0)]);
   const [region,low,high,water,court,col]=await Promise.all(['posey_terrain','mount_vernon_lod1','mount_vernon_lod0','rivers','courthouse','coliseum'].map(n=>load(n+'.glb')));
