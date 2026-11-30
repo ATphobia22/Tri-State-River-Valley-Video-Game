@@ -16,8 +16,7 @@ The user-supplied prototypes attributed road input to OpenStreetMap;
 The user-provided prototypes cite Indiana IGIO building footprints;
 verify redistribution and derivative-source terms before publishing publicly.
 
-Three.js library included from the user-provided prototype:
-Three.js authors, MIT License (see vendor/THREE_LICENSE.txt).
+Production renderer: Babylon.js 9.37.2 and Babylon GUI (MIT License); Havok Physics V2 is separately licensed by its publisher. Runtime versions are pinned in package.json and package-lock.json. No Three.js runtime is bundled or used by the production game.
 
 Other artistic objects (trees, badges, scenery, missions) are wholly synthetic
 scene geometry and original app design; game river shape is illustrative.
