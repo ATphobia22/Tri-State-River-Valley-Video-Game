@@ -219,6 +219,18 @@ export async function installSharedActivities({scene,adventure,qa}){
    plots[i].scaling.y=Math.max(.12,age);
   }
  }
+ function seedSaveSlot(slot,value){
+  if(!Number.isInteger(slot)||slot<0||slot>2)return false;
+  try{
+   const validated=core.validateSave(value);
+   saveStorage.setItem('river-family-adventure-v1-slot-'+slot,JSON.stringify(validated));
+   if(slot===activeSlot){
+    session=createActivitySession({core,skills,world,storage:saveStorage,slot:activeSlot});
+    adventure.setTime(validated.time);emitEnvironment();updateUI();
+   }
+   return true;
+  }catch{return false;}
+ }
  function onDiscover(waypoint){
   const result=session.discover(waypoint);
   if(result.result==='completed')updateOutcome('Quest completed: '+result.id+' · '+result.coins+' coins.');
@@ -242,7 +254,7 @@ export async function installSharedActivities({scene,adventure,qa}){
  emitEnvironment();
  updateUI();
  return Object.freeze({
-  onDiscover,session,setPhysicsRuntime,
+  onDiscover,session,setPhysicsRuntime,seedSaveSlot,
   async dispose(){
    scene.onBeforeRenderObservable.remove(observer);
    wildlife.dispose();fishLife.dispose();companion.dispose();homeRoot.dispose(true,false);
