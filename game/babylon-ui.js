@@ -19,5 +19,8 @@ $("settings-media")?.addEventListener("click",()=>{closeDialog(settings);toggleP
 
 document.addEventListener("keydown",event=>{if(event.key==="Escape"){if(settings.open||controls.open||library.open)return;if(!menu.hidden){start();return;}if(started)openMenu();}if(event.key==="Tab"&&!menu.hidden){const items=[...menu.querySelectorAll("button:not([hidden])")].filter(node=>!node.disabled);if(!items.length)return;const first=items[0],last=items[items.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}});
 for(const dialog of [settings,controls,library])dialog?.addEventListener("click",event=>{if(event.target===dialog)closeDialog(dialog);});
+try{const savedQuality=localStorage.getItem("river-valley-quality");if(["low","medium","high","ultra","cinematic"].includes(savedQuality))$("quality").value=savedQuality;}catch{}
+$("quality")?.addEventListener("change",event=>{try{localStorage.setItem("river-valley-quality",event.target.value);}catch{}});
 if(window.matchMedia("(max-width: 760px)").matches){panel?.classList.add("collapsed");const toggle=$("panel-toggle");if(toggle){toggle.setAttribute("aria-expanded","false");toggle.textContent="Show adventure panel";}}
-requestAnimationFrame(()=>$("menu-start")?.focus());\n})();
+requestAnimationFrame(()=>$("menu-start")?.focus());
+})();
