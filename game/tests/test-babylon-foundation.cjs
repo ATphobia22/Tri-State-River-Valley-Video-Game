@@ -4,14 +4,19 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
-test('Babylon opt-in entrypoint uses a WebGL2-only renderer', () => {
+test('Babylon opt-in entrypoint selects WebGPU or WebGL2 before constructing the scene', () => {
   const html = read('babylon-preview.html');
   const app = read('babylon-preview/main.js');
+  const bootstrap = read('babylon-preview/engine-bootstrap.mjs');
   assert.match(html, /id="babylon-world"/);
   assert.match(html, /type="module"/);
-  assert.match(app, /getContext\('webgl2'/);
-  assert.match(app, /disableWebGL2Support:\s*false/);
-  assert.match(app, /@babylonjs\/core/);
+  assert.match(app, /await createProductionEngine\(canvas/);
+  assert.match(app, /from '@babylonjs\/core\/scene\.js'/);
+  assert.doesNotMatch(app, /getContext\('webgl2'/);
+  assert.ok(app.indexOf('await createProductionEngine(canvas') < app.indexOf('new Scene(engine)'));
+  assert.match(bootstrap, /WebGPUEngineClass\.IsSupportedAsync/);
+  assert.match(bootstrap, /disableWebGL1Support:\s*true/);
+  assert.match(bootstrap, /engine\.webGLVersion!==2/);
 });
 test('quality presets have explicit bounded graphics costs', () => {
   const presets = require('../babylon-preview/quality.cjs');

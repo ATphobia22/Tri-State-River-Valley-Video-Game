@@ -1,7 +1,11 @@
-import {
- Engine, Scene, ArcRotateCamera, Vector3, Color4, HemisphericLight,
- DirectionalLight, ShadowGenerator
-} from '@babylonjs/core';
+import {Scene} from '@babylonjs/core/scene.js';
+import {ArcRotateCamera} from '@babylonjs/core/Cameras/arcRotateCamera.js';
+import {Vector3} from '@babylonjs/core/Maths/math.vector.js';
+import {Color4} from '@babylonjs/core/Maths/math.color.js';
+import {HemisphericLight} from '@babylonjs/core/Lights/hemisphericLight.js';
+import {DirectionalLight} from '@babylonjs/core/Lights/directionalLight.js';
+import {ShadowGenerator} from '@babylonjs/core/Lights/Shadows/shadowGenerator.js';
+import {createProductionEngine} from './engine-bootstrap.mjs';
 import {resolve} from './quality.mjs';
 import {installPlayable} from './playable.mjs';
 import {loadVerifiedHero} from './verified-hero.mjs';
@@ -26,13 +30,11 @@ function setPanelCollapsed(collapsed){
 const togglePanel=()=>setPanelCollapsed(!controlPanel?.classList.contains('collapsed'));
 if(window.matchMedia?.('(max-width: 600px)').matches)setPanelCollapsed(true);
 panelToggle?.addEventListener('click',togglePanel);
-const gl=canvas.getContext('webgl2',{antialias:true,alpha:false});
-if(!gl) {
- status.textContent='WebGL2 unavailable — this preview does not silently downgrade to WebGL1.';
- throw new Error('WebGL2 required');
-}
-const engine=new Engine(canvas,true,{disableWebGL2Support:false,disableWebGL1Support:true,preserveDrawingBuffer:false,stencil:true});
-if(engine.webGLVersion!==2)throw new Error('WebGL2 context required');
+const rendererPreference=new URLSearchParams(window.location.search).get('renderer');
+const {engine,backend:renderBackend}=await createProductionEngine(canvas,{
+ preferWebGPU:rendererPreference==='webgpu'
+});
+const backendLabel=renderBackend==='webgpu'?'WebGPU':'WebGL2';
 const scene=new Scene(engine);
 scene.clearColor=new Color4(.49,.66,.71,1);
 const camera=new ArcRotateCamera('valley-camera',Math.PI/3,1.15,65,new Vector3(0,0,0),scene);
@@ -49,6 +51,7 @@ const staticShadowCasters=new Set();
 const physicsAbort=new AbortController();
 let physicsRuntime=null,geographyInfo=null,worldPhysicsRegistered=false,activityPhysicsAttached=false;
 let sharedActivities=null,playerPhysicsAttached=false,adventure=null;
+let sceneHasRendered=false,playerPhysicsAttachAttempts=0,playerPhysicsAttachScheduled=false;
 let geographicState='loading';
 let geography=null,qa=null;
 function applyQuality(name){
@@ -69,7 +72,7 @@ function applyQuality(name){
  if(terrainResolution&&physicsRuntime?.enabled){physicsRuntime.replaceTerrain(geography?.terrain?.mesh);qa.physics=physicsRuntime.snapshot();}
  if(qa&&terrainResolution){qa.terrainResolution=terrainResolution;qa.meshCount=scene.meshes.length;qa.vegetation=geography?.vegetation?.metadata??qa.vegetation??null;}
  const terrainState=geography?.terrain?.metadata?.state||'loading';
- status.textContent='Babylon.js WebGL'+engine.webGLVersion+' · '+p.name+
+ status.textContent='Babylon.js '+backendLabel+' · '+p.name+
   ' · terrain '+terrainState+' · relative game elevations · registered tiles: 0';
  return p;
 }
@@ -77,7 +80,7 @@ canvas.addEventListener('pointerdown',()=>canvas.focus({preventScroll:true}));
 quality.addEventListener('change',()=>{applyQuality(quality.value);canvas.focus({preventScroll:true});});
 applyQuality(quality.value);
 const browserCapabilities=detectBrowserCapabilities({
- webgl2:engine.webGLVersion===2,
+ webgl2:renderBackend==='webgl2',
  webAssembly:typeof WebAssembly!=='undefined',
  worker:typeof Worker!=='undefined',
  sharedArrayBuffer:typeof SharedArrayBuffer!=='undefined',
@@ -85,20 +88,20 @@ const browserCapabilities=detectBrowserCapabilities({
  hardwareConcurrency:navigator.hardwareConcurrency
 });
 qa={frames:0,meshCount:scene.meshes.length,activeMeshes:0,renderState:'healthy',renderFaults:0,heroState:'loading',
+ rendererBackend:renderBackend,
  browserCapabilities,computePolicy:chooseComputeProfile(browserCapabilities),
  physics:{state:'loading',enabled:false,backend:'Havok Physics V2'}};
 const physicsQaMode=new URLSearchParams(location.search).get('qa')==='physics';
 if(physicsQaMode){
  qa.runPhysicsAcceptance=async()=>{
   if(!physicsRuntime?.enabled)return Object.freeze({state:'fallback',reason:physicsRuntime?.snapshot?.().reason||'Havok is not initialized'});
-  const x=-480,z=-480,y=0,ids=[
+  // Isolated acceptance geometry lives outside the playable world bounds; never tear down live world colliders.
+  const x=-700,z=-700,y=0,ids=[
    'qa-acceptance-floor','qa-acceptance-ramp','qa-acceptance-step','qa-acceptance-wall'
   ];
   let slopeController=null,stepController=null,wallController=null,controlController=null;
   const finitePosition=p=>p&&[p.x,p.y,p.z].every(Number.isFinite);
   const afterFrame=()=>new Promise(resolve=>scene.onAfterRenderObservable.addOnce(()=>resolve()));
-  // Remove production terrain/building contacts for an isolated flat collision pad, then restore them.
-  physicsRuntime.registerWorld({terrainMesh:null,buildings:[],heightAtLocal:()=>0});
   try{
    const floor=physicsRuntime.addStaticBox(ids[0],{x,y:y-.1,z,width:40,height:.2,depth:40});
    const angle=20*Math.PI/180;
@@ -173,11 +176,6 @@ if(physicsQaMode){
   }finally{
    slopeController?.dispose();stepController?.dispose();wallController?.dispose();controlController?.dispose();
    for(const id of ids)physicsRuntime.removeBody(id);
-   physicsRuntime.registerWorld({
-    terrainMesh:geography?.terrain?.mesh||null,
-    buildings:geographyInfo?.externalTownAssets?.assets||[],
-    heightAtLocal:(px,pz)=>geography?.terrain?.heightAtLocal(px,pz)??0
-   });
   }
  };
 }
@@ -189,17 +187,40 @@ function attachPhysicsRuntime(){
    heightAtLocal:(x,z)=>geography?.terrain?.heightAtLocal(x,z)??0});
   worldPhysicsRegistered=true;
  }
- if(geographyInfo && adventure && !playerPhysicsAttached){
+ if(geographyInfo && adventure && !playerPhysicsAttached && sceneHasRendered &&
+    !playerPhysicsAttachScheduled && playerPhysicsAttachAttempts<3){
+  playerPhysicsAttachAttempts++;
   const position=adventure.snapshot().position;
-  const ground=geography?.terrain?.heightAtLocal(position.x,position.z)??0;
-  const character=physicsRuntime.createCharacterController({
-   x:position.x,y:ground+1.5,z:position.z
-  },{capsuleHeight:3,capsuleRadius:.8});
-  if(character){
-   playerPhysicsAttached=adventure.attachPhysicsController(character);
-   qa.physicsCharacter=playerPhysicsAttached?'havok-swept-capsule':'deterministic-fallback';
-  }else{
+  const sampledGround=geography?.terrain?.heightAtLocal(position.x,position.z);
+  // The initial spawn can sit outside the current terrain tile extent. Match the
+  // playable's ground sampler: only finite terrain samples are valid elevations.
+  const ground=Number.isFinite(sampledGround)?sampledGround:0;
+  let character=null;
+  try{
+   character=physicsRuntime.createCharacterController({
+    x:position.x,y:ground+1.5,z:position.z
+   },{capsuleHeight:3,capsuleRadius:.8});
+   if(character && adventure.attachPhysicsController(character)){
+    playerPhysicsAttached=true;
+    qa.physicsCharacter='havok-swept-capsule';
+    qa.physicsAttachState='attached';
+   }else{
+    character?.dispose();
+    qa.physicsCharacter='deterministic-fallback';
+    qa.physicsAttachState='controller-unavailable';
+   }
+  }catch(error){
+   character?.dispose();
    qa.physicsCharacter='deterministic-fallback';
+   qa.physicsAttachState='error';
+   qa.physicsAttachError=String(error?.message||error);
+  }
+  if(!playerPhysicsAttached && playerPhysicsAttachAttempts<3 && !playerPhysicsAttachScheduled){
+   playerPhysicsAttachScheduled=true;
+   scene.onAfterRenderObservable.addOnce(()=>{
+    playerPhysicsAttachScheduled=false;
+    attachPhysicsRuntime();
+   });
   }
  }
  if(sharedActivities&&!activityPhysicsAttached){
@@ -208,6 +229,10 @@ function attachPhysicsRuntime(){
  }
  qa.physics=physicsRuntime.snapshot();
 }
+scene.onAfterRenderObservable.addOnce(()=>{
+ sceneHasRendered=true;
+ attachPhysicsRuntime();
+});
 void createPhysicsRuntime(scene,{signal:physicsAbort.signal}).then(runtime=>{
  physicsRuntime=runtime;qa.physics=runtime.snapshot();attachPhysicsRuntime();
 }).catch(error=>{
@@ -287,7 +312,7 @@ const renderSupervisor=createFrameSupervisor({
   qa.renderState='degraded';
   qa.renderFaults++;
   qa.lastRenderError=message;
-  status.textContent='WebGL2 render fault ('+failureCount+') · retry in '+retryFrames+' frames · '+message;
+  status.textContent=backendLabel+' render fault ('+failureCount+') · retry in '+retryFrames+' frames · '+message;
  },
  onRecovered:()=>{
   qa.renderState='healthy';

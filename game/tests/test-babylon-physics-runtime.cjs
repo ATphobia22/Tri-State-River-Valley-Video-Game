@@ -93,6 +93,10 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
  const vite=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/vite.config.mjs'),'utf8');
  const main=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/main.js'),'utf8');
  const playable=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/playable.mjs'),'utf8');
+ const browser=fs.readFileSync(path.resolve(__dirname,'browser_babylon_webgl2.py'),'utf8');
+ const probeStart=main.indexOf('qa.runPhysicsAcceptance');
+ const probeEnd=main.indexOf('function attachPhysicsRuntime',probeStart);
+ const probe=main.slice(probeStart,probeEnd);
  assert.ok(source.includes("from '@babylonjs/havok'"));
  assert.ok(source.includes('new HavokPlugin(true, havok)'));
  assert.ok(source.includes('PhysicsShapeType.MESH'));
@@ -106,12 +110,28 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
  assert.ok(!source.includes('cdn.babylonjs.com')&&!source.includes('https://'));
  assert.ok(vite.includes('assetsInclude'));
  assert.ok(main.includes('let sharedActivities=null,playerPhysicsAttached=false,adventure=null;'));
- assert.ok(main.includes('if(geographyInfo && adventure && !playerPhysicsAttached)'));
+ assert.ok(main.includes('if(geographyInfo && adventure && !playerPhysicsAttached && sceneHasRendered'));
+ assert.ok(main.includes('const sampledGround=geography?.terrain?.heightAtLocal(position.x,position.z);') &&
+  main.includes('const ground=Number.isFinite(sampledGround)?sampledGround:0;'),
+  'the live player capsule must spawn on a finite sampled height, with a safe fallback outside the terrain grid');
+ assert.match(main,/if\(geographyInfo && adventure && !playerPhysicsAttached && sceneHasRendered &&\s*!playerPhysicsAttachScheduled/);
+ assert.match(main,/scene\.onAfterRenderObservable\.addOnce\(\(\)=>\{\s*sceneHasRendered=true;\s*attachPhysicsRuntime\(\);\s*\}\)/);
+ assert.match(main,/playerPhysicsAttachAttempts<3/);
+ assert.match(probe,/const x=-700,z=-700,y=0/);
+ assert.doesNotMatch(probe,/physicsRuntime\.registerWorld/,
+  'the QA-only collision fixture must not tear down and rebuild the live world collider set');
  const attachStart=main.indexOf('function attachPhysicsRuntime()');
  const attachRegister=main.indexOf('physicsRuntime.registerWorld',attachStart);
  const attachController=main.indexOf('physicsRuntime.createCharacterController',attachStart);
  assert.ok(attachStart>=0&&attachRegister>attachStart&&attachController>attachRegister,
   'world colliders must be registered before the live Havok player capsule is created');
+ assert.ok(browser.indexOf("g?.state==='source-plotted'")<browser.indexOf('qa.runPhysicsAcceptance().then'),
+  'source-plotted geography must be ready before the isolated Havok probe');
+ assert.ok(browser.indexOf('player_capsule_preflight_failure')<browser.indexOf('qa.runPhysicsAcceptance().then'),
+  'desktop/mobile acceptance must attach the live player capsule before the isolated Havok probe');
+ assert.match(browser,/qa\.runPhysicsAcceptance\(\)\.then/);
+ assert.match(browser,/page\.wait_for_function\([\s\S]*timeout=45000/);
+ assert.doesNotMatch(browser,/import asyncio/);
  assert.ok(playable.includes('performance.now()-lastPositionSave>=1500'),
   'physics movement must persist position at a bounded cadence, not every render frame');
  assert.ok(playable.includes('const finalPosition=game.snapshot().position;')&&

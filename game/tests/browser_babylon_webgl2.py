@@ -1,4 +1,4 @@
-"""Real Chromium smoke test for the isolated Babylon WebGL2 preview."""
+"""Real Chromium smoke tests for WebGL2 production default and optional WebGPU opt-in."""
 import functools
 import io
 import wave
@@ -26,12 +26,12 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
 with Server(("127.0.0.1", 0), Handler) as server:
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
-    url = f"http://127.0.0.1:{server.server_port}/babylon-preview.html?qa=physics"
+    url = f"http://127.0.0.1:{server.server_port}/babylon-preview.html?renderer=webgl2&qa=physics"
     out = Path(os.environ.get("BABYLON_QA_DIR", tempfile.gettempdir())) / "river-babylon-webgl2"
     out.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True, args=[
-            "--enable-webgl", "--use-gl=angle", "--use-angle=swiftshader", "--ignore-gpu-blocklist"
+            "--enable-webgl", "--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-gl=angle", "--use-angle=swiftshader", "--ignore-gpu-blocklist"
         ])
         try:
             for name, viewport in [("desktop", {"width": 1280, "height": 800}),
@@ -54,7 +54,49 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     "window.__RIVER_BABYLON_QA__?.physics?.enabled === true && typeof window.__RIVER_BABYLON_QA__?.runPhysicsAcceptance === 'function'",
                     timeout=30000, polling=100
                 )
-                physics_acceptance = page.evaluate("window.__RIVER_BABYLON_QA__.runPhysicsAcceptance()")
+                # Source-admitted geography is more meaningful than the old fabricated-box mesh count.
+                try:
+                    page.wait_for_function("() => { const g=window.__RIVER_BABYLON_QA__?.geography; return g?.state==='source-plotted' && g.terrain?.state==='loaded' && g.terrain.heightRangeMeters>0; }", timeout=60000, polling=100)
+                except Exception:
+                    print(json.dumps({"geography_failure": name, "errors": errors,
+                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
+                    page.screenshot(path=str(out / f"{name}-geography-failure.png"))
+                    raise
+                try:
+                    page.wait_for_function("""() => {
+                      const qa=window.__RIVER_BABYLON_QA__;
+                      return qa?.physicsCharacter==='havok-swept-capsule' &&
+                        qa?.physics?.characterControllerCount===1;
+                    }""", timeout=60000, polling=100)
+                except Exception:
+                    print(json.dumps({"player_capsule_preflight_failure": name,
+                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
+                    raise
+                preflight_qa = page.evaluate("window.__RIVER_BABYLON_QA__ || null")
+                page.evaluate("""() => {
+                  const qa=window.__RIVER_BABYLON_QA__;
+                  qa.physicsAcceptanceResult=null;
+                  qa.physicsAcceptanceError=null;
+                  qa.runPhysicsAcceptance().then(
+                    result=>{qa.physicsAcceptanceResult=result;},
+                    error=>{qa.physicsAcceptanceError=String(error?.message||error);}
+                  );
+                }""")
+                try:
+                    page.wait_for_function("""() => {
+                      const qa=window.__RIVER_BABYLON_QA__;
+                      return qa?.physicsAcceptanceResult!==null || !!qa?.physicsAcceptanceError;
+                    }""", timeout=45000, polling=100)
+                except Exception as probe_error:
+                    print(json.dumps({"physics_acceptance_timeout": name,
+                        "error": str(probe_error), "qa": preflight_qa}, default=str))
+                    raise
+                probe_state=page.evaluate("""() => ({
+                  result:window.__RIVER_BABYLON_QA__?.physicsAcceptanceResult,
+                  error:window.__RIVER_BABYLON_QA__?.physicsAcceptanceError
+                })""")
+                assert not probe_state.get("error"), probe_state
+                physics_acceptance=probe_state.get("result")
                 assert physics_acceptance.get("state") == "completed", physics_acceptance
                 assert physics_acceptance.get("backend") == "Havok Physics V2", physics_acceptance
                 assert physics_acceptance.get("slope", {}).get("passed") is True, physics_acceptance
@@ -73,14 +115,6 @@ with Server(("127.0.0.1", 0), Handler) as server:
                           version: gl.getParameter(gl.VERSION), render: window.__RIVER_BABYLON_QA__};
                 }""")
                 assert version["webgl2"] and version["width"] > 0 and version["height"] > 0 and version["render"]["frames"] >= 3 and version["render"]["meshCount"] >= 3 and version["render"]["activeMeshes"] > 0, version
-                # Source-admitted geography is more meaningful than the old fabricated-box mesh count.
-                try:
-                    page.wait_for_function("() => { const g=window.__RIVER_BABYLON_QA__?.geography; return g?.state==='source-plotted' && g.terrain?.state==='loaded' && g.terrain.heightRangeMeters>0; }", timeout=60000, polling=100)
-                except Exception:
-                    print(json.dumps({"geography_failure": name, "errors": errors,
-                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
-                    page.screenshot(path=str(out / f"{name}-geography-failure.png"))
-                    raise
                 try:
                     page.wait_for_function("""() => {
                       const p=window.__RIVER_BABYLON_QA__?.geography?.facadeMaterials;
@@ -245,11 +279,20 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     activity.bobberDynamic===true && bobber?.position?.y<0.46 &&
                     bobber?.position?.y>0.2;
                 }""", timeout=45000, polling=100)
-                page.wait_for_function("""() => {
-                  const qa=window.__RIVER_BABYLON_QA__;
-                  return qa?.physicsCharacter==='havok-swept-capsule' &&
-                    qa?.physics?.characterControllerCount===1;
-                }""", timeout=30000, polling=100)
+                try:
+                    page.wait_for_function("""() => {
+                      const qa=window.__RIVER_BABYLON_QA__;
+                      return qa?.physicsCharacter==='havok-swept-capsule' &&
+                        qa?.physics?.characterControllerCount===1;
+                    }""", timeout=30000, polling=100)
+                except Exception:
+                    print(json.dumps({"player_capsule_attachment_failure": name,
+                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
+                    try:
+                        page.screenshot(path=str(out / f"{name}-player-capsule-attachment-failure.png"), timeout=5000)
+                    except Exception as screenshot_error:
+                        print(json.dumps({"player_capsule_screenshot": str(screenshot_error)}))
+                    raise
                 physics = page.evaluate("window.__RIVER_BABYLON_QA__.physics")
                 assert physics["characterControllerCount"] == 1, physics
                 capsule = physics.get("characterCapsule") or {}
@@ -465,6 +508,48 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     print(json.dumps({"viewport": name, "screenshot": "skipped", "reason": str(screenshot_error)}))
                 print(json.dumps({"viewport": name, "context": version, "status": "render-smoke-passed"}))
                 context.close()
+            # The production route must choose WebGL2 with no renderer query override.
+            # WebGPU is available only through the explicit ?renderer=webgpu opt-in.
+            default_page = browser.new_page(viewport={"width": 1280, "height": 800})
+            default_errors = []
+            default_page.on("pageerror", lambda err: default_errors.append(str(err)))
+            default_page.goto(
+                f"http://127.0.0.1:{server.server_port}/babylon-preview.html",
+                wait_until="networkidle", timeout=60000
+            )
+            default_page.wait_for_function(
+                """() => {
+                  const q = window.__RIVER_BABYLON_QA__;
+                  return q?.frames >= 5 && q.activeMeshes > 0 && q.playable === true &&
+                         q.rendererBackend === 'webgl2';
+                }""",
+                timeout=45000
+            )
+            default_backend = default_page.evaluate("""() => {
+              const q = window.__RIVER_BABYLON_QA__;
+              const canvas = document.getElementById('babylon-world');
+              return {
+                backend: q.rendererBackend,
+                frames: q.frames,
+                activeMeshes: q.activeMeshes,
+                playable: q.playable,
+                webgpuAvailable: !!navigator.gpu,
+                webgl2Available: q.rendererBackend === 'webgl2'
+                  ? canvas.getContext('webgl2') instanceof WebGL2RenderingContext
+                  : null
+              };
+            }""")
+            assert default_backend["backend"] == "webgl2", default_backend
+            assert default_backend["webgl2Available"] is True, default_backend
+            assert not default_errors, default_errors
+            try:
+                default_page.screenshot(
+                    path=str(out / "default-production-renderer.png"),
+                    timeout=15000, animations="disabled"
+                )
+            except Exception as screenshot_error:
+                print(json.dumps({"default_renderer_screenshot": "skipped", "reason": str(screenshot_error)}))
+            print(json.dumps({"default_renderer": default_backend, "status": "production-backend-smoke-passed"}))
         finally:
             browser.close()
     server.shutdown()

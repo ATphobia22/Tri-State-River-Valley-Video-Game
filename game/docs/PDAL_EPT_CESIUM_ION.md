@@ -1,23 +1,36 @@
-# River Valley: PDAL EPT, Cesium ion and Auto-3D
+# River Valley: PDAL EPT, Cesium ion and optional 3D Tiles research
 
-This is candidate-stage integration, not a production geographic deployment.
-The Babylon.js WebGL2 preview stays separate from the existing game until
-headed Chromium evidence, gameplay parity, source and survey gates pass.
-Tri-State Systems Manager remains a separate repository and authority registry.
+This document describes optional source-data acquisition and renderer research for
+the fictional River Valley entertainment game. It is not a survey-certified digital
+twin or a civil/geodetic production authority. The existing Three.js game remains
+the gameplay baseline while Babylon.js 9.37.2 parity is verified.
 
-## System architecture and data model
+**Game-art release policy:** usable game assets may use approximate placement,
+estimated elevations, artistic dimensions and unregistered preview geometry.
+Missing GCPs, survey control, vertical-datum verification or human geographic
+approval do not block game-art admission or game deployment. Admission still
+requires a supported asset type, a compatible license/redistribution right,
+truthful source attribution, technical usability and complete asset integrity.
+Never describe approximate game art as surveyed or authoritative.
 
-USGS EPT bounded source -> PDAL class-2 DEM, DSM, class-6 building LAZ ->
-SHA-256 source receipt -> Auto-3D footprint reconstruction -> reviewed
-CityGML/CityJSON -> locally served 3D Tiles -> independently verified
-geographic registration -> Babylon-compatible tile renderer. Cesium ion is
-an optional asset discovery and cloud tiling mirror, never an offline requirement.
+Scientific source metadata may retain CRS, datum, acquisition and registration
+fields for provenance or a separate scientific workflow. Those fields do not
+override the game-art admission contract. Tri-State Systems Manager is a
+separate repository and is not part of this game integration.
 
-The candidate inventory is game/data/geographic/source-registry.json.
-Metadata fields include source URL, source CRS, output CRS, bounds in source
-CRS, source metadata SHA-256, generated digest, acquisition time, datum
-verification and production approval. No missing evidence is silently invented.
-Class-6 points alone do not reconstruct complete buildings.
+## Optional source-data pipeline
+
+USGS EPT source -> optional PDAL DEM/DSM/building-point extraction ->
+SHA-256 source receipt -> optional footprint reconstruction -> local game-art
+mesh/tileset -> license, payload-integrity and renderer compatibility checks.
+Cesium ion is optional discovery/hosting research, never an offline requirement.
+
+The candidate inventory is `game/data/geographic/source-registry.json`.
+It records source URL, source/output CRS, source bounds, metadata digest,
+generated digest and acquisition details. Scientific CRS/datum fields are
+provenance metadata, not game-art admission gates. Class-6 points alone do not
+reconstruct complete buildings; any generated building geometry remains an
+artistic estimate unless independently established otherwise.
 
 ## PDAL acquisition (explicit opt-in)
 
@@ -27,16 +40,16 @@ From repository root, without network access (dry run):
     python3 game/tools/build_pdal_ept_pipelines.py dsm artifacts/mv-dsm.tif
     python3 game/tools/build_pdal_ept_pipelines.py buildings artifacts/mv-class6.laz
 
-Use --execute ONLY after checking license and geographic window. The tool
-verifies an explicitly declared source EPSG:3857 and Classification dimensions
-in live EPT metadata before launching PDAL. If actual EPT CRS differs, execution
-is blocked; no unchecked projection is applied. Outputs use EPSG:26916.
-Vertical datum and surveyed registration remain unverified until independent
-ground-control and geoid evidence exists.
+Use `--execute` only after checking source license, permitted use and geographic
+window. The tool verifies the declared source EPSG:3857 and Classification
+dimensions in live EPT metadata before launching PDAL. If the live source CRS
+differs, acquisition stops rather than applying an unchecked projection.
+Outputs use EPSG:26916. This optional pipeline does not certify the output or
+make survey verification a prerequisite for game presentation.
 
 ## Cesium ion credential boundary
 
-Set CESIUM_ION_TOKEN in a local environment or CI secret, never in source.
+Set `CESIUM_ION_TOKEN` in a local environment or CI secret, never in source.
 Use a read-only scoped token:
 
     python3 game/tools/verify_ion_assets.py --asset-id 6204792
@@ -45,17 +58,34 @@ Use a read-only scoped token:
 Metadata-only discovery checks expected asset types and COMPLETE state, and
 redacts signed endpoint URLs. Do not delete unresolved ion asset IDs
 6204790, 6155963, 6155967 automatically. No upload, asset deletion, public
-token insertion or production admission is performed.
+token insertion or production admission is performed by this metadata check.
 
-The JS createTileController interface requires a separately implemented
-Babylon-compatible loader returning a disposable resource. It is intentionally
-not mounted in main.js without verified registration and a tested real renderer.
-The existing same-origin asset transport enforces byte budgets and SHA-256.
-Do not paste CesiumJS fromIonAssetId calls into Babylon.js directly.
+## Babylon 3D Tiles status
+
+The repository contains the official NASA-AMMOS Babylon renderer adapter and
+same-origin bounded asset transport. The adapter is not mounted into the live
+scene because the currently tracked slim Mount Vernon tileset references payloads
+that are not present in that slim directory, and the full archive has not yet
+been admitted as a complete, licensed, integrity-verified, browser-tested pack.
+This is a payload/compatibility limitation, not a survey or registration gate.
+
+Before mounting a pack:
+- Provide every referenced tile payload and a complete immutable file manifest.
+- Verify redistribution license, attribution and SHA-256/byte lengths.
+- Verify supported 3D Tiles/glTF extensions, local URLs and scene lifecycle.
+- Exercise loading, cancellation, disposal, memory budgets and WebGL2 rendering
+  in desktop/mobile Chromium.
+- Preserve the existing regional GLBs and terrain as fallback coverage.
+
+Do not paste CesiumJS `fromIonAssetId` calls into Babylon.js directly. PMTiles
+is a separate range-addressable vector-map format, not a 3D mesh tileset; it
+requires a real region-specific archive, immutable HTTP 206 range hosting,
+CORS/Content-Range support, a valid layer schema and a dedicated map view.
 
 ## Tests, delivery and monitoring
 
 Run:
+
     cd game
     python3 -m unittest discover -s tests -p 'test_pdal_ept_pipelines.py'
     python3 -m unittest discover -s tests -p 'test_verify_ion_assets.py'
@@ -64,17 +94,15 @@ Run:
     npm run test:babylon-preview
     npm run build:babylon-preview
 
-On CI run the dedicated geographic candidate contract workflow. Browser
-deployment remains gated by independent geographic approval and a real
-Chromium WebGL2 scene with collision, asset streaming, parity and FPS checks.
-Monitor source SHA-256 change, EPT metadata CRS/schema drift, failed PDAL
-jobs, ion status and authenticated endpoint errors, terrain seams, renderer
-network bytes, frame pacing, queue depths and memory. Keep tokens out of logs.
+CI must validate source/license/integrity contracts, asset transport, actual
+Chromium WebGL2 rendering, gameplay parity, offline/hosted packaging, browser
+performance and Pages deployment. Geographic registration approval is not a
+game release gate. Monitor source hashes, schema drift, failed PDAL jobs, ion
+status, renderer request bytes, frame pacing, memory and token redaction.
 
-## Future work and unresolved release gates
+## Optional future scientific work
 
-Survey control points; verify the EPT CRS and vertical datum; fetch and
-verify real source data; join authoritative footprints; integrate CityGML
-3.0 / 3DCityDB v5 and a maintained Babylon 3D Tiles renderer; test actual
-ion endpoints, in-game tiling, collision, geographic seams and offline parity;
-deploy only after source, security, QA and independent registration approval.
+If a separate scientific product later requires authoritative outputs, it may
+independently validate survey control, CRS transformations, vertical datum,
+geoid models, authoritative footprints and registration. Keep those claims and
+records separate from the entertainment game's approximate art pipeline.

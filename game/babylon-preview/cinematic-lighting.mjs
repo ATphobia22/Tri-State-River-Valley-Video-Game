@@ -1,4 +1,7 @@
-import {Color3,Color4,ImageProcessingConfiguration,Scene,Vector3} from '@babylonjs/core';
+import {Color3,Color4} from '@babylonjs/core/Maths/math.color.js';
+import {Vector3} from '@babylonjs/core/Maths/math.vector.js';
+import {ImageProcessingConfiguration} from '@babylonjs/core/Materials/imageProcessingConfiguration.js';
+import {Scene} from '@babylonjs/core/scene.js';
 
 const QUALITY=Object.freeze({
  low:Object.freeze({exposure:1.02,contrast:1.04,fogDensity:.00013,fogEnabled:false,vignetteEnabled:false,vignetteWeight:0}),
