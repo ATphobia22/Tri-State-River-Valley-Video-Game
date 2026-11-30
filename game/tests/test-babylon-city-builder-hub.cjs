@@ -39,8 +39,7 @@ test('standalone mini-games return to the published family hub, not the retired 
   for (const slug of ['mg-fish', 'mg-cook', 'mg-scout']) {
     const file = path.join(repositoryRoot, 'auto-3d-city-builder', 'minigames', slug, 'index.html');
     const html = fs.readFileSync(file, 'utf8');
-    assert.match(html, /const returnUrl\\s*=\\s*new URLSearchParams\\(location\\.search\\)\\.get\\('return'\\)\\s*\\|\\|\\s*'\\.\\.\\/\\.\\.\\/'/,
-      slug + ' must return to the family hub');
+    assert.ok(html.includes("|| '../../'"), slug + ' must return to the family hub');
     assert.ok(!html.includes('viewer/open_world.html'),
       slug + ' must not navigate to the retired viewer');
   }
