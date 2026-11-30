@@ -109,10 +109,10 @@ test('Babylon save-slot parity preserves courthouse transitions, save slots and 
  assert.equal(typeof adventure.setInteriorPosition,'function');
  assert.equal(typeof adventure.setSaveSlot,'function');
  assert.equal(typeof adventure.setWorldObstacles,'function');
- assert.match(playable,/const setPortalPosition=transition\\.action==='enter'\\?game\\.setInteriorPosition:game\\.setPosition/);
- assert.match(playable,/if\\(currentPhysics && Number\\.isFinite\\(currentPhysics\\.y\\)\\)/);
+ assert.match(playable,/const setPortalPosition=transition\.action==='enter'\?game\.setInteriorPosition:game\.setPosition/);
+ assert.match(playable,/if\(currentPhysics && Number\.isFinite\(currentPhysics\.y\)\)/);
  assert.match(playable,/first Havok step can publish the capsule position one frame after creation/);
- assert.doesNotMatch(playable,/const moved=physicsCharacterController\\.getPosition\\(\\);\\s*if\\(!moved\\)\\{physicsCharacterController\\.dispose\\(\\)/);
+ assert.doesNotMatch(playable,/const moved=physicsCharacterController\.getPosition\(\);\s*if\(!moved\)\{physicsCharacterController\.dispose\(\)/);
 });;
 
 test('Babylon UI wires save-slot, season, weather, regional travel and homestead controls',()=>{
