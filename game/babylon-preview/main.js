@@ -33,7 +33,7 @@ if(window.matchMedia?.('(max-width: 600px)').matches)setPanelCollapsed(true);
 panelToggle?.addEventListener('click',togglePanel);
 const rendererPreference=new URLSearchParams(window.location.search).get('renderer');
 const {engine,backend:renderBackend}=await createProductionEngine(canvas,{
- preferWebGPU:rendererPreference==='webgpu'
+ preferWebGPU:rendererPreference!=='webgl2'
 });
 const backendLabel=renderBackend==='webgpu'?'WebGPU':'WebGL2';
 const scene=new Scene(engine);
