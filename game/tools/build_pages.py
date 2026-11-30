@@ -31,6 +31,46 @@ def _validate_runtime(dist: Path) -> tuple[Path, list[Path]]:
     return entry, scripts
 
 
+FAMILY_HUB_FILES = (
+    "index.html",
+    "shared/rv-family-progress.js",
+    "shared/character-roster.js",
+    "minigames/mg-fish/index.html",
+    "minigames/mg-cook/index.html",
+    "minigames/mg-scout/index.html",
+)
+
+
+def _copy_family_hub(project_root: Path, destination: Path) -> None:
+    """Publish only Babylon-compatible family hub/mini-game files, never the retired viewer."""
+    source_root = project_root / "auto-3d-city-builder"
+    if not source_root.is_dir():
+        raise FileNotFoundError(f"Missing family activity hub source: {source_root}")
+    for relative in FAMILY_HUB_FILES:
+        source = source_root / relative
+        if not source.is_file():
+            raise FileNotFoundError(f"Missing required family activity file: {source}")
+        content = source.read_text(encoding="utf-8")
+        if "viewer/open_world.html" in content:
+            raise ValueError(f"Retired Three.js viewer route remains in {relative}")
+        if relative.endswith(".html"):
+            if re.search(r'<script[^>]+src=["\\']https?://', content, re.I):
+                raise ValueError(f"Family activity page has a remote runtime dependency: {relative}")
+            for script_path in re.findall(r'<script[^>]+src=["\\']([^"\\']+)["\\']', content, re.I):
+                if re.match(r"^(?:[a-z]+:)?//", script_path, re.I):
+                    raise ValueError(f"Family activity page has a remote script: {relative}")
+                target = (source.parent / script_path.split("?", 1)[0]).resolve()
+                if source_root.resolve() not in target.parents or not target.is_file():
+                    raise FileNotFoundError(f"Broken family activity script in {relative}: {script_path}")
+        if relative.endswith(".js") and re.search(
+            r"(?:from|import)\\s*[\"'][^\"]*three(?:\\.js)?[\"']|\\bTHREE\\.", content, re.I
+        ):
+            raise ValueError(f"Three.js runtime reference found in family activity source: {relative}")
+        target = destination / "auto-3d-city-builder" / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+
+
 def build(game_root: Path, destination: Path) -> None:
     game_root = Path(game_root).resolve()
     destination = Path(destination).resolve()
@@ -45,6 +85,7 @@ def build(game_root: Path, destination: Path) -> None:
         shutil.rmtree(destination)
     destination.mkdir(parents=True)
     shutil.copytree(dist, destination, dirs_exist_ok=True)
+    _copy_family_hub(game_root.parent, destination)
 
     html = entry.read_text(encoding="utf-8")
     if 'id="offline-download"' not in html:
@@ -95,6 +136,10 @@ def build(game_root: Path, destination: Path) -> None:
 
     if any((destination / name).exists() for name in ("vendor", "src", "offline.html")):
         raise ValueError("Legacy runtime files must not be included in the Pages release")
+    if (destination / "auto-3d-city-builder" / "viewer").exists():
+        raise ValueError("Retired Three.js city-builder viewer must not be included in the Pages release")
+    if (destination / "auto-3d-city-builder" / "docker").exists():
+        raise ValueError("City-builder database services are not part of the static family game release")
     for path in destination.rglob("*.js"):
         source = path.read_text(encoding="utf-8", errors="replace")
         if re.search(r"(?:from|import)\s*[\"'][^\"]*three(?:\.js)?[\"']|\bTHREE\\.", source, re.I):
