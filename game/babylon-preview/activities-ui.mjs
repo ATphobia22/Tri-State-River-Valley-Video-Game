@@ -10,7 +10,7 @@ import {ACTIVITY_SITES,createActivitySession} from './shared-activities.mjs';
 import {mountWildlifeStage} from './wildlife-stage.mjs';
 import {mountRiverFishStage} from './river-fish-stage.mjs';
 import {mountCompanionStage} from './companion-stage.mjs';
-import {getBrowserStorage} from './gameplay.mjs';
+import {openSaveStorage} from './save-storage.mjs';
 
 const PALETTE=Object.freeze({
  fish:'#478d9e',hunt:'#9a784c',farm:'#8b9e50',cook:'#b87b55'
@@ -22,11 +22,12 @@ const REGION_STAGES=Object.freeze({
  poseyville:Object.freeze({x:-360,z:-300,title:'Poseyville'}),
  cynthiana:Object.freeze({x:360,z:300,title:'Cynthiana'})
 });
-export function installSharedActivities({scene,adventure,qa}){
+export async function installSharedActivities({scene,adventure,qa}){
  const core=globalThis.ValleyCore,skills=globalThis.ValleyGameplaySkills,world=globalThis.ValleyOpenWorld;
- const storage=getBrowserStorage(window);
+ const saveStorage=await openSaveStorage({onStatus:status=>{qa.saveStorage={backend:status.backend,error:status.error||null};}});
+ qa.saveStorage=saveStorage.snapshot();
  let activeSlot=0;
- let session=createActivitySession({core,skills,world,storage,slot:activeSlot});
+ let session=createActivitySession({core,skills,world,storage:saveStorage,slot:activeSlot});
  const find=id=>document.getElementById(id);
  const nodes=[],materials=[],listeners=[],plots=[];
  const wildlife=mountWildlifeStage(scene,{baseX:ACTIVITY_SITES.hunt.x,baseZ:ACTIVITY_SITES.hunt.z});
@@ -124,7 +125,7 @@ export function installSharedActivities({scene,adventure,qa}){
   const next=Number(node.value);if(!Number.isInteger(next)||next<0||next>2)return;
   if(!adventure.setSaveSlot(next))return;
   activeSlot=next;
-  session=createActivitySession({core,skills,world,storage,slot:activeSlot});
+  session=createActivitySession({core,skills,world,storage:saveStorage,slot:activeSlot});
   for(const waypoint of adventure.snapshot().discovered)session.discover(waypoint);
   const save=session.snapshot().save;
   const regionControl=find('county-region');if(regionControl)regionControl.value=save.countyRegion;
@@ -200,7 +201,7 @@ export function installSharedActivities({scene,adventure,qa}){
    fishArt:{...fishLife.metadata,...fishArt},recipes:Object.keys(session.recipes()).length,
    wildlifeArt:wildlife.metadata,companion:companion.metadata,companionEnabled:Boolean(s.save.pet),
    quests:s.save.completed.length,questTotal:core.STOPS.length,
-   inventory:{...inventory},saveSlot:activeSlot,season:s.save.season,weather:s.save.weather,
+   inventory:{...inventory},coins:s.save.coins,xp:s.save.xp,saveSlot:activeSlot,season:s.save.season,weather:s.save.weather,
    region:s.save.countyRegion,time:s.save.time,homestead:s.save.homestead,pet:s.save.pet,
    mode:s.save.mode,worldEvents:s.save.worldSimulation?.events?.length||0,
    physics:{state:bobberAggregate?'havok':'kinematic-fallback',engine:bobberAggregate?'Havok Physics V2':'deterministic fallback',
@@ -217,6 +218,18 @@ export function installSharedActivities({scene,adventure,qa}){
    plots[i].setEnabled(!!due);
    plots[i].scaling.y=Math.max(.12,age);
   }
+ }
+ function seedSaveSlot(slot,value){
+  if(!Number.isInteger(slot)||slot<0||slot>2)return false;
+  try{
+   const validated=core.validateSave(value);
+   saveStorage.setItem('river-family-adventure-v1-slot-'+slot,JSON.stringify(validated));
+   if(slot===activeSlot){
+    session=createActivitySession({core,skills,world,storage:saveStorage,slot:activeSlot});
+    adventure.setTime(validated.time);emitEnvironment();updateUI();
+   }
+   return true;
+  }catch{return false;}
  }
  function onDiscover(waypoint){
   const result=session.discover(waypoint);
@@ -241,13 +254,14 @@ export function installSharedActivities({scene,adventure,qa}){
  emitEnvironment();
  updateUI();
  return Object.freeze({
-  onDiscover,session,setPhysicsRuntime,
-  dispose(){
+  onDiscover,session,setPhysicsRuntime,seedSaveSlot,
+  async dispose(){
    scene.onBeforeRenderObservable.remove(observer);
    wildlife.dispose();fishLife.dispose();companion.dispose();homeRoot.dispose(true,false);
    for(const [node,listener,event='click'] of listeners)node.removeEventListener(event,listener);
    for(const node of nodes)node.dispose();
    for(const mat of materials)mat.dispose();
+   await saveStorage.close();
   }
  });
 }

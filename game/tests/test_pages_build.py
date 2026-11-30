@@ -1,73 +1,124 @@
+import importlib.util
 import json
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
-from importlib.util import spec_from_file_location, module_from_spec
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / 'tools' / 'build_pages.py'
+SCRIPT = ROOT / "tools" / "build_pages.py"
 
-class PagesBuildTests(unittest.TestCase):
+
+def load_builder():
+    spec = importlib.util.spec_from_file_location("babylon_build_pages", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class BabylonPagesBuildTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.out = Path(self.tmp.name) / 'site'
+        self.game = Path(self.tmp.name) / "game"
+        self.dist = self.game / "dist-babylon"
+        self.assets = self.dist / "assets"
+        self.output = Path(self.tmp.name) / "pages"
+        self.assets.mkdir(parents=True)
+        (self.dist / "babylon-preview.html").write_text(
+            """<!doctype html><html><head><meta charset="utf-8">
+<link rel="manifest" href="./game.webmanifest"></head><body>
+<canvas id="babylon-world" tabindex="0"></canvas>
+<a id="offline-download" href="./downloads/River_Valley_Babylon_Offline.zip">Download offline game bundle</a>
+<script type="module" src="./assets/index-A1.js"></script></body></html>""",
+            encoding="utf-8",
+        )
+        (self.assets / "index-A1.js").write_text(
+            "window.__BABYLON_BUNDLE__ = true; // local bundled runtime\n",
+            encoding="utf-8",
+        )
+        (self.assets / "physics.wasm").write_bytes(b"local-wasm-fixture")
+        (self.game / "assets").mkdir()
+        (self.game / "assets" / "icon192.png").write_bytes(b"icon-192")
+        (self.game / "assets" / "icon512.png").write_bytes(b"icon-512")
+        (self.game / "manifest.webmanifest").write_text(json.dumps({
+            "name": "River Valley Family Adventure",
+            "short_name": "River Valley",
+            "description": "Babylon.js game",
+            "icons": [
+                {"src": "assets/icon192.png", "sizes": "192x192", "type": "image/png"},
+                {"src": "assets/icon512.png", "sizes": "512x512", "type": "image/png"},
+            ],
+        }), encoding="utf-8")
+        (self.game / "game-sw.js").write_text(
+            "self.addEventListener('activate',()=>self.registration.unregister());\n",
+            encoding="utf-8",
+        )
 
     def tearDown(self):
         self.tmp.cleanup()
 
     def build(self):
-        spec = spec_from_file_location('build_pages', SCRIPT)
-        mod = module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        mod.build(ROOT, self.out)
+        load_builder().build(self.game, self.output)
 
-    def test_playable_entry_not_redirect(self):
+    def test_publishes_babylon_at_root_and_all_aliases_share_same_bundle(self):
         self.build()
-        html = (self.out / 'index.html').read_text()
-        self.assertGreater(len(html), 2_000_000)
-        self.assertIn('window.ValleyReference=', html)
-        self.assertNotIn('serviceWorker.register(', html)
-        self.assertIn('serviceWorker.getRegistrations()', html)
-        self.assertNotIn('http-equiv="refresh"', html)
-        self.assertEqual((self.out / 'game.html').read_bytes(), (self.out / 'index.html').read_bytes())
+        entry = (self.output / "index.html").read_bytes()
+        self.assertIn(b'id="babylon-world"', entry)
+        self.assertIn(b'./assets/index-A1.js', entry)
+        self.assertEqual((self.output / "game.html").read_bytes(), entry)
+        self.assertEqual((self.output / "babylon-preview.html").read_bytes(), entry)
+        self.assertTrue((self.output / "assets" / "index-A1.js").is_file())
+        self.assertTrue((self.output / "assets" / "physics.wasm").is_file())
+        self.assertFalse((self.output / "vendor" / "three.js").exists())
+        self.assertFalse((self.output / "src" / "game.js").exists())
+        self.assertFalse((self.output / "valley-scene").exists())
+        self.assertFalse((self.output / "offline.html").exists())
+        manifest = json.loads((self.output / "game.webmanifest").read_text())
+        self.assertEqual(manifest["id"], "./")
+        self.assertEqual(manifest["start_url"], "./")
+        self.assertEqual(manifest["scope"], "./")
+        for icon in manifest["icons"]:
+            self.assertTrue(icon["src"].startswith("./assets/"))
+            self.assertTrue((self.output / icon["src"]).is_file())
+        self.assertIn("registration.unregister()", (self.output / "game-sw.js").read_text())
+        self.assertNotIn("serviceWorker.register(", entry.decode())
+        self.assertTrue((self.output / "downloads" / "River_Valley_Babylon_Offline.zip").is_file())
+        with zipfile.ZipFile(self.output / "downloads" / "River_Valley_Babylon_Offline.zip") as archive:
+            names = set(archive.namelist())
+            self.assertIn("index.html", names)
+            self.assertIn("assets/index-A1.js", names)
+            self.assertIn("assets/physics.wasm", names)
+            self.assertIn("game.webmanifest", names)
+            self.assertIn("OFFLINE-README.txt", names)
+            self.assertNotIn("vendor/three.js", names)
+            self.assertNotIn("downloads/River_Valley_Babylon_Offline.zip", names)
 
-    def test_courthouse_reconstruction_review_is_opt_in_and_local(self):
-        self.build()
-        html = (self.out / "index.html").read_text()
-        review = (self.out / "courthouse-review.html").read_text()
-        self.assertIn("./courthouse-review.html", html)
-        self.assertNotIn("courthouse_candidate_REVIEW_ONLY.glb", html)
-        self.assertNotIn('id="mesh"', html)
-        self.assertIn("RiverGLTFLoader", review)
-        self.assertIn('type="file"', review)
-        self.assertIn("REVIEW ONLY", review)
-        self.assertTrue((self.out / "vendor" / "three.js").is_file())
-        self.assertTrue((self.out / "vendor" / "gltf-loader.js").is_file())
-        self.assertNotIn("serviceWorker.register(", review)
+    def test_rejects_a_build_that_still_imports_three_js(self):
+        (self.assets / "index-A1.js").write_text(
+            "import * as THREE from 'three'; window.THREE = THREE;\n",
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "Three.js"):
+            self.build()
 
-    def test_opt_in_character_review_preserves_normal_pages_entry(self):
-        self.build()
-        regular = (self.out / 'index.html').read_text()
-        review = (self.out / 'character-review.html').read_text()
-        self.assertNotIn('window.ValleyCharacterReview=', regular)
-        self.assertIn('window.ValleyCharacterReview=', review)
-        self.assertIn('riverHash', review)
-        self.assertIn('scoutHash', review)
-        self.assertEqual(review.count('window.ValleyCharacterReview='), 1)
+    def test_rejects_a_non_babylon_or_incomplete_vite_build(self):
+        (self.dist / "babylon-preview.html").write_text(
+            "<!doctype html><html><body><canvas id='legacy-world'></canvas></body></html>",
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "Babylon"):
+            self.build()
 
-    def test_subpath_offline_download_and_retired_worker(self):
-        self.build()
-        m = json.loads((self.out / 'game.webmanifest').read_text())
-        self.assertEqual(m['start_url'], './')
-        self.assertEqual(m['scope'], './')
-        self.assertTrue(all(icon['src'].startswith('./assets/') for icon in m['icons']))
-        for icon in m['icons']:
-            self.assertTrue((self.out / icon['src']).is_file())
-        sw = (self.out / 'game-sw.js').read_text()
-        self.assertIn('registration.unregister()', sw)
-        self.assertNotIn("addEventListener('fetch'", sw)
-        self.assertTrue((self.out / 'offline.html').stat().st_size > 2_000_000)
-        self.assertTrue((self.out / '.nojekyll').is_file())
+    def test_rejects_remote_runtime_script_dependencies(self):
+        (self.dist / "babylon-preview.html").write_text(
+            """<html><body><canvas id="babylon-world"></canvas>
+<script type="module" src="https://cdn.example.invalid/engine.js"></script>
+</body></html>""",
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "remote"):
+            self.build()
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     unittest.main()

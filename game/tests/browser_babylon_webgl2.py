@@ -72,6 +72,17 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     print(json.dumps({"player_capsule_preflight_failure": name,
                         "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
                     raise
+                page.wait_for_function("""() => {
+                  const qa=window.__RIVER_BABYLON_QA__;
+                  return qa?.gui?.state==='ready' && qa?.saveStorage?.backend==='indexeddb';
+                }""", timeout=30000, polling=100)
+                save_runtime=page.evaluate("""() => ({
+                  gui:window.__RIVER_BABYLON_QA__?.gui,
+                  saveStorage:window.__RIVER_BABYLON_QA__?.saveStorage
+                })""")
+                assert save_runtime.get("gui", {}).get("package") == "@babylonjs/gui", save_runtime
+                assert save_runtime.get("gui", {}).get("hud") == "fullscreen-2d", save_runtime
+                assert save_runtime.get("saveStorage", {}).get("backend") == "indexeddb", save_runtime
                 preflight_qa = page.evaluate("window.__RIVER_BABYLON_QA__ || null")
                 page.evaluate("""() => {
                   const qa=window.__RIVER_BABYLON_QA__;
@@ -507,7 +518,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 page.evaluate("""() => {
                   const save=window.ValleyCore.freshSave('Family Explorer');
                   save.coins=500;
-                  localStorage.setItem('river-family-adventure-v1-slot-1',JSON.stringify(save));
+                  if(!window.__RIVER_BABYLON_QA__?.seedSaveSlot?.(1,save))throw new Error('QA save seeding failed');
                 }""")
                 page.locator("#save-slot").select_option("1")
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.activities?.saveSlot === 1", timeout=10000)

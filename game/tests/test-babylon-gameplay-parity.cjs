@@ -174,3 +174,12 @@ test('Babylon playable adapter exposes slot-aware position and world-time contro
  assert.match(playable,/setSaveSlot,scout/);
  assert.match(playable,/physicsCharacterController\?\.teleportTo/);
 });
+
+test('QA save seeding is routed through IndexedDB and only exposed in explicit physics QA mode',()=>{
+ const ui=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/activities-ui.mjs'),'utf8');
+ const main=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/main.js'),'utf8');
+ assert.match(ui,/function seedSaveSlot\(slot,value\)/);
+ assert.match(ui,/saveStorage\.setItem\('river-family-adventure-v1-slot-'\+slot/);
+ assert.match(ui,/core\.validateSave\(value\)/);
+ assert.match(main,/if\(physicsQaMode\)qa\.seedSaveSlot=\(slot,save\)=>sharedActivities\.seedSaveSlot\(slot,save\)/);
+});
