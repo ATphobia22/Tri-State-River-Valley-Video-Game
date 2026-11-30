@@ -1,12 +1,12 @@
 ---
-name: river-render-workers
-description: Extend and verify browser-side scene preparation in the River Valley game. Use for Three.js building visibility, foliage streaming, regional parcel projection, or regressions in hosted and single-file worker execution.
+name: river-babylon-rendering
+description: Extend and verify Babylon.js rendering, regional assets, gameplay and browser performance in the River Valley family game. The production runtime is Babylon.js; do not add a legacy renderer.
 ---
 
-Identify the entry point before changing a visual feature. The family game builds from game/index.html. The regional scene bundles game/valley-scene/src/app.js separately.
+The production entry is `game/babylon-preview.html`, which loads `game/babylon-preview/main.js`. WebGPU is preferred; initialization must dispose a failed partial engine before WebGL2 fallback. Do not add Three.js, WebGL1, CDN runtime scripts, a second renderer, or a separately published regional viewer.
 
-Use game/src/render-workers.js for recurring CPU jobs. Send immutable configuration once, keep a single pending camera update, and apply only the latest result. Keep scene mutations and WebGL resources on the rendering thread. Match tie order, visibility cutoffs, and the courthouse exclusion when changing nearest-building selection. Benchmark equivalent strategies with the same input.
+Use the existing Babylon scene modules for terrain, geography, buildings, PBR materials, interiors, wildlife and gameplay. Keep regional source assets and GLBs in their current data locations; integrate them through Babylon loaders and preserve source/license metadata. The former regional viewer has been retired; `game/valley-scene/assets/` is an asset workspace.
 
-Use game/valley-scene/src/parcel-projection.mjs for one-shot projection. Preserve each polygon, interior ring, coordinate order, and parcel identifier for hit testing. Bundle worker source inside the downloadable HTML. Exercise the inline path with the Worker constructor disabled.
+Keep simulation updates deterministic and separate from rendering. Use fixed-step physics for Havok-backed motion, dispose observers, meshes, textures, materials, physics bodies and instrumentation with their owning scene, and keep optional profiling local and opt-in. Do not introduce remote telemetry or require cloud services for gameplay.
 
-Run npm --prefix game run build, npm --prefix game test, and npm --prefix game/valley-scene run build after installing their dependencies. Use game/tests/browser_render_workers.py to check both release formats and game/valley-scene/tools/browser_scene.py for parcel interactions. Record worker mode, completed jobs, browser and renderer before attributing a visual or frame-time change to workers.
+Run `npm --prefix game ci --no-audit --no-fund`, `npm --prefix game test`, and `npm --prefix game run build`. Run `python game/tests/browser_babylon_webgl2.py` against the packaged `_site/` output for desktop/mobile WebGL2, controls, gameplay and physics acceptance. Keep the Pages artifact self-contained and verify that it contains no legacy renderer, source tree or remote runtime script.
