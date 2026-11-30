@@ -56,6 +56,19 @@ class BabylonPagesBuildTests(unittest.TestCase):
             encoding="utf-8",
         )
 
+
+        family_files = {
+            "index.html": '<a href="../babylon-preview.html">Play</a><a href="minigames/mg-fish/index.html">Fish</a>',
+            "shared/rv-family-progress.js": "window.RVFamilyProgress = {};\\n",
+            "shared/character-roster.js": "window.RVCharacterRoster = {};\\n",
+            "minigames/mg-fish/index.html": '<script src="../../shared/rv-family-progress.js"></script><script>const returnUrl = "../../";</script>',
+            "minigames/mg-cook/index.html": '<script src="../../shared/rv-family-progress.js"></script><script>const returnUrl = "../../";</script>',
+            "minigames/mg-scout/index.html": '<script src="../../shared/rv-family-progress.js"></script><script>const returnUrl = "../../";</script>',
+        }
+        for relative, content in family_files.items():
+            target = self.city_builder / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(content, encoding="utf-8")
     def tearDown(self):
         self.tmp.cleanup()
 
