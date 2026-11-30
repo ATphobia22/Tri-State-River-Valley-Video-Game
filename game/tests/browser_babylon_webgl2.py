@@ -661,6 +661,14 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 pet_after = not pet_before
                 page.reload(wait_until="domcontentloaded", timeout=60000)
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.playable === true", timeout=45000)
+                # Reload intentionally restores the title menu and hides the in-world drawer.
+                # Re-enter gameplay before exercising persisted save-slot controls.
+                assert page.locator("#main-menu").is_visible()
+                page.locator("#menu-start").click()
+                page.wait_for_function(
+                    "document.body.classList.contains('is-playing') && document.getElementById('main-menu').hidden",
+                    timeout=10000
+                )
                 page.locator("#gameplay-panel").evaluate("(panel) => { panel.open = true; }")
                 if name == "mobile" and page.locator("#panel-content").is_hidden():
                     page.locator("#panel-toggle").click()
