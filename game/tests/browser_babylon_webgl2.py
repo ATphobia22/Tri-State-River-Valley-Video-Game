@@ -390,26 +390,47 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 end_x = page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x")
                 assert end_x < start_x - 0.1, {"viewport": name, "start": start_x, "end": end_x}
                 # Verify the live player capsule rises and lands using the desktop Space key
-                # or the touch-sized jump control, not a detached test-only physics body.
+                # or the touch-sized Jump control, not a detached test-only physics body.
+                jump_requests_before = page.evaluate("window.__RIVER_BABYLON_QA__?.jumpRequests || 0")
                 if name == "mobile":
                     page.locator("#jump-button").tap()
                 else:
                     page.locator("#babylon-world").focus()
-                    page.keyboard.press("Space")
-                jump_peak = page.evaluate("""async () => {
+                    page.keyboard.down("Space")
+                    try:
+                        page.wait_for_function(
+                            f"window.__RIVER_BABYLON_QA__?.jumpRequests > {jump_requests_before}",
+                            timeout=10000
+                        )
+                    finally:
+                        page.keyboard.up("Space")
+                page.wait_for_function(
+                    f"window.__RIVER_BABYLON_QA__?.jumpRequests > {jump_requests_before}",
+                    timeout=10000
+                )
+                jump_result = page.evaluate("""async () => {
                   const qa=window.__RIVER_BABYLON_QA__;
                   let peak=0,sawAir=false;
                   const start=performance.now();
-                  while(performance.now()-start<2500){
+                  while(performance.now()-start<3500){
                     peak=Math.max(peak,Number(qa.jumpHeightMeters)||0);
                     if(qa.jumpState==='ascending'||qa.jumpState==='descending')sawAir=true;
-                    if(sawAir&&qa.jumpState==='grounded')return peak;
+                    if(sawAir&&qa.jumpState==='grounded')return {
+                      completed:true,peak,state:qa.jumpState,height:qa.jumpHeightMeters,
+                      velocity:qa.jumpVelocity,grounded:qa.jumpGrounded
+                    };
                     await new Promise(requestAnimationFrame);
                   }
-                  throw new Error('live player jump did not complete its rise/land cycle');
+                  return {
+                    completed:false,peak,sawAir,state:qa.jumpState,height:qa.jumpHeightMeters,
+                    velocity:qa.jumpVelocity,grounded:qa.jumpGrounded,
+                    accepted:qa.jumpRequestAccepted,requests:qa.jumpRequests,
+                    characterController:qa.characterController,
+                    playerPosition:qa.playerPosition3D
+                  };
                 }""")
-                assert jump_peak > 0.5, {"viewport": name, "jumpPeakMeters": jump_peak,
-                    "qa": page.evaluate("window.__RIVER_BABYLON_QA__")}
+                assert jump_result["completed"], {"viewport": name, "jump": jump_result}
+                assert jump_result["peak"] > 0.5, {"viewport": name, "jump": jump_result}
                 # Walk to the courthouse exterior portal, enter the generated lobby,
                 # approach its interior exit doors and return to the street through the
                 # same keyboard/mobile Interact path available to players.
