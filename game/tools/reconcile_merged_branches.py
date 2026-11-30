@@ -135,9 +135,8 @@ def reconcile(api, apply=False, max_delete=100):
                         break
                     # Squash merges change commit ancestry. Confirm both
                     # the PR HEAD lease and the merge commit's main ancestry.
-                    if row["status"] != "UNMERGED_UNIQUE_COMMITS":
-                        continue
-                    for pr in merged_prs.get(name, []):
+                    for pr in (merged_prs.get(name, [])
+                               if row["status"] == "UNMERGED_UNIQUE_COMMITS" else []):
                         if pr["head_sha"] != row["branch_sha"]:
                             continue
                         merge = api.get("/compare/" + quote(pr["merge_sha"], safe="") + "...main")
