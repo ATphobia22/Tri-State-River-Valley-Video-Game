@@ -94,7 +94,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
   interact();
  }
  function cycleTime(){if(game.setTime(game.snapshot().hour<18?21:16))markPositionPersisted();updateHUD();}
- function requestJump(){const accepted=jumpController.requestJump();qa.jumpState=jumpController.snapshot().state;return accepted;}
+ function requestJump(){const accepted=jumpController.requestJump();qa.jumpRequests=(qa.jumpRequests||0)+1;qa.jumpRequestAccepted=accepted;qa.jumpState=jumpController.snapshot().state;return accepted;}
  function setTime(hour){
   const changed=game.setTime(hour);
   if(changed){markPositionPersisted();updateHUD();}
