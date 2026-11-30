@@ -54,9 +54,9 @@ def _copy_family_hub(project_root: Path, destination: Path) -> None:
         if "viewer/open_world.html" in content:
             raise ValueError(f"Retired Three.js viewer route remains in {relative}")
         if relative.endswith(".html"):
-            if re.search(r'<script[^>]+src=["\\']https?://', content, re.I):
+            if re.search(r"<script[^>]+src=['\"]https?://", content, re.I):
                 raise ValueError(f"Family activity page has a remote runtime dependency: {relative}")
-            for script_path in re.findall(r'<script[^>]+src=["\\']([^"\\']+)["\\']', content, re.I):
+            for script_path in re.findall(r"<script[^>]+src=['\"]([^'\"]+)['\"]", content, re.I):
                 if re.match(r"^(?:[a-z]+:)?//", script_path, re.I):
                     raise ValueError(f"Family activity page has a remote script: {relative}")
                 target = (source.parent / script_path.split("?", 1)[0]).resolve()
