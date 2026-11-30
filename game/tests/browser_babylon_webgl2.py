@@ -534,6 +534,16 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 pet_after = not pet_before
                 page.reload(wait_until="domcontentloaded", timeout=60000)
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.playable === true", timeout=45000)
+                page.locator("#gameplay-panel").evaluate("(panel) => { panel.open = true; }")
+                if name == "mobile" and page.locator("#panel-content").is_hidden():
+                    page.locator("#panel-toggle").click()
+                page.wait_for_function(
+                    """() => {
+                      const control=document.getElementById('save-slot');
+                      return !!control && control.getClientRects().length>0 && !control.disabled;
+                    }""",
+                    timeout=10000
+                )
                 page.locator("#save-slot").select_option("1")
                 page.wait_for_function("""() => {
                   const a=window.__RIVER_BABYLON_QA__?.activities;
