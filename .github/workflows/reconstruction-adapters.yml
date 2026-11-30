@@ -52,7 +52,7 @@ jobs:
         run: |
           python - <<'PY'
           from pathlib import Path
-          html=Path('game/index.html').read_text()
+          html=Path('game/babylon-preview.html').read_text()
           review=Path('game/courthouse-review.html').read_text()
           engine=Path('game/tools/reconstruction_engine.py').read_text()
           assert 'RiverGLTFLoader' in review
