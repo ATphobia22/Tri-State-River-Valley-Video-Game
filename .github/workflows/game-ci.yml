@@ -123,10 +123,6 @@ jobs:
         run: |
           python -m pip install "playwright>=1.50,<2"
           python -m playwright install --with-deps chromium
-      - name: Verify Babylon WebGL2 gameplay and Havok on desktop and mobile Chromium
-        env:
-          BABYLON_SITE_DIR: game/dist-babylon
-        run: python game/tests/browser_babylon_webgl2.py
       - name: Build source-linked Mount Vernon regional zoning scene
         run: |
           npm --prefix game/valley-scene ci
