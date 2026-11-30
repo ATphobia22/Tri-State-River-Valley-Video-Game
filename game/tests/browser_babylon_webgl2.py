@@ -637,8 +637,13 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert "fishing" in page.locator("#activity-cue").inner_text().lower()
                 # The control is fixed to the viewport; DOM activation avoids a
                 # flaky nested-scroll pointer wait while the drawer is open.
+                # Normalize the starting clock before asserting the deterministic day/night cycle.
+                page.locator("#world-time").evaluate(
+                    "(element) => { element.value = '16'; element.dispatchEvent(new Event('input', {bubbles: true})); }"
+                )
+                page.wait_for_function("window.__RIVER_BABYLON_QA__?.hour === 16", timeout=10000)
                 click_pointer(page, "#cycle-time")
-                page.wait_for_function("window.__RIVER_BABYLON_QA__.hour === 21", timeout=10000)
+                page.wait_for_function("window.__RIVER_BABYLON_QA__?.hour === 21", timeout=10000)
                 assert "night" in page.locator("#adventure-status").inner_text()
                 # Real WAV audio fixture exercises session-local File API and HTMLAudioElement playback.
                 audio_buffer = io.BytesIO()
