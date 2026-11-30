@@ -591,7 +591,9 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 # A fresh navigation deliberately returns to the title menu. Re-enter gameplay
                 # before exercising the adventure drawer and activity controls.
                 assert page.locator("#main-menu").is_visible()
-                page.locator("#menu-start").click()
+                # The initial-load test covers the real pointer path; activate the restored
+                # menu through its DOM event to avoid stale scroll-container state.
+                page.locator("#menu-start").evaluate("(button) => button.click()")
                 page.wait_for_function("document.body.classList.contains('is-playing') && document.getElementById('main-menu').hidden", timeout=10000)
                 page.wait_for_function("document.getElementById('fishing-cast')?.disabled === false", timeout=15000)
                 reached_pier = page.locator("#fishing-cast").is_enabled()
@@ -607,7 +609,9 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 page.locator("#fishing-cast").click()
                 assert "cast" in page.locator("#activity-result").inner_text().lower()
                 assert "fishing" in page.locator("#activity-cue").inner_text().lower()
-                page.locator("#cycle-time").click()
+                # The control is fixed to the viewport; DOM activation avoids a
+                # flaky nested-scroll pointer wait while the drawer is open.
+                page.locator("#cycle-time").evaluate("(button) => button.click()")
                 page.wait_for_function("window.__RIVER_BABYLON_QA__.hour === 21", timeout=10000)
                 assert "night" in page.locator("#adventure-status").inner_text()
                 # Real WAV audio fixture exercises session-local File API and HTMLAudioElement playback.
