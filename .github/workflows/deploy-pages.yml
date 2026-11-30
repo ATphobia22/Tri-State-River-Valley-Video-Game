@@ -4,6 +4,11 @@ on:
     branches: [main]
     paths:
       - 'game/babylon-preview/**'
+      - 'game/babylon-preview.html'
+      - 'index.html'
+      - 'game/README.md'
+      - 'game/CREDITS_AND_DATA.txt'
+      - 'game/valley-scene/assets/**'
       - 'game/tools/build_pages.py'
       - 'game/package.json'
       - 'game/package-lock.json'
