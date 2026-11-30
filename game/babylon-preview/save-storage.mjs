@@ -1,0 +1,123 @@
+/**
+ * IndexedDB-first browser save storage with transparent localStorage migration.
+ * Synchronous getItem/setItem keeps the canonical ValleyCore save adapter stable;
+ * writes are mirrored to localStorage immediately and durably committed to IndexedDB.
+ */
+export const SAVE_DATABASE_NAME='river-valley-family-adventure';
+export const SAVE_DATABASE_VERSION=1;
+export const SAVE_OBJECT_STORE='slots';
+export const SAVE_SLOT_KEYS=Object.freeze([0,1,2].map(slot=>'river-family-adventure-v1-slot-'+slot));
+
+function safeGet(storage,key){
+ try{return storage?.getItem(key)??null;}catch{return null;}
+}
+function safeSet(storage,key,value){
+ try{storage?.setItem(key,value);return true;}catch{return false;}
+}
+function requestValue(request){
+ return new Promise((resolve,reject)=>{
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error||new Error('IndexedDB request failed'));
+ });
+}
+function openDatabase(factory){
+ return new Promise((resolve,reject)=>{
+  let request;
+  try{request=factory.open(SAVE_DATABASE_NAME,SAVE_DATABASE_VERSION);}
+  catch(error){reject(error);return;}
+  request.onupgradeneeded=()=>{
+   const db=request.result;
+   if(!db.objectStoreNames.contains(SAVE_OBJECT_STORE))
+    db.createObjectStore(SAVE_OBJECT_STORE,{keyPath:'key'});
+  };
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error||new Error('IndexedDB open failed'));
+  request.onblocked=()=>reject(new Error('IndexedDB upgrade is blocked by another open tab'));
+ });
+}
+function writeRecord(db,key,value){
+ return new Promise((resolve,reject)=>{
+  let transaction;
+  try{
+   transaction=db.transaction(SAVE_OBJECT_STORE,'readwrite');
+   transaction.objectStore(SAVE_OBJECT_STORE).put({key,value,updatedAt:Date.now()});
+  }catch(error){reject(error);return;}
+  transaction.oncomplete=()=>resolve(true);
+  transaction.onerror=()=>reject(transaction.error||new Error('IndexedDB transaction failed'));
+  transaction.onabort=()=>reject(transaction.error||new Error('IndexedDB transaction aborted'));
+ });
+}
+
+export async function openSaveStorage({
+ indexedDB:factory=globalThis.indexedDB,
+ localStorage=globalThis.localStorage,
+ onStatus=()=>{}
+}={}){
+ const values=new Map(),pending=new Set();
+ let db=null,backend='memory',closed=false;
+ for(const key of SAVE_SLOT_KEYS){const value=safeGet(localStorage,key);if(value!==null)values.set(key,value);}
+ if(localStorage)backend='localstorage';
+ if(factory&&typeof factory.open==='function'){
+  try{
+   db=await openDatabase(factory);
+   const tx=db.transaction(SAVE_OBJECT_STORE,'readonly');
+   const records=await requestValue(tx.objectStore(SAVE_OBJECT_STORE).getAll());
+   for(const record of records||[]){
+    if(typeof record?.key==='string'&&typeof record.value==='string')
+     values.set(record.key,record.value);
+   }
+   backend='indexeddb';
+   // Migrate pre-IndexedDB localStorage saves exactly as stored. Core validation
+   // remains the authority for interpreting and upgrading save schemas.
+   for(const key of SAVE_SLOT_KEYS){
+    const durable=records?.some(record=>record?.key===key);
+    if(!durable){
+     const legacy=safeGet(localStorage,key);
+     if(legacy!==null){
+      values.set(key,legacy);
+      const promise=writeRecord(db,key,legacy).catch(error=>{
+       backend=localStorage?'localstorage':'memory';
+       onStatus({backend,error:String(error?.message||error),phase:'migration'});
+       return false;
+      });
+      pending.add(promise);promise.finally(()=>pending.delete(promise));
+     }
+    }
+   }
+  }catch(error){
+   try{db?.close();}catch{}
+   db=null;backend=localStorage?'localstorage':'memory';
+   onStatus({backend,error:String(error?.message||error),phase:'open'});
+  }
+ }
+ onStatus({backend});
+ function getItem(key){return values.has(String(key))?values.get(String(key)):null;}
+ function setItem(key,value){
+  if(closed)return false;
+  key=String(key);value=String(value);values.set(key,value);
+  safeSet(localStorage,key,value);
+  if(!db)return true;
+  const promise=writeRecord(db,key,value).catch(error=>{
+   backend=localStorage?'localstorage':'memory';
+   onStatus({backend,error:String(error?.message||error),phase:'write'});
+   return false;
+  });
+  pending.add(promise);promise.finally(()=>pending.delete(promise));
+  return true;
+ }
+ async function flush(){
+  while(pending.size)await Promise.all([...pending]);
+  return true;
+ }
+ async function close(){
+  if(closed)return;
+  await flush();closed=true;
+  try{db?.close();}catch{}
+  db=null;
+ }
+ return Object.freeze({
+  get backend(){return backend;},
+  getItem,setItem,flush,close,
+  snapshot(){return Object.freeze({backend,keys:[...values.keys()],pendingWrites:pending.size});}
+ });
+}
