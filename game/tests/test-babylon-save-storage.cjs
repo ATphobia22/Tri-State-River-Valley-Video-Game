@@ -1,0 +1,95 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const {pathToFileURL}=require('node:url');
+const load=import(pathToFileURL(path.resolve(__dirname,'../babylon-preview/save-storage.mjs')));
+
+function fakeIndexedDB(){
+ const databases=new Map();
+ class FakeObjectStore{
+  constructor(records){this.records=records;}
+  getAll(){const request={};queueMicrotask(()=>{request.result=[...this.records.values()].map(x=>({...x}));request.onsuccess?.();});return request;}
+  put(record){const request={};queueMicrotask(()=>{this.records.set(record.key,{...record});request.result=record.key;request.onsuccess?.();});return request;}
+ }
+ class FakeDatabase{
+  constructor(records){this.records=records;this.objectStoreNames={contains:name=>name==='slots'};}
+  createObjectStore(){return new FakeObjectStore(this.records);}
+  transaction(){return {objectStore:()=>new FakeObjectStore(this.records),oncomplete:null,onerror:null};}
+  close(){}
+ }
+ return {open(name,version){
+  const request={};
+  queueMicrotask(()=>{
+   let records=databases.get(name);
+   const created=!records;if(!records){records=new Map();databases.set(name,records);}
+   const db=new FakeDatabase(records);
+   if(created){request.result=db;request.onupgradeneeded?.();}else request.result=db;
+   request.onsuccess?.();
+  });
+  return request;
+ }};
+}
+function memoryStorage(seed={}){
+ const values=new Map(Object.entries(seed));
+ return {getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,String(value)),
+  dump:()=>Object.fromEntries(values)};
+}
+
+test('IndexedDB save storage opens a versioned database and persists three independent slots',async()=>{
+ const {openSaveStorage}=await load,storage=memoryStorage();
+ const saves=await openSaveStorage({indexedDB:fakeIndexedDB(),localStorage:storage});
+ assert.equal(saves.backend,'indexeddb');
+ saves.setItem('river-family-adventure-v1-slot-0','{"coins":10}');
+ saves.setItem('river-family-adventure-v1-slot-1','{"coins":20}');
+ saves.setItem('river-family-adventure-v1-slot-2','{"coins":30}');
+ await saves.flush();
+ assert.equal(saves.getItem('river-family-adventure-v1-slot-0'),'{"coins":10}');
+ assert.equal(saves.getItem('river-family-adventure-v1-slot-1'),'{"coins":20}');
+ assert.equal(saves.getItem('river-family-adventure-v1-slot-2'),'{"coins":30}');
+ await saves.close();
+});
+
+test('legacy localStorage saves migrate to IndexedDB without changing save payloads',async()=>{
+ const {openSaveStorage}=await load;
+ const key='river-family-adventure-v1-slot-1',legacy='{"version":1,"coins":775,"completed":["dock"]}';
+ const local=memoryStorage({[key]:legacy});
+ const idb=fakeIndexedDB();
+ const first=await openSaveStorage({indexedDB:idb,localStorage:local});
+ assert.equal(first.getItem(key),legacy);
+ await first.flush();await first.close();
+ const second=await openSaveStorage({indexedDB:idb,localStorage:memoryStorage()});
+ assert.equal(second.getItem(key),legacy);
+ await second.close();
+});
+
+test('unavailable IndexedDB falls back to localStorage and then memory without throwing',async()=>{
+ const {openSaveStorage}=await load,local=memoryStorage();
+ const fallback=await openSaveStorage({indexedDB:null,localStorage:local});
+ assert.equal(fallback.backend,'localstorage');
+ fallback.setItem('slot','saved');assert.equal(fallback.getItem('slot'),'saved');
+ await fallback.close();
+ const memory=await openSaveStorage({indexedDB:null,localStorage:null});
+ assert.equal(memory.backend,'memory');
+ memory.setItem('slot','memory');assert.equal(memory.getItem('slot'),'memory');
+ await memory.close();
+});
+
+test('blocked or failed IndexedDB open degrades to localStorage',async()=>{
+ const {openSaveStorage}=await load,local=memoryStorage();
+ const broken={open(){const request={};queueMicrotask(()=>request.onerror?.());return request;}};
+ const saves=await openSaveStorage({indexedDB:broken,localStorage:local});
+ assert.equal(saves.backend,'localstorage');
+ saves.setItem('slot','fallback');assert.equal(local.getItem('slot'),'fallback');
+ await saves.close();
+});
+
+test('Babylon activity bootstrap awaits durable storage and releases it on pagehide',()=>{
+ const fs=require('node:fs'),root=path.resolve(__dirname,'../babylon-preview');
+ const ui=fs.readFileSync(path.join(root,'activities-ui.mjs'),'utf8');
+ const main=fs.readFileSync(path.join(root,'main.js'),'utf8');
+ assert.match(ui,/openSaveStorage/);
+ assert.match(ui,/await openSaveStorage/);
+ assert.match(ui,/saveStorage\.close/);
+ assert.match(main,/await installSharedActivities/);
+});
