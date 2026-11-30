@@ -19,7 +19,9 @@ def load_builder():
 class BabylonPagesBuildTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.game = Path(self.tmp.name) / "game"
+        self.project = Path(self.tmp.name) / "project"
+        self.game = self.project / "game"
+        self.city_builder = self.project / "auto-3d-city-builder"
         self.dist = self.game / "dist-babylon"
         self.assets = self.dist / "assets"
         self.output = Path(self.tmp.name) / "pages"
@@ -92,6 +94,28 @@ class BabylonPagesBuildTests(unittest.TestCase):
             self.assertIn("OFFLINE-README.txt", names)
             self.assertNotIn("vendor/three.js", names)
             self.assertNotIn("downloads/River_Valley_Babylon_Offline.zip", names)
+
+
+    def test_publishes_babylon_family_hub_and_mini_games_online_and_offline(self):
+        self.build()
+        expected = [
+            "auto-3d-city-builder/index.html",
+            "auto-3d-city-builder/shared/rv-family-progress.js",
+            "auto-3d-city-builder/shared/character-roster.js",
+            "auto-3d-city-builder/minigames/mg-fish/index.html",
+            "auto-3d-city-builder/minigames/mg-cook/index.html",
+            "auto-3d-city-builder/minigames/mg-scout/index.html",
+        ]
+        for relative in expected:
+            self.assertTrue((self.output / relative).is_file(), relative)
+        self.assertFalse((self.output / "auto-3d-city-builder" / "viewer").exists())
+        self.assertFalse((self.output / "auto-3d-city-builder" / "docker").exists())
+        with zipfile.ZipFile(self.output / "downloads" / "River_Valley_Babylon_Offline.zip") as archive:
+            names = set(archive.namelist())
+            for relative in expected:
+                self.assertIn(relative, names)
+            self.assertFalse(any(name.startswith("auto-3d-city-builder/viewer/") for name in names))
+            self.assertFalse(any(name.startswith("auto-3d-city-builder/docker/") for name in names))
 
     def test_rejects_a_build_that_still_imports_three_js(self):
         (self.assets / "index-A1.js").write_text(
