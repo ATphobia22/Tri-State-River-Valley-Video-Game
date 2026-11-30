@@ -381,10 +381,13 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     assert page.locator("#panel-content").is_visible()
                 else:
                     assert not panel.evaluate("node => node.classList.contains('collapsed')")
+                page.locator("#open-settings").click()
+                assert page.locator("#settings-dialog").evaluate("(dialog) => dialog.open")
                 for setting, expected_resolution in (("low", 65), ("high", 193), ("cinematic", 257)):
                     page.locator("#quality").select_option(setting)
                     assert setting in page.locator("#status").inner_text()
                     page.wait_for_function(f"window.__RIVER_BABYLON_QA__?.terrainResolution === {expected_resolution}", timeout=10000)
+                page.locator("#settings-dialog .close-button").click()
                 # Exercise the actual Babylon game loop, movement and day/night control.
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.playable === true && window.__RIVER_BABYLON_QA__?.playerPosition", timeout=30000)
                 start_position = page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition")
