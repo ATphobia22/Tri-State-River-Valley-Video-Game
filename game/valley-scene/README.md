@@ -1,6 +1,6 @@
 # Mount Vernon and Posey County
 
-An optional regional scene for the family game. Walk near Courthouse Square with River, Bill Tucker and Scout, switch to the riverfront or county view, or inspect 210 downtown parcel boundaries. The county atlas in the hosted game links here. The single-file scene includes Three.js, the Draco decoder and every tile for offline use.
+Regional source data and authored assets for Mount Vernon and Posey County are retained here. The former standalone Three.js viewer has been retired; regional gameplay is being served by the Babylon.js production world. This directory is now an asset/source workspace, not a separately published runtime.
 
 ## Geometry and geographic registration
 
