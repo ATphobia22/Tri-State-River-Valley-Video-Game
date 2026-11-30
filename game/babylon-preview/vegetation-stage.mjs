@@ -252,6 +252,23 @@ export function mountVegetationStage(scene,options={}){
   const leafMaterial=new PBRMaterial('posey-vegetation-leaf-pbr',scene);
   leafMaterial.albedoColor=new Color3(.34,.48,.24);leafMaterial.roughness=.94;leafMaterial.metallic=0;
   leafMaterial.useVertexColors=true;
+  const seasonPalette=Object.freeze({
+    spring:new Color3(.43,.59,.29),summer:new Color3(.34,.48,.24),
+    autumn:new Color3(.78,.37,.13),winter:new Color3(.66,.72,.75)
+  });
+  const barkSeasonPalette=Object.freeze({
+    spring:new Color3(.25,.15,.09),summer:new Color3(.25,.15,.09),
+    autumn:new Color3(.30,.16,.08),winter:new Color3(.34,.31,.28)
+  });
+  let activeSeason='summer';
+  function setSeason(season){
+    if(!Object.hasOwn(seasonPalette,season))return false;
+    activeSeason=season;
+    leafMaterial.albedoColor.copyFrom(seasonPalette[season]);
+    barkMaterial.albedoColor.copyFrom(barkSeasonPalette[season]);
+    leafMaterial.roughness=season==='winter'?.98:.94;
+    return true;
+  }
   const groups=new Map(SPECIES.map(species=>[species.id,plan.placements.filter(p=>p.species===species.id)]));
   const meshes=[];
   for(const species of SPECIES){
@@ -279,11 +296,11 @@ export function mountVegetationStage(scene,options={}){
     treeCount:plan.counts.total,roadsideTreeCount:plan.counts.roadside,
     riparianTreeCount:plan.counts.riparian,speciesCounts:plan.speciesCounts,
     drawCalls:plan.counts.total?6:0,visibleTreeCount,
-    density,buildingFootprintsIndexed:plan.buildingFootprintsIndexed,
+    density,season:activeSeason,buildingFootprintsIndexed:plan.buildingFootprintsIndexed,
     source:plan.source,detailTier:plan.detailTier,surveyAuthority:false
   });
   setDensity(options.density??1);
-  return Object.freeze({plan,setDensity,get meshes(){return meshes.slice();},dispose(){for(const mesh of meshes)mesh.dispose(false,false);
+  return Object.freeze({plan,setDensity,setSeason,get meshes(){return meshes.slice();},dispose(){for(const mesh of meshes)mesh.dispose(false,false);
     barkMaterial.dispose(false,false);leafMaterial.dispose(false,false);},
     get metadata(){return metadata();}});
 }

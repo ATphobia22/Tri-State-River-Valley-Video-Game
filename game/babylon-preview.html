@@ -48,7 +48,18 @@ label{display:block;margin:8px 0}select{background:#153b40;color:white;padding:5
 </details>
 <details id="gameplay-panel" open><summary>Family Adventure · Shared Game Progress</summary>
 <output id="game-economy" aria-live="polite">Loading original game saves…</output>
-<small>Original three-slot save format · Babylon uses the existing rewards and pantry.</small>
+<small>Original three-slot save format · Babylon WebGL2 uses canonical quests, rewards, inventory and world-state rules.</small>
+<section><strong>World and Progression</strong>
+<label>Save slot <select id="save-slot"><option value="0">Family save 1</option><option value="1">Family save 2</option><option value="2">Family save 3</option></select></label>
+<label>Season <select id="world-season"><option value="spring">Spring</option><option value="summer">Summer</option><option value="autumn">Autumn</option><option value="winter">Winter</option></select></label>
+<label>Weather <select id="world-weather"><option value="clear">Clear</option><option value="rain">Rain</option><option value="mist">Mist</option></select></label>
+<label>World time <input id="world-time" type="range" min="0" max="23.75" step=".25" value="15.5"></label>
+<label>Posey County region <select id="county-region"><option value="mount-vernon">Mount Vernon</option><option value="new-harmony">New Harmony</option><option value="griffin">Griffin</option><option value="poseyville">Poseyville</option><option value="cynthiana">Cynthiana</option></select></label>
+<button type="button" id="region-travel">Travel to region</button>
+<button type="button" id="homestead-build">Build homestead · 250 coins</button>
+<button type="button" id="pet-toggle">Scout: on</button>
+<output id="world-progression-status" aria-live="polite">Seasonal world and county travel ready.</output>
+</section>
 <section><strong>River Fishing</strong>
 <label>Fish <select id="fish-kind"><option value="bass">Bass</option><option value="bluegill">Bluegill</option><option value="channelCatfish">Channel Catfish</option></select></label>
 <button type="button" id="fishing-cast">Cast</button><button type="button" id="fishing-reel">Reel</button>

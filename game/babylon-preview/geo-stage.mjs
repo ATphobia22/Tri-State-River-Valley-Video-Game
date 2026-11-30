@@ -213,6 +213,7 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
  const controller=new AbortController();
  let vegetation=null,externalStage=null,courthouseGrounds=null,streetFurnitureMetadata=null,roadDetailsMetadata=null;
  let streetSignTextStage=null,trafficSignalStage=null;
+ let activeEnvironment={season:'summer',weather:'clear'};
  const regional=mountRegionalWorld(scene,{origin,signal:controller.signal,nearRadiusMeters:520});
  let courthouse=null,courthouseError=null;
  const courthouseReady=loadVerifiedCourthouse({scene,signal:controller.signal})
@@ -267,6 +268,14 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
    interiors?.setVisible?.(state);townInteriors?.setVisible?.(state);
   }else for(const mesh of selected)mesh.setEnabled(state);
   return {count:selected.length,visible:state};
+ }
+ function setEnvironment({season=activeEnvironment.season,weather=activeEnvironment.weather}={}){
+  if(!['spring','summer','autumn','winter'].includes(season)||
+     !['clear','rain','mist'].includes(weather))return {result:'invalid'};
+  activeEnvironment={season,weather};
+  const foliage=vegetation?.setSeason?.(season)??false;
+  const water=regional.setEnvironment?.({season,weather})??false;
+  return Object.freeze({result:'updated',season,weather,foliage,water});
  }
  function applyLayerVisibility(){
   for(const [layer,visible] of layerVisibility)setLayerVisible(layer,visible);
@@ -411,6 +420,7 @@ function mountSurfaceBatches(prefix,batch,assignedMaterial,detailTier){
     origin,roadLines,riverMeshes:regional.riverMeshList,buildingFeatures:buildings.features,
     heightAtLocal:terrain.heightAtLocal,density:densityForResolution(getTerrainResolution()),maxTrees:120
    });
+   vegetation.setSeason(activeEnvironment.season);
    applyLayerVisibility();
   }
   interiors=mountCourthouseInterior(scene,{heightAtLocal:terrain?.heightAtLocal??(()=>0)});
@@ -493,8 +503,10 @@ function mountSurfaceBatches(prefix,batch,assignedMaterial,detailTier){
    terrain:terrain?.metadata||Object.freeze({state:'unavailable',error:terrainError||'heightmap-unavailable',surveyAuthority:false,verticalDatumVerified:false}),
    note:'Approximate game-art terrain, batched LOD4 facade geometry and a project-original landmark; no survey authority'});
  });
+ const environmentListener=event=>setEnvironment(event?.detail||{});
+ if(typeof window!=='undefined')window.addEventListener('river-valley-environment-change',environmentListener);
  return Object.freeze({
-  ready,
+  ready,setEnvironment,
   get courthouse(){return courthouse;},get terrain(){return terrain;},
   setTerrainResolution(value){const result=terrain?.setResolution(value)??0;regional.setLod(value);vegetation?.setDensity(densityForResolution(value));return result;},
   get vegetation(){return vegetation;},get interiors(){return interiors;},get townInteriors(){return townInteriors;},
@@ -506,6 +518,7 @@ function mountSurfaceBatches(prefix,batch,assignedMaterial,detailTier){
   setLayerVisible,
   get layerVisibility(){return Object.fromEntries(layerVisibility);},
   dispose(){
+   if(typeof window!=='undefined')window.removeEventListener('river-valley-environment-change',environmentListener);
    controller.abort();
    externalStage?.dispose();
    for(const mesh of meshes)mesh.dispose();

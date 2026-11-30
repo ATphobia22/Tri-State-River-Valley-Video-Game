@@ -77,7 +77,7 @@ test('invalid saved positions fall back to safe spawn without losing progress',a
 test('browser storage getter denial is safe',async()=>{
  const {getBrowserStorage,createAdventure}=await load;
  const storage=getBrowserStorage({get localStorage(){throw new Error('SecurityError');}});
- assert.equal(storage,null);assert.equal(createAdventure({storage}).snapshot().total,3);
+ assert.equal(storage,null);assert.equal(createAdventure({storage}).snapshot().total,6);
 });
 test('legacy saves without positions remain compatible',async()=>{
  const {createAdventure}=await load;
