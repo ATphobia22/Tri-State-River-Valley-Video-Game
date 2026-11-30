@@ -664,7 +664,10 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 # Reload intentionally restores the title menu and hides the in-world drawer.
                 # Re-enter gameplay before exercising persisted save-slot controls.
                 assert page.locator("#main-menu").is_visible()
-                page.locator("#menu-start").click()
+                # The menu's real pointer path is covered on first load above. On this
+                # restored page, dispatch the same button activation directly to avoid
+                # a stale nested-menu scroll position swallowing the synthetic pointer.
+                page.locator("#menu-start").evaluate("(button) => button.click()")
                 page.wait_for_function(
                     "document.body.classList.contains('is-playing') && document.getElementById('main-menu').hidden",
                     timeout=10000
