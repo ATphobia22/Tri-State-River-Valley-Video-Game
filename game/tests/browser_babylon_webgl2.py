@@ -614,8 +614,9 @@ with Server(("127.0.0.1", 0), Handler) as server:
                         "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
                     page.screenshot(path=str(out / f"{name}-reload-bootstrap-failure.png"))
                     raise
-                # A fresh navigation deliberately returns to the title menu. Re-enter gameplay
-                # before exercising the adventure drawer and activity controls.
+                # A fresh navigation deliberately returns to the title menu. Wait for the
+                # independent UI module as well as the renderer before sending real pointer input.
+                page.wait_for_function("window.__RIVER_UI_READY__ === true", timeout=10000)
                 assert page.locator("#main-menu").is_visible()
                 # The initial-load test covers the real pointer path; activate the restored
                 # menu through its DOM event to avoid stale scroll-container state.
@@ -652,7 +653,10 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     wav.setsampwidth(2)
                     wav.setframerate(22050)
                     wav.writeframes(b"\\x00\\x00" * 22050)
+                page.locator("#control-panel").evaluate("(panel) => panel.classList.remove('collapsed')")
+                page.locator("#panel-content").wait_for(state="visible", timeout=10000)
                 page.locator("#media-panel").evaluate("(panel) => panel.open = true")
+                page.locator("#soundtrack-input").wait_for(state="visible", timeout=10000)
                 page.locator("#soundtrack-input").set_input_files({
                     "name": "qa-tone.wav", "mimeType": "audio/wav", "buffer": audio_buffer.getvalue()
                 })
