@@ -550,7 +550,28 @@ with Server(("127.0.0.1", 0), Handler) as server:
                         page.keyboard.down("Shift")
                     page.keyboard.down(key)
                     try:
+                        # Require the game loop to acknowledge the held key before
+                        # evaluating displacement; focus restoration can lag after jump
+                        # and physics assertions on software-rendered CI runners.
+                        page.wait_for_function(
+                            f"window.__RIVER_BABYLON_QA__?.activeMovementKeys?.includes('{key}') === true",
+                            timeout=10000,
+                            polling=50,
+                        )
                         page.wait_for_function(expression, timeout=timeout, polling=100)
+                    except Exception:
+                        state = page.evaluate("""() => {
+                          const qa=window.__RIVER_BABYLON_QA__;
+                          return {playerPosition:qa?.playerPosition,
+                            playerPosition3D:qa?.playerPosition3D,
+                            activeMovementKeys:qa?.activeMovementKeys,
+                            characterController:qa?.characterController,
+                            physics:qa?.physics,
+                            status:document.getElementById('status')?.textContent};
+                        }""")
+                        print(json.dumps({"walk_until_failure":key,"target":expression,
+                            "sprint":sprint,"state":state},default=str))
+                        raise
                     finally:
                         page.keyboard.up(key)
                         if sprint:
