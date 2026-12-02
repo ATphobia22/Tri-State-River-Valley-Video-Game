@@ -25,6 +25,13 @@ class BrowserSuiteIntegrityTests(unittest.TestCase):
         self.assertIn("qa?.playable === true", source)
         self.assertNotIn("document.body.classList.add('is-playing')", source)
 
+    def test_hidden_resume_button_is_not_exposed_by_flex_button_styles(self):
+        styles = (ROOT / "babylon-ui.css").read_text(encoding="utf-8")
+        self.assertRegex(
+            styles,
+            r"\.secondary-action\[hidden\]\s*\{[^}]*display\s*:\s*none\b",
+        )
+
     def test_ci_repair_uses_a_pinned_known_good_suite_revision(self):
         source = REPAIR.read_text(encoding="utf-8")
         self.assertIn(

@@ -4,7 +4,9 @@ import io
 import wave
 import http.server
 import json
+import math
 import os
+import struct
 from pathlib import Path
 import socketserver
 import tempfile
@@ -548,7 +550,28 @@ with Server(("127.0.0.1", 0), Handler) as server:
                         page.keyboard.down("Shift")
                     page.keyboard.down(key)
                     try:
+                        # Require the game loop to acknowledge the held key before
+                        # evaluating displacement; focus restoration can lag after jump
+                        # and physics assertions on software-rendered CI runners.
+                        page.wait_for_function(
+                            f"window.__RIVER_BABYLON_QA__?.activeMovementKeys?.includes('{key}') === true",
+                            timeout=10000,
+                            polling=50,
+                        )
                         page.wait_for_function(expression, timeout=timeout, polling=100)
+                    except Exception:
+                        state = page.evaluate("""() => {
+                          const qa=window.__RIVER_BABYLON_QA__;
+                          return {playerPosition:qa?.playerPosition,
+                            playerPosition3D:qa?.playerPosition3D,
+                            activeMovementKeys:qa?.activeMovementKeys,
+                            characterController:qa?.characterController,
+                            physics:qa?.physics,
+                            status:document.getElementById('status')?.textContent};
+                        }""")
+                        print(json.dumps({"walk_until_failure":key,"target":expression,
+                            "sprint":sprint,"state":state},default=str))
+                        raise
                     finally:
                         page.keyboard.up(key)
                         if sprint:
@@ -686,7 +709,13 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     wav.setnchannels(1)
                     wav.setsampwidth(2)
                     wav.setframerate(22050)
-                    wav.writeframes(bytes(22050 * 2))
+                    # Use a non-silent PCM signal so Chromium must decode real audio frames;
+                    # an all-zero fixture can remain at HAVE_NOTHING in headless media pipelines.
+                    frames = b"".join(
+                        struct.pack("<h", int(8192 * math.sin(2 * math.pi * 440 * index / 22050)))
+                        for index in range(22050 * 2)
+                    )
+                    wav.writeframes(frames)
                 page.locator("#control-panel").evaluate("(panel) => panel.classList.remove('collapsed')")
                 page.locator("#panel-content").wait_for(state="visible", timeout=10000)
                 page.locator("#media-panel").evaluate("(panel) => panel.open = true")
@@ -695,6 +724,22 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     "name": "qa-tone.wav", "mimeType": "audio/wav", "buffer": audio_buffer.getvalue()
                 })
                 assert "1 local track" in page.locator("#soundtrack-status").inner_text()
+                try:
+                    page.wait_for_function("""() => {
+                      const audio=document.getElementById('soundtrack-player');
+                      return audio && audio.currentSrc.startsWith('blob:') &&
+                        audio.readyState>=HTMLMediaElement.HAVE_CURRENT_DATA &&
+                        Number.isFinite(audio.duration) && audio.duration>0;
+                    }""", timeout=15000, polling=50)
+                except Exception:
+                    print(json.dumps({"audio_decode_failure": name,
+                        "audio": page.evaluate("""() => {
+                          const audio=document.getElementById('soundtrack-player');
+                          return audio ? {preload:audio.preload,readyState:audio.readyState,
+                            networkState:audio.networkState,currentSrc:audio.currentSrc,
+                            duration:audio.duration,error:audio.error?.message||null} : null;
+                        }""")}, default=str))
+                    raise
                 click_pointer(page, "#soundtrack-play")
                 try:
                     page.wait_for_function("""() => {

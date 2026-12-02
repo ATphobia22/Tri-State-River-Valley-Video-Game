@@ -47,7 +47,7 @@ export function installLocalMedia({doc=globalThis.document,host=globalThis}={}){
    const option=doc.createElement('option');option.value=String(i);option.textContent=playlist[i].name;tracks.appendChild(option);
   }
   tracks.disabled=playlist.length===0;play.disabled=playlist.length===0;stop.disabled=playlist.length===0;
-  if(playlist.length){audio.src=playlist[0].url;audio.load();}
+  if(playlist.length){audio.preload='auto';audio.src=playlist[0].url;audio.load();}
   setStatus(soundStatus,playlist.length+' local track(s) ready; tap Play to hear them. Nothing was uploaded.');
   return playlist.length;
  }
@@ -58,12 +58,12 @@ export function installLocalMedia({doc=globalThis.document,host=globalThis}={}){
  }
  function setSelected(){
   audio.pause();
-  const row=selectedTrack();audio.src=row.url;audio.load();
+  const row=selectedTrack();audio.preload='auto';audio.src=row.url;audio.load();
   setStatus(soundStatus,'Selected '+row.name+' — tap Play.');
  }
  async function start(){
   const row=selectedTrack();
-  if(audio.src!==row.url){audio.src=row.url;audio.load();}
+  if(audio.src!==row.url){audio.preload='auto';audio.src=row.url;audio.load();}
   try{
    await audio.play();
    setStatus(soundStatus,'Playing '+row.name+'.');

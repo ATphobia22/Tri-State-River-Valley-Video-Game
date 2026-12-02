@@ -1,5 +1,7 @@
 """Shared Playwright helpers for River Valley Babylon browser acceptance."""
 
+import json
+
 def ensure_adventure_controls_open(page, click_pointer=None, viewport_name="desktop"):
     """Expose real gameplay controls without changing application state."""
     page.wait_for_function(
@@ -41,21 +43,48 @@ def ensure_adventure_controls_open(page, click_pointer=None, viewport_name="desk
           )) details.open = true;
         }"""
     )
-    page.wait_for_function(
-        """() => {
-          const panel = document.getElementById('control-panel');
-          const content = document.getElementById('panel-content');
-          const gameplay = document.getElementById('gameplay-panel');
-          const control = document.getElementById('save-slot');
-          if (!panel || !content || !gameplay || !control) return false;
-          const style = getComputedStyle(control);
-          return !panel.classList.contains('collapsed') && !content.hidden &&
-            gameplay.open && control.getClientRects().length > 0 &&
-            !control.disabled && style.display !== 'none' &&
-            style.visibility !== 'hidden';
-        }""",
-        timeout=15000,
-    )
+    try:
+        page.wait_for_function(
+            """() => {
+              const panel = document.getElementById('control-panel');
+              const content = document.getElementById('panel-content');
+              const gameplay = document.getElementById('gameplay-panel');
+              const control = document.getElementById('save-slot');
+              if (!panel || !content || !gameplay || !control) return false;
+              const style = getComputedStyle(control);
+              return !panel.classList.contains('collapsed') && !content.hidden &&
+                gameplay.open && control.getClientRects().length > 0 &&
+                !control.disabled && style.display !== 'none' &&
+                style.visibility !== 'hidden';
+            }""",
+            timeout=15000,
+        )
+    except Exception:
+        state = page.evaluate(
+            """() => {
+              const panel = document.getElementById('control-panel');
+              const content = document.getElementById('panel-content');
+              const gameplay = document.getElementById('gameplay-panel');
+              const control = document.getElementById('save-slot');
+              const fishing = document.getElementById('fishing-cast');
+              const details = Array.from(document.querySelectorAll('#panel-content details'));
+              const describe = element => {
+                if (!element) return null;
+                const style = getComputedStyle(element);
+                return {hidden:element.hidden,open:element.open,disabled:element.disabled,
+                  rects:element.getClientRects().length,display:style.display,
+                  visibility:style.visibility};
+              };
+              return {panelClass:panel?.className,content:describe(content),
+                gameplay:describe(gameplay),saveSlot:describe(control),
+                fishing:describe(fishing),details:details.map(describe),
+                status:document.getElementById('status')?.textContent,
+                adventureStatus:document.getElementById('adventure-status')?.textContent,
+                qa:window.__RIVER_BABYLON_QA__||null};
+            }"""
+        )
+        print(json.dumps({"adventure_controls_open_failure":state},default=str))
+        raise
 
 
 def select_adventure_control(page, control_id, value):
