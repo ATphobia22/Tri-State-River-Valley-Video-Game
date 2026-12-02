@@ -1,26 +1,32 @@
 # Security policy
 
-## Supported surfaces
+## Supported production surfaces
 
-- GitHub Pages hosted build from `main` (online-first Three.js game)
-- Downloadable offline HTML produced by `npm --prefix game run build`
-- Babylon WebGL2 preview under `/babylon/` (separate migration target)
+- The Babylon.js game served from GitHub Pages.
+- The downloadable offline game package produced by the Pages build.
+- The local browser runtime, save data, and user-selected media inputs.
 
 ## Reporting a vulnerability
 
-If you believe you have found a security issue in this repository or the published Pages site:
+Do not publish exploit details in a public issue. Report suspected vulnerabilities privately through GitHub Security Advisories if enabled, or by private contact with the repository owner.
 
-1. **Do not** open a public issue with exploit details.
-2. Contact the repository owner (`ATphobia22`) privately via GitHub Security Advisories if enabled, or a private message to the account that owns the repo.
-3. Include reproduction steps, affected URL or commit SHA, and impact (e.g. XSS in hosted HTML, token leakage in workflows).
+Include:
+- affected URL, file, or commit SHA;
+- browser/runtime and reproduction steps;
+- impact and prerequisites;
+- whether the issue affects hosted gameplay, offline packaging, save data, or build/deployment automation.
 
-## Project-specific notes
+## Project-specific security requirements
 
-- The game is **UNLICENSED**; reported issues about copyright infringement of third-party assets should include source URLs and license text.
-- Workflow secrets must never appear in client JS, Pages artifacts, or committed config.
-- Optional on-device AI (Transformers.js / ONNX) must remain **explicit consent**, isolated, and non-mutating of saves.
-- Do not re-enable a caching service worker that intercepts game asset fetches; that previously blocked updates.
+- Never commit credentials, tokens, signing keys, or private user data.
+- Do not expose build secrets in client-side JavaScript, HTML, source maps, or Pages artifacts.
+- Validate imported asset paths and reject traversal outside approved asset roots.
+- Treat uploaded/imported assets as untrusted until format, size, provenance, and license checks pass.
+- Keep user-selected local audio and files local; do not silently upload them.
+- Keep save data local unless a separately reviewed synchronization feature is introduced.
+- Do not add remote runtime dependencies to the offline game package.
+- Do not describe fictional game geography as a real-world navigation or surveying product.
 
 ## Scope
 
-Out of scope: theoretical issues in upstream Babylon/Three dependencies without a demonstrated path in this game, and pure geographic/survey accuracy disputes (this is a fictional game, not a digital twin for navigation).
+Security reports should identify a reproducible impact in this repository or its published game. Purely theoretical upstream dependency concerns without an exploitable path in the game may be tracked separately.
