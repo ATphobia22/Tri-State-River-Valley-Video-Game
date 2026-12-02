@@ -32,6 +32,15 @@ def ensure_adventure_controls_open(page, click_pointer=None, viewport_name="desk
             page.locator("#panel-toggle").click()
         else:
             click_pointer(page, "#panel-toggle")
+    page.evaluate(
+        """() => {
+          const gameplay = document.getElementById('gameplay-panel');
+          if (gameplay) gameplay.open = true;
+          for (const details of document.querySelectorAll(
+            '#panel-content details, #control-panel details'
+          )) details.open = true;
+        }"""
+    )
     page.wait_for_function(
         """() => {
           const panel = document.getElementById('control-panel');
