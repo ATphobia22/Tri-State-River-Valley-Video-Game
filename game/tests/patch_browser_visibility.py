@@ -6,17 +6,40 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT / "tests" / "browser_babylon_webgl2.py"
+# Last known full suite on main before the truncated tip landed.
+KNOWN_GOOD = "fda04b8e71b15d4f1d17cdc683cb7a77caa5df9b:game/tests/browser_babylon_webgl2.py"
+
+
+def _git_show(spec: str) -> str:
+    return subprocess.check_output(["git", "show", spec], text=True)
+
+
+def _restore_full_suite() -> str:
+    candidates = [
+        "HEAD^1:game/tests/browser_babylon_webgl2.py",
+        "HEAD~1:game/tests/browser_babylon_webgl2.py",
+        KNOWN_GOOD,
+        "origin/main^1:game/tests/browser_babylon_webgl2.py",
+    ]
+    errors = []
+    for spec in candidates:
+        try:
+            blob = _git_show(spec)
+            if "def click_pointer" in blob and len(blob) >= 20000:
+                TARGET.write_text(blob, encoding="utf-8")
+                print(f"restored full suite from {spec} ({len(blob)} bytes)", file=sys.stderr)
+                return blob
+            errors.append(f"{spec}: too small ({len(blob)} bytes)")
+        except subprocess.CalledProcessError as exc:
+            errors.append(f"{spec}: {exc}")
+    raise RuntimeError("Could not restore full browser suite:\n" + "\n".join(errors))
+
 
 def main():
     text = TARGET.read_text(encoding="utf-8") if TARGET.exists() else ""
     if "def click_pointer" not in text or len(text) < 20000:
-        print("browser suite looks truncated; restoring from origin/main", file=sys.stderr)
-        blob = subprocess.check_output(
-            ["git", "show", "origin/main:game/tests/browser_babylon_webgl2.py"],
-            text=True,
-        )
-        TARGET.write_text(blob, encoding="utf-8")
-        text = blob
+        print("browser suite looks truncated; restoring full history copy", file=sys.stderr)
+        text = _restore_full_suite()
 
     if "from browser_adventure_helpers import" in text:
         print("already patched")
@@ -70,6 +93,7 @@ def main():
     TARGET.write_text(text, encoding="utf-8")
     print(f"patched {TARGET} ({len(text)} bytes)")
     return 0
+
 
 if __name__ == "__main__":
     raise SystemExit(main())
