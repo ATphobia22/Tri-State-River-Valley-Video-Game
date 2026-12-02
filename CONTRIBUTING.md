@@ -1,51 +1,55 @@
-# Contributing to River Valley — A Family Adventure
+# Contributing to Tri-State River Valley Video Game
 
-This repository is **UNLICENSED**. A public clone is not permission to copy, redistribute, or commercially use original code, art, character likenesses, or audio. Third-party data and open-source dependencies keep their own terms.
+This repository is **UNLICENSED**. A public clone is not permission to copy, redistribute, or commercially use original code, art, character likenesses, or audio. Third-party dependencies and assets retain their own terms.
 
-## Before you open a PR
+## Before opening a pull request
 
-1. Branch from current `main`.
-2. Prefer a **small, focused PR** (one feature or fix).
-3. Do **not** force-merge stale feature branches into `main` without rebase and green CI.
-4. Never commit secrets, private tokens, unlicensed assets, or claimed survey coordinates without independent evidence.
+1. Branch from the current `main`.
+2. Keep each PR focused on one fix or feature.
+3. Inspect unique commits and changed files before reconciling an old branch.
+4. Do not force-merge stale branches or overwrite newer production files.
+5. Never commit secrets, private tokens, unlicensed assets, or unsupported real-world geographic claims.
 
-## Local bootstrap (matches CI)
+## Local setup and verification
+
+Use Node 22 and Python 3.12, matching CI:
 
 ```bash
 python -m pip install -r game/requirements.txt
-npm --prefix game ci
-npm --prefix game run build
+npm --prefix game ci --no-audit --no-fund
 npm --prefix game test
-python game/tools/build_pages.py --output _site
+npm --prefix game run build
+python -m unittest discover -s game/tests -p test_pages_build.py -v
+python -m unittest discover -s game/tests -p test_branch_reconcile.py -v
+python -m unittest discover -s game/tests -p test_browser_suite_integrity.py -v
 ```
 
-Optional Babylon preview:
+For Babylon browser/runtime changes:
 
 ```bash
-npm --prefix game run build:babylon-preview
 npm --prefix game run test:babylon-preview
+npm --prefix game run build:babylon-preview
+python -m playwright install chromium
+python game/tests/browser_babylon_webgl2.py
 ```
 
-## Hard rules
+## Production architecture rules
 
-| Rule | Detail |
+| Area | Requirement |
 | --- | --- |
-| Production gameplay | **Three.js** path under `game/` remains the parity baseline until Babylon parity is explicitly certified. |
-| Babylon | `game/babylon-preview/` is a **migration preview**, not certified full parity. |
-| Service workers | Hosted game must **not** call `serviceWorker.register(`. Cleanup/`unregister` only. CI fails registration. |
-| Geographic claims | Game art is approximate. Do not present assets as survey, cadastral, or navigation authority. |
-| Optional local AI | Consent-gated Web Worker only; never mutate saves/world state; never host models in a caching SW. |
+| Game runtime | Babylon.js is the production runtime under `game/babylon-preview/`. |
+| Rendering | WebGL2 is mandatory fallback; WebGPU is optional and must not break WebGL2. |
+| Browser acceptance | Exercise actual pointer/keyboard input, time control, local audio progress, collision-safe regional travel, persistence, desktop and mobile viewports. |
+| Offline build | Keep the Pages game and downloadable offline package self-contained. |
+| Assets | Admit only project-owned or explicitly licensed assets with provenance. |
+| Geography | Game terrain and coordinates are illustrative, not survey, cadastral, or navigation authority. |
+| Branch management | Merge only reviewed, tested changes. Delete only exact, verified merged refs through the branch-reconciliation policy. |
 
-## Tests that must stay green
+## Pull request checklist
 
-- `npm --prefix game test`
-- Pages packaging: `python -m unittest discover -s game/tests -p test_pages_build.py -v`
-- Service-worker smoke (when packaging `_site`): `python game/tests/service_worker_disabled_smoke.py`
-- Relevant Babylon tests when touching `game/babylon-preview/`
-
-## PR description checklist
-
-- [ ] What changed and why
-- [ ] How tested (commands + browser evidence if visual)
-- [ ] Asset provenance / license notes if art or GIS data changed
-- [ ] Explicit note if Babylon-only (preview) vs Three production path
+- [ ] Describe the behavior change and user-visible effect.
+- [ ] Add regression coverage for the changed behavior.
+- [ ] Run the relevant Node and Python tests.
+- [ ] Run desktop/mobile Chromium acceptance for browser-facing changes.
+- [ ] Include asset provenance and license notes when importing assets.
+- [ ] Confirm the production build and offline package remain deployable.
