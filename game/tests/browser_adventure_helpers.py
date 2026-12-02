@@ -1,5 +1,7 @@
 """Shared Playwright helpers for River Valley Babylon browser acceptance."""
 
+import json
+
 def ensure_adventure_controls_open(page, click_pointer=None, viewport_name="desktop"):
     """Expose real gameplay controls without changing application state."""
     page.wait_for_function(
