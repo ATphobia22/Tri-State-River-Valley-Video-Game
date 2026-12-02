@@ -183,3 +183,16 @@ test('QA save seeding is routed through IndexedDB and only exposed in explicit p
  assert.match(ui,/core\.validateSave\(value\)/);
  assert.match(main,/if\(physicsQaMode\)qa\.seedSaveSlot=\(slot,save\)=>sharedActivities\.seedSaveSlot\(slot,save\)/);
 });
+
+
+test('regional travel resolves obstructed landing points to a nearby collision-free position',async()=>{
+ const {createAdventure,isGamePositionWalkable}=await import(pathToFileURL(path.resolve(__dirname,'../babylon-preview/gameplay.mjs')).href);
+ const adventure=createAdventure();
+ const obstacle={centerX:-360,centerZ:260,width:24,depth:24,yaw:0};
+ adventure.setWorldObstacles([obstacle]);
+ assert.equal(adventure.setPositionNearestWalkable(-360,260,true,48),true);
+ const position=adventure.snapshot().position;
+ assert.ok(Math.hypot(position.x+360,position.z-260)<=48);
+ assert.ok(Math.hypot(position.x+360,position.z-260)>0);
+ assert.equal(isGamePositionWalkable(position.x,position.z,[obstacle]),true);
+});
