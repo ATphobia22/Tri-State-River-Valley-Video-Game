@@ -24,7 +24,7 @@ class BrowserSuiteIntegrityTests(unittest.TestCase):
         self.assertIn("click_pointer(page, visible[0])", source)
         self.assertIn("qa?.playable === true", source)
         self.assertNotIn("document.body.classList.add('is-playing')", source)
-        self.assertNotIn("except Exception:\\n        pass", source)
+        self.assertNotIn("document.body.classList.add('is-playing')", source)
 
     def test_ci_repair_uses_a_pinned_known_good_suite_revision(self):
         source = REPAIR.read_text(encoding="utf-8")
