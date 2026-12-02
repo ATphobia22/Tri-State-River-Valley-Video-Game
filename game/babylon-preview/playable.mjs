@@ -109,6 +109,18 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
   }
   return moved;
  }
+ function setPositionNearestWalkable(x,z,persist=true,maxRadius=48){
+  const moved=game.setPositionNearestWalkable(x,z,persist,maxRadius);
+  if(moved){
+   jumpController.reset();
+   const position=game.snapshot().position;
+   physicsCharacterController?.teleportTo({
+    x:position.x,y:groundAt(position.x,position.z)+1.5,z:position.z
+   });
+   markPositionPersisted();updateHUD();
+  }
+  return moved;
+ }
  function setSaveSlot(slot){
   const changed=game.setSaveSlot(slot);
   if(changed){
@@ -294,5 +306,5 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
  }
  window.addEventListener('pagehide',stop,{once:true});
  return Object.freeze({snapshot:game.snapshot,stop,attachHeroVisual,attachPhysicsController,
-  setWorldObstacles:game.setWorldObstacles,setPosition,setTime,setSaveSlot,scout});
+  setWorldObstacles:game.setWorldObstacles,setPosition,setPositionNearestWalkable,setTime,setSaveSlot,scout});
 }
