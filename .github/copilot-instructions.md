@@ -1,53 +1,48 @@
-# Copilot instructions — Tri-State-River-Valley-Video-Game
+# Copilot instructions — Tri-State River Valley Video Game
 
-## What this repo is
+## Production architecture
+- The production game is the Babylon.js runtime under `game/babylon-preview/`.
+- The Pages build is produced by `npm --prefix game run build`; the root game and offline package must use the same Babylon production runtime.
+- Do not restore or reintroduce the retired Three.js runtime, legacy scene modules, or parallel gameplay implementations.
+- Keep WebGL2 as the required browser fallback; WebGPU is optional and must retain a tested WebGL2 path.
+- Game geography is illustrative, not surveyed, cadastral, or navigation-authoritative.
 
-Family-friendly **online-first browser game** set in a stylized Mount Vernon / Ohio–Wabash River Valley. **Production gameplay is Three.js** under `game/`. **Babylon.js 9.37.2 WebGL2** under `game/babylon-preview/` is a **migration preview** until full parity is certified. Repo license is **UNLICENSED**.
+## Repository layout
+- `game/babylon-preview/` — production Babylon engine, gameplay, environment, UI, assets, physics, and rendering.
+- `game/tests/` — Node regression tests, Python build/packaging tests, and real Chromium Playwright acceptance.
+- `game/tools/` — deterministic build, Pages packaging, asset admission, and branch-reconciliation utilities.
+- `.github/workflows/` — production CI, WebGL2 browser acceptance, and Pages deployment.
+- `auto-3d-city-builder/` — separate experimental tooling; not the live gameplay runtime.
 
-## Layout
-
-- `game/src/`, `game/data/` — production Three.js game
-- `game/babylon-preview/` — Vite-built WebGL2 preview → `_site/babylon/`
-- `game/tools/` — build, Pages packaging, admission, branch reconcile
-- `game/tests/` — Node `test-*.cjs`, Python unittest, Playwright smokes
-- `auto-3d-city-builder/` — experimental hub / minigames (not survey twin)
-- `.github/workflows/` — `game-ci.yml`, `deploy-pages.yml`, Babylon, cleanup, GIS import jobs
-
-## Always run (order)
+## Required local verification
+Run from the repository root:
 
 ```bash
-python -m pip install -r game/requirements.txt
 npm --prefix game ci --no-audit --no-fund
-npm --prefix game run build
 npm --prefix game test
-python game/tools/build_pages.py --output _site
+npm --prefix game run build
+python -m unittest discover -s game/tests -p test_pages_build.py -v
+python -m unittest discover -s game/tests -p test_branch_reconcile.py -v
+python -m unittest discover -s game/tests -p test_browser_suite_integrity.py -v
 ```
 
-Babylon changes also:
+For browser/runtime changes, also run:
 
 ```bash
-npm --prefix game run build:babylon-preview
 npm --prefix game run test:babylon-preview
+npm --prefix game run build:babylon-preview
+python -m playwright install chromium
+python game/tests/browser_babylon_webgl2.py
 ```
 
-CI uses **Node 22** and **Python 3.12**. `game/package.json` engines allow Node `>=20`.
+CI targets Node 22 and Python 3.12. Do not claim browser acceptance from unit tests or static inspection alone.
 
-## Non-negotiables
-
-1. **Never** add `serviceWorker.register(` to hosted game HTML. Cleanup via `getRegistrations()` + `unregister` only. Builds fail if registration returns.
-2. Do not claim survey / cadastral / navigation authority for game art or terrain transforms.
-3. Do not remove Three.js production path while declaring Babylon parity incomplete.
-4. Optional local AI: Web Worker + explicit consent; no silent model download; no save/world mutation; not inside a caching SW.
-5. Prefer small PRs rebased on `main`. Branch cleanup deletes only fully merged unprotected refs (`reconcile_merged_branches.py`).
-
-## Pages deploy contract (`deploy-pages.yml`)
-
-- Builds hosted + offline HTML, runs unit tests, runtime graph audit, Pages packaging, online-first tests, Chromium hero + Babylon WebGL2 smokes, SW-disabled smoke.
-- Deploys **only** on non-PR events to `main` (production concurrency group).
-- PR runs validate the same build path but must not displace production deploy.
-
-## When editing
-
-- Touching visual Babylon features: keep NullEngine tests and Playwright probes green.
-- Touching assets: follow `game/docs/GAME_ART_ADMISSION_CONTRACT.md` and geographic admission docs; scientific validators do not gate fictional art.
-- Trust these instructions; search the tree only when something here is incomplete or wrong.
+## Engineering constraints
+1. Make focused changes against current `main`; never merge stale branches without inspecting their unique commits and file-level conflicts.
+2. Preserve real menu, input, audio, physics, regional travel, save-slot, and mobile browser acceptance. Never forge QA state to make a browser test pass.
+3. Keep audio playback status tied to the resolved `HTMLMediaElement.play()` promise.
+4. Regional teleports must resolve to a walkable position and synchronize the Babylon physics character controller.
+5. Use only project-owned or license-admitted assets; retain provenance and avoid unlicensed binary imports.
+6. Keep offline packaging self-contained. Do not add runtime CDN dependencies.
+7. Never describe fictional game terrain as survey-grade or suitable for real-world navigation.
+8. Use `game/tools/reconcile_merged_branches.py` only for its verified merged-branch cleanup policy; it must not delete branches with unique unmerged commits.
