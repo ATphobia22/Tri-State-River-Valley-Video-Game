@@ -29,7 +29,7 @@ class BrowserSuiteIntegrityTests(unittest.TestCase):
         styles = (ROOT / "babylon-ui.css").read_text(encoding="utf-8")
         self.assertRegex(
             styles,
-            r"\\.secondary-action\\[hidden\\]\\s*\\{[^}]*display\\s*:\\s*none\\b",
+            r"\.secondary-action\[hidden\]\s*\{[^}]*display\s*:\s*none\b",
         )
 
     def test_ci_repair_uses_a_pinned_known_good_suite_revision(self):
