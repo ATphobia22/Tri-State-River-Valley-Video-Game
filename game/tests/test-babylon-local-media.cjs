@@ -25,5 +25,6 @@ test('Babylon HTML exposes local audio and video controls with no upload endpoin
  for(const id of ['soundtrack-input','soundtrack-player','soundtrack-play','soundtrack-stop','soundtrack-tracks','intro-input','intro-player','intro-play','intro-skip','intro-overlay'])assert.ok(html.includes('id="'+id+'"'),id);
  assert.match(main,/installLocalMedia/);
  assert.match(source,/createObjectURL/);
+ assert.match(source,/audio\.preload='auto'/);
  assert.doesNotMatch(source,/fetch\(/);
 });
