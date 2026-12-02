@@ -703,6 +703,22 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     "name": "qa-tone.wav", "mimeType": "audio/wav", "buffer": audio_buffer.getvalue()
                 })
                 assert "1 local track" in page.locator("#soundtrack-status").inner_text()
+                try:
+                    page.wait_for_function("""() => {
+                      const audio=document.getElementById('soundtrack-player');
+                      return audio && audio.currentSrc.startsWith('blob:') &&
+                        audio.readyState>=HTMLMediaElement.HAVE_CURRENT_DATA &&
+                        Number.isFinite(audio.duration) && audio.duration>0;
+                    }""", timeout=15000, polling=50)
+                except Exception:
+                    print(json.dumps({"audio_decode_failure": name,
+                        "audio": page.evaluate("""() => {
+                          const audio=document.getElementById('soundtrack-player');
+                          return audio ? {preload:audio.preload,readyState:audio.readyState,
+                            networkState:audio.networkState,currentSrc:audio.currentSrc,
+                            duration:audio.duration,error:audio.error?.message||null} : null;
+                        }""")}, default=str))
+                    raise
                 click_pointer(page, "#soundtrack-play")
                 try:
                     page.wait_for_function("""() => {
