@@ -4,7 +4,9 @@ import io
 import wave
 import http.server
 import json
+import math
 import os
+import struct
 from pathlib import Path
 import socketserver
 import tempfile
@@ -686,7 +688,13 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     wav.setnchannels(1)
                     wav.setsampwidth(2)
                     wav.setframerate(22050)
-                    wav.writeframes(bytes(22050 * 2))
+                    # Use a non-silent PCM signal so Chromium must decode real audio frames;
+                    # an all-zero fixture can remain at HAVE_NOTHING in headless media pipelines.
+                    frames = b"".join(
+                        struct.pack("<h", int(8192 * math.sin(2 * math.pi * 440 * index / 22050)))
+                        for index in range(22050 * 2)
+                    )
+                    wav.writeframes(frames)
                 page.locator("#control-panel").evaluate("(panel) => panel.classList.remove('collapsed')")
                 page.locator("#panel-content").wait_for(state="visible", timeout=10000)
                 page.locator("#media-panel").evaluate("(panel) => panel.open = true")
