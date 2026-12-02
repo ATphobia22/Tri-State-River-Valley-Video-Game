@@ -61,11 +61,17 @@ export function installLocalMedia({doc=globalThis.document,host=globalThis}={}){
   const row=selectedTrack();audio.src=row.url;audio.load();
   setStatus(soundStatus,'Selected '+row.name+' — tap Play.');
  }
- function start(){
+ async function start(){
   const row=selectedTrack();
   if(audio.src!==row.url){audio.src=row.url;audio.load();}
-  const maybe=audio.play();
-  if(maybe?.catch)void maybe.catch(error=>setStatus(soundStatus,'Playback blocked: '+String(error.message||error)));
+  try{
+   await audio.play();
+   setStatus(soundStatus,'Playing '+row.name+'.');
+   return true;
+  }catch(error){
+   setStatus(soundStatus,'Playback blocked: '+String(error.message||error));
+   return false;
+  }
  }
  function halt(){audio.pause();setStatus(soundStatus,'Soundtrack paused.');}
  function setIntro(file){
@@ -86,12 +92,12 @@ export function installLocalMedia({doc=globalThis.document,host=globalThis}={}){
  }
  listen(input,'change',()=>{try{loadTracks(input.files);}catch(error){setStatus(soundStatus,'Soundtrack rejected: '+String(error.message||error));}});
  listen(tracks,'change',()=>{try{setSelected();}catch(error){setStatus(soundStatus,String(error.message||error));}});
- listen(play,'click',()=>{try{start();}catch(error){setStatus(soundStatus,String(error.message||error));}});
+ listen(play,'click',()=>{void start();});
  listen(stop,'click',halt);
  listen(audio,'ended',()=>{
   const next=Number(tracks.value)+1;
   if(next>=playlist.length){setStatus(soundStatus,'Playlist finished.');return;}
-  tracks.value=String(next);setSelected();start();
+  tracks.value=String(next);setSelected();void start();
  });
  listen(introInput,'change',()=>{
   try{if(introInput.files?.[0])setIntro(introInput.files[0]);}
