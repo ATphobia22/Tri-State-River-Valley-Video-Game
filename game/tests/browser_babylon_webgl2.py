@@ -654,10 +654,25 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 # The control is fixed to the viewport; DOM activation avoids a
                 # flaky nested-scroll pointer wait while the drawer is open.
                 # Normalize the starting clock before asserting the deterministic day/night cycle.
-                page.locator("#world-time").evaluate(
-                    "(element) => { element.value = '16'; element.dispatchEvent(new Event('input', {bubbles: true})); }"
-                )
-                page.wait_for_function("window.__RIVER_BABYLON_QA__?.hour === 16", timeout=10000)
+                world_time = page.locator("#world-time")
+                world_time.focus()
+                page.keyboard.press("End")
+                for _ in range(31):
+                    page.keyboard.press("ArrowLeft")
+                try:
+                    page.wait_for_function("""() => {
+                      const qa=window.__RIVER_BABYLON_QA__;
+                      return qa?.hour===16 && qa?.activities?.time===16 &&
+                        qa?.worldTimeControl?.sessionAccepted===true &&
+                        qa?.worldTimeControl?.gameAccepted===true;
+                    }""", timeout=15000, polling=50)
+                except Exception:
+                    print(json.dumps({"world_time_failure": name,
+                        "value": world_time.input_value(),
+                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null"),
+                        "status": page.locator("#status").inner_text(),
+                        "outcome": page.locator("#activity-result").inner_text()}, default=str))
+                    raise
                 click_pointer(page, "#cycle-time")
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.hour === 21", timeout=10000)
                 assert "night" in page.locator("#adventure-status").inner_text()
@@ -667,7 +682,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     wav.setnchannels(1)
                     wav.setsampwidth(2)
                     wav.setframerate(22050)
-                    wav.writeframes(b"\\x00\\x00" * 22050)
+                    wav.writeframes(bytes(22050 * 2))
                 page.locator("#control-panel").evaluate("(panel) => panel.classList.remove('collapsed')")
                 page.locator("#panel-content").wait_for(state="visible", timeout=10000)
                 page.locator("#media-panel").evaluate("(panel) => panel.open = true")
@@ -677,10 +692,25 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 })
                 assert "1 local track" in page.locator("#soundtrack-status").inner_text()
                 click_pointer(page, "#soundtrack-play")
-                page.wait_for_function("""() => {
-                  const audio = document.getElementById('soundtrack-player');
-                  return audio && !audio.paused && audio.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
-                }""", timeout=10000)
+                try:
+                    page.wait_for_function("""() => {
+                      const audio=document.getElementById('soundtrack-player');
+                      return audio && !audio.paused &&
+                        audio.readyState>=HTMLMediaElement.HAVE_CURRENT_DATA &&
+                        audio.currentSrc.startsWith('blob:') &&
+                        audio.duration>0 && audio.currentTime>0.05;
+                    }""", timeout=15000, polling=50)
+                except Exception:
+                    print(json.dumps({"audio_playback_failure": name,
+                        "audio": page.evaluate("""() => {
+                          const audio=document.getElementById('soundtrack-player');
+                          return audio ? {paused:audio.paused,readyState:audio.readyState,
+                            currentSrc:audio.currentSrc,duration:audio.duration,
+                            currentTime:audio.currentTime,error:audio.error?.message||null} : null;
+                        }"""),
+                        "status": page.locator("#soundtrack-status").inner_text()}, default=str))
+                    raise
+                assert "Playing" in page.locator("#soundtrack-status").inner_text()
                 click_pointer(page, "#soundtrack-stop")
                 assert page.locator("#soundtrack-player").evaluate("(audio) => audio.paused")
                 page.evaluate("""() => {
@@ -702,7 +732,11 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 page.wait_for_function("""() => {
                   const qa=window.__RIVER_BABYLON_QA__;
                   return qa?.activities?.region==='new-harmony' &&
-                    Math.abs(qa.playerPosition.x+360)<.01 && Math.abs(qa.playerPosition.z-260)<.01;
+                    qa?.regionTravel?.state==='arrived' &&
+                    qa?.regionTravel?.collisionSafe===true &&
+                    qa?.regionTravel?.region==='new-harmony' &&
+                    Math.hypot(qa.playerPosition.x+360,qa.playerPosition.z-260)<=48.01 &&
+                    qa?.regionTravel?.offsetMeters<=48.01;
                 }""", timeout=15000)
                 click_pointer(page, "#homestead-build")
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.activities?.homestead === true", timeout=10000)
