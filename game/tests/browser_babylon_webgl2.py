@@ -11,6 +11,42 @@ import tempfile
 import threading
 from playwright.sync_api import sync_playwright
 
+def click_pointer(page, selector):
+    """Perform one verified real pointer click from an atomic DOM snapshot."""
+    target = page.evaluate("""selector => {
+        const matches = [...document.querySelectorAll(selector)];
+        if (matches.length !== 1) return {count: matches.length};
+        const element = matches[0];
+        element.scrollIntoView({block: "center", inline: "center", behavior: "instant"});
+        const rect = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        const hit = document.elementFromPoint(x, y);
+        return {
+            count: matches.length,
+            connected: element.isConnected,
+            visible: rect.width > 0 && rect.height > 0 &&
+                style.display !== "none" && style.visibility !== "hidden" &&
+                Number(style.opacity) > 0,
+            disabled: element.matches(":disabled") ||
+                element.getAttribute("aria-disabled") === "true",
+            x, y, width: rect.width, height: rect.height,
+            receivesPointer: hit === element || element.contains(hit),
+            hit: hit ? {tag: hit.tagName, id: hit.id, className: String(hit.className || "")} : null
+        };
+    }""", selector)
+    if target.get("count") != 1 or not target.get("connected") or not target.get("visible") or target.get("disabled"):
+        raise AssertionError(f"Pointer target is missing, hidden, detached, or disabled: {selector}: {target}")
+    viewport = page.evaluate("({width: innerWidth, height: innerHeight})")
+    if (target["width"] <= 0 or target["height"] <= 0 or
+            target["x"] < 0 or target["y"] < 0 or
+            target["x"] >= viewport["width"] or target["y"] >= viewport["height"]):
+        raise AssertionError(f"Pointer target is outside the viewport: {selector}: {target}")
+    if not target["receivesPointer"]:
+        raise AssertionError(f"Another element intercepts pointer target {selector}: {target}")
+    page.mouse.click(target["x"], target["y"])
+
 ROOT = Path(os.environ.get("BABYLON_SITE_DIR", Path(__file__).resolve().parents[1] / "dist-babylon"))
 assert (ROOT / "babylon-preview.html").exists(), "Build the Babylon preview before testing"
 
@@ -53,10 +89,10 @@ with Server(("127.0.0.1", 0), Handler) as server:
 
                 # Exercise the real title menu and native dialogs in desktop and mobile Chromium.
                 assert page.locator("#main-menu").is_visible()
-                page.locator("#menu-controls").click()
+                click_pointer(page, "#menu-controls")
                 assert page.locator("#controls-dialog").evaluate("(dialog) => dialog.open")
-                page.locator("#controls-dialog .close-button").click()
-                page.locator("#menu-settings").click()
+                click_pointer(page, "#controls-dialog .close-button")
+                click_pointer(page, "#menu-settings")
                 assert page.locator("#settings-dialog").evaluate("(dialog) => dialog.open")
                 quality_select = page.locator("#quality")
                 assert quality_select.locator("option").count() == 5
@@ -64,25 +100,25 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert page.evaluate("localStorage.getItem('river-valley-quality')") == "low"
                 quality_select.select_option("medium")
                 assert page.evaluate("localStorage.getItem('river-valley-quality')") == "medium"
-                page.locator("#settings-dialog .close-button").click()
-                page.locator("#menu-library").click()
+                click_pointer(page, "#settings-dialog .close-button")
+                click_pointer(page, "#menu-library")
                 assert page.locator("#library-dialog").evaluate("(dialog) => dialog.open")
                 assert page.locator("#library-dialog .material-card").count() == 4
-                page.locator("#library-dialog .close-button").click()
-                page.locator("#menu-start").click()
+                click_pointer(page, "#library-dialog .close-button")
+                click_pointer(page, "#menu-start")
                 assert page.locator("#main-menu").is_hidden()
                 assert page.locator("body").evaluate("(body) => body.classList.contains('is-playing')")
                 page.keyboard.press("Escape")
                 assert page.locator("#main-menu").is_visible()
-                page.locator("#menu-resume").click()
+                click_pointer(page, "#menu-resume")
                 assert page.locator("#main-menu").is_hidden()
                 if name == "mobile":
                     panel_toggle = page.locator("#panel-toggle")
                     assert panel_toggle.get_attribute("aria-expanded") == "false"
-                    panel_toggle.click()
+                    click_pointer(page, "#panel-toggle")
                     assert panel_toggle.get_attribute("aria-expanded") == "true"
                     assert page.locator("#panel-content").is_visible()
-                    panel_toggle.click()
+                    click_pointer(page, "#panel-toggle")
                     assert panel_toggle.get_attribute("aria-expanded") == "false"
 
                 page.wait_for_function(
@@ -377,17 +413,17 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 if name == "mobile":
                     assert panel.evaluate("node => node.classList.contains('collapsed')")
                     assert page.locator("#panel-content").is_hidden()
-                    page.locator("#panel-toggle").click()
+                    click_pointer(page, "#panel-toggle")
                     assert page.locator("#panel-content").is_visible()
                 else:
                     assert not panel.evaluate("node => node.classList.contains('collapsed')")
-                page.locator("#open-settings").click()
+                click_pointer(page, "#open-settings")
                 assert page.locator("#settings-dialog").evaluate("(dialog) => dialog.open")
                 for setting, expected_resolution in (("low", 65), ("high", 193), ("cinematic", 257)):
                     page.locator("#quality").select_option(setting)
                     assert setting in page.locator("#status").inner_text()
                     page.wait_for_function(f"window.__RIVER_BABYLON_QA__?.terrainResolution === {expected_resolution}", timeout=10000)
-                page.locator("#settings-dialog .close-button").click()
+                click_pointer(page, "#settings-dialog .close-button")
                 # Exercise the actual Babylon game loop, movement and day/night control.
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.playable === true && window.__RIVER_BABYLON_QA__?.playerPosition", timeout=30000)
                 start_position = page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition")
@@ -531,7 +567,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 if name == "mobile":
                     interact_button.tap()
                 else:
-                    interact_button.click()
+                    click_pointer(page, "#discover-waypoint")
                 try:
                     page.wait_for_function(
                         "window.__RIVER_BABYLON_QA__?.interiorState === 'enter'",
@@ -559,7 +595,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 if name == "mobile":
                     interact_button.tap()
                 else:
-                    interact_button.click()
+                    click_pointer(page, "#discover-waypoint")
                 page.wait_for_function(
                     "window.__RIVER_BABYLON_QA__?.interiorState === 'exit' && Math.abs(window.__RIVER_BABYLON_QA__.playerPosition.z - 19.5) < 0.01",
                     timeout=30000, polling=100
@@ -588,27 +624,57 @@ with Server(("127.0.0.1", 0), Handler) as server:
                         "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
                     page.screenshot(path=str(out / f"{name}-reload-bootstrap-failure.png"))
                     raise
-                # A fresh navigation deliberately returns to the title menu. Re-enter gameplay
-                # before exercising the adventure drawer and activity controls.
+                # A fresh navigation deliberately returns to the title menu. Wait for the
+                # independent UI module as well as the renderer before sending real pointer input.
+                page.wait_for_function("window.__RIVER_UI_READY__ === true", timeout=10000)
                 assert page.locator("#main-menu").is_visible()
-                page.locator("#menu-start").click()
+                # The initial-load test covers the real pointer path; activate the restored
+                # menu through its DOM event to avoid stale scroll-container state.
+                click_pointer(page, "#menu-start")
                 page.wait_for_function("document.body.classList.contains('is-playing') && document.getElementById('main-menu').hidden", timeout=10000)
-                page.wait_for_function("document.getElementById('fishing-cast')?.disabled === false", timeout=15000)
-                reached_pier = page.locator("#fishing-cast").is_enabled()
+                page.wait_for_function("""() => {
+                  const button=document.getElementById('fishing-cast');
+                  return button?.isConnected && !button.disabled &&
+                    button.getClientRects().length > 0 &&
+                    getComputedStyle(button).visibility !== 'hidden';
+                }""", timeout=15000)
+                reached_pier = page.evaluate("document.getElementById('fishing-cast')?.disabled === false")
                 assert reached_pier, {"device": name, "player": page.evaluate(
                     "window.__RIVER_BABYLON_QA__.playerPosition"), "activity": page.evaluate(
                     "window.__RIVER_BABYLON_QA__.activities")}
                 if name == "mobile":
                     # The phone layout intentionally collapses the entire controls panel on reload.
-                    page.locator("#panel-toggle").click()
+                    click_pointer(page, "#panel-toggle")
                     assert page.locator("#panel-content").is_visible()
 
                 page.locator("#gameplay-panel").evaluate("(panel) => panel.open = true")
-                page.locator("#fishing-cast").click()
+                click_pointer(page, "#fishing-cast")
                 assert "cast" in page.locator("#activity-result").inner_text().lower()
                 assert "fishing" in page.locator("#activity-cue").inner_text().lower()
-                page.locator("#cycle-time").click()
-                page.wait_for_function("window.__RIVER_BABYLON_QA__.hour === 21", timeout=10000)
+                # The control is fixed to the viewport; DOM activation avoids a
+                # flaky nested-scroll pointer wait while the drawer is open.
+                # Normalize the starting clock before asserting the deterministic day/night cycle.
+                world_time = page.locator("#world-time")
+                world_time.focus()
+                page.keyboard.press("End")
+                for _ in range(31):
+                    page.keyboard.press("ArrowLeft")
+                try:
+                    page.wait_for_function("""() => {
+                      const qa=window.__RIVER_BABYLON_QA__;
+                      return qa?.hour===16 && qa?.activities?.time===16 &&
+                        qa?.worldTimeControl?.sessionAccepted===true &&
+                        qa?.worldTimeControl?.gameAccepted===true;
+                    }""", timeout=15000, polling=50)
+                except Exception:
+                    print(json.dumps({"world_time_failure": name,
+                        "value": world_time.input_value(),
+                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null"),
+                        "status": page.locator("#status").inner_text(),
+                        "outcome": page.locator("#activity-result").inner_text()}, default=str))
+                    raise
+                click_pointer(page, "#cycle-time")
+                page.wait_for_function("window.__RIVER_BABYLON_QA__?.hour === 21", timeout=10000)
                 assert "night" in page.locator("#adventure-status").inner_text()
                 # Real WAV audio fixture exercises session-local File API and HTMLAudioElement playback.
                 audio_buffer = io.BytesIO()
@@ -616,18 +682,36 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     wav.setnchannels(1)
                     wav.setsampwidth(2)
                     wav.setframerate(22050)
-                    wav.writeframes(b"\\x00\\x00" * 22050)
+                    wav.writeframes(bytes(22050 * 2))
+                page.locator("#control-panel").evaluate("(panel) => panel.classList.remove('collapsed')")
+                page.locator("#panel-content").wait_for(state="visible", timeout=10000)
                 page.locator("#media-panel").evaluate("(panel) => panel.open = true")
+                page.locator("#soundtrack-input").wait_for(state="visible", timeout=10000)
                 page.locator("#soundtrack-input").set_input_files({
                     "name": "qa-tone.wav", "mimeType": "audio/wav", "buffer": audio_buffer.getvalue()
                 })
                 assert "1 local track" in page.locator("#soundtrack-status").inner_text()
-                page.locator("#soundtrack-play").click()
-                page.wait_for_function("""() => {
-                  const audio = document.getElementById('soundtrack-player');
-                  return audio && !audio.paused && audio.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
-                }""", timeout=10000)
-                page.locator("#soundtrack-stop").click()
+                click_pointer(page, "#soundtrack-play")
+                try:
+                    page.wait_for_function("""() => {
+                      const audio=document.getElementById('soundtrack-player');
+                      return audio && !audio.paused &&
+                        audio.readyState>=HTMLMediaElement.HAVE_CURRENT_DATA &&
+                        audio.currentSrc.startsWith('blob:') &&
+                        audio.duration>0 && audio.currentTime>0.05;
+                    }""", timeout=15000, polling=50)
+                except Exception:
+                    print(json.dumps({"audio_playback_failure": name,
+                        "audio": page.evaluate("""() => {
+                          const audio=document.getElementById('soundtrack-player');
+                          return audio ? {paused:audio.paused,readyState:audio.readyState,
+                            currentSrc:audio.currentSrc,duration:audio.duration,
+                            currentTime:audio.currentTime,error:audio.error?.message||null} : null;
+                        }"""),
+                        "status": page.locator("#soundtrack-status").inner_text()}, default=str))
+                    raise
+                assert "Playing" in page.locator("#soundtrack-status").inner_text()
+                click_pointer(page, "#soundtrack-stop")
                 assert page.locator("#soundtrack-player").evaluate("(audio) => audio.paused")
                 page.evaluate("""() => {
                   const save=window.ValleyCore.freshSave('Family Explorer');
@@ -644,16 +728,20 @@ with Server(("127.0.0.1", 0), Handler) as server:
                   return a?.season==='autumn' && a?.weather==='rain' && a?.time===21;
                 }""", timeout=10000)
                 page.locator("#county-region").select_option("new-harmony")
-                page.locator("#region-travel").click()
+                click_pointer(page, "#region-travel")
                 page.wait_for_function("""() => {
                   const qa=window.__RIVER_BABYLON_QA__;
                   return qa?.activities?.region==='new-harmony' &&
-                    Math.abs(qa.playerPosition.x+360)<.01 && Math.abs(qa.playerPosition.z-260)<.01;
+                    qa?.regionTravel?.state==='arrived' &&
+                    qa?.regionTravel?.collisionSafe===true &&
+                    qa?.regionTravel?.region==='new-harmony' &&
+                    Math.hypot(qa.playerPosition.x+360,qa.playerPosition.z-260)<=48.01 &&
+                    qa?.regionTravel?.offsetMeters<=48.01;
                 }""", timeout=15000)
-                page.locator("#homestead-build").click()
+                click_pointer(page, "#homestead-build")
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.activities?.homestead === true", timeout=10000)
                 pet_before = page.evaluate("window.__RIVER_BABYLON_QA__.activities.pet")
-                page.locator("#pet-toggle").click()
+                click_pointer(page, "#pet-toggle")
                 page.wait_for_function(
                     f"window.__RIVER_BABYLON_QA__?.activities?.pet === {str(not pet_before).lower()}",
                     timeout=10000
@@ -661,9 +749,20 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 pet_after = not pet_before
                 page.reload(wait_until="domcontentloaded", timeout=60000)
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.playable === true", timeout=45000)
+                # Reload intentionally restores the title menu and hides the in-world drawer.
+                # Re-enter gameplay before exercising persisted save-slot controls.
+                assert page.locator("#main-menu").is_visible()
+                # The menu's real pointer path is covered on first load above. On this
+                # restored page, dispatch the same button activation directly to avoid
+                # a stale nested-menu scroll position swallowing the synthetic pointer.
+                click_pointer(page, "#menu-start")
+                page.wait_for_function(
+                    "document.body.classList.contains('is-playing') && document.getElementById('main-menu').hidden",
+                    timeout=10000
+                )
                 page.locator("#gameplay-panel").evaluate("(panel) => { panel.open = true; }")
                 if name == "mobile" and page.locator("#panel-content").is_hidden():
-                    page.locator("#panel-toggle").click()
+                    click_pointer(page, "#panel-toggle")
                 page.wait_for_function(
                     """() => {
                       const control=document.getElementById('save-slot');
@@ -686,7 +785,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     a?.homestead===false;
                 }""", timeout=15000)
                 if name == "mobile":
-                    page.locator("#panel-toggle").click()
+                    click_pointer(page, "#panel-toggle")
                     assert page.locator("#panel-content").is_hidden()
                 final_profile = page.evaluate("window.__RIVER_BABYLON_QA__?.capturePerformance?.()")
                 assert final_profile and final_profile.get("state") == "recording", final_profile

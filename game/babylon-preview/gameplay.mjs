@@ -59,6 +59,26 @@ const collision=(x,z,worldObstacles=[])=>staticCollision(x,z)||
  worldObstacles.some(obstacle=>insideWorldObstacle(x,z,obstacle));
 const validPosition=(x,z,worldObstacles=[])=>finite(x)&&finite(z)&&
  Math.abs(x)<=PLAYABLE_WORLD_BOUNDS&&Math.abs(z)<=PLAYABLE_WORLD_BOUNDS&&!collision(x,z,worldObstacles);
+/**
+ * Resolve a regional arrival point without spawning the player inside imported building
+ * footprints. Search deterministic concentric rings and return the closest walkable point.
+ */
+function nearestWalkablePosition(x,z,worldObstacles,maxRadius){
+ if(!finite(x)||!finite(z)||!finite(maxRadius)||maxRadius<0||maxRadius>120)return null;
+ const originX=clamp(x,-PLAYABLE_WORLD_BOUNDS,PLAYABLE_WORLD_BOUNDS);
+ const originZ=clamp(z,-PLAYABLE_WORLD_BOUNDS,PLAYABLE_WORLD_BOUNDS);
+ if(validPosition(originX,originZ,worldObstacles))return {x:originX,z:originZ};
+ for(let radius=2;radius<=maxRadius;radius+=2){
+  const samples=Math.max(16,Math.ceil(Math.PI*radius));
+  for(let index=0;index<samples;index++){
+   const angle=2*Math.PI*index/samples;
+   const candidateX=clamp(originX+Math.cos(angle)*radius,-PLAYABLE_WORLD_BOUNDS,PLAYABLE_WORLD_BOUNDS);
+   const candidateZ=clamp(originZ+Math.sin(angle)*radius,-PLAYABLE_WORLD_BOUNDS,PLAYABLE_WORLD_BOUNDS);
+   if(validPosition(candidateX,candidateZ,worldObstacles))return {x:candidateX,z:candidateZ};
+  }
+ }
+ return null;
+}
 function worldObstacleBlocksMove(fromX,fromZ,toX,toZ,obstacles){
  for(const obstacle of obstacles){
   const fromInside=insideWorldObstacle(fromX,fromZ,obstacle);
@@ -125,6 +145,11 @@ export function createAdventure({storage=null,slot=0}={}){
  function setTime(t){if(!finite(t)||t<0||t>=24)return false;hour=t;save();return true;}
  function setWorldObstacles(records){worldObstacles=normalizeWorldObstacles(records);return worldObstacles.length;}
  function setPosition(nx,nz,persist=true){if(!validPosition(nx,nz,worldObstacles))return false;x=nx;z=nz;if(persist)save();return true;}
+ function setPositionNearestWalkable(nx,nz,persist=true,maxRadius=48){
+  const candidate=nearestWalkablePosition(nx,nz,worldObstacles,maxRadius);
+  if(!candidate)return false;
+  x=candidate.x;z=candidate.z;if(persist)save();return true;
+ }
  // Entering a detached interior intentionally crosses its exterior building footprint.
  // It still respects the playable bounds and all authored interior wall colliders.
  function setInteriorPosition(nx,nz,persist=true){
@@ -134,5 +159,5 @@ export function createAdventure({storage=null,slot=0}={}){
  }
  function snapshot(){return {position:{x,z},hour,discovered:[...discovered],total:STOPS.length,
   nearby:nearby()?.id||null,saveSlot:activeSlot,worldObstacleCount:worldObstacles.length};}
- return Object.freeze({move,nearby,discover,setTime,setPosition,setInteriorPosition,setSaveSlot,setWorldObstacles,snapshot});
+ return Object.freeze({move,nearby,discover,setTime,setPosition,setPositionNearestWalkable,setInteriorPosition,setSaveSlot,setWorldObstacles,snapshot});
 }

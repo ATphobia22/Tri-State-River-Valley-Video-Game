@@ -139,15 +139,35 @@ export async function installSharedActivities({scene,adventure,qa}){
  };
  onControl('world-season','change',applyEnvironment);
  onControl('world-weather','change',applyEnvironment);
- onControl('world-time','input',node=>{
+ const applyWorldTime=node=>{
   const hour=Number(node.value);
-  if(session.setTime(hour)){adventure.setTime(hour);emitEnvironment();updateOutcome('World time set to '+hour.toFixed(2)+'.');}
- });
+  const sessionAccepted=session.setTime(hour);
+  if(!sessionAccepted){
+   qa.worldTimeControl={requested:hour,sessionAccepted:false,gameAccepted:false};
+   updateOutcome('World time was rejected by the canonical save rules.');
+   return;
+  }
+  const gameAccepted=adventure.setTime(hour);
+  qa.worldTimeControl={requested:hour,sessionAccepted:true,gameAccepted,
+   sessionTime:session.snapshot().save.time,gameTime:adventure.snapshot().hour};
+  if(!gameAccepted)throw new Error('The live game clock rejected the canonical world time.');
+  qa.hour=hour;qa.worldTime=hour;
+  emitEnvironment();
+  updateOutcome('World time set to '+hour.toFixed(2)+'.');
+ };
+ onControl('world-time','input',applyWorldTime);
+ onControl('world-time','change',applyWorldTime);
  onControl('region-travel','click',()=>{
   const id=find('county-region')?.value,stage=REGION_STAGES[id];
   if(!stage){updateOutcome('Choose a valid Posey County region.');return;}
-  if(!adventure.setPosition(stage.x,stage.z)){updateOutcome('That regional landing area is blocked.');return;}
+  const moved=adventure.setPositionNearestWalkable(stage.x,stage.z,true,48);
+  if(!moved){updateOutcome('No collision-free regional landing area is available.');return;}
+  const position=adventure.snapshot().position;
+  const offsetMeters=Math.hypot(position.x-stage.x,position.z-stage.z);
   const result=session.visitRegion(id);
+  if(result.result==='invalid')throw new Error('The canonical save rules rejected region '+id+'.');
+  qa.regionTravel={state:'arrived',region:id,target:{x:stage.x,z:stage.z},
+   position:{x:position.x,z:position.z},offsetMeters,collisionSafe:true};
   emitEnvironment();
   updateOutcome(stage.title+': '+result.result+(result.result==='discovered'?' · +35 coins · +45 XP':''));
  });

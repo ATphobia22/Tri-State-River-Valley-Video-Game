@@ -23,4 +23,5 @@ try{const savedQuality=localStorage.getItem("river-valley-quality");if(["low","m
 $("quality")?.addEventListener("change",event=>{try{localStorage.setItem("river-valley-quality",event.target.value);}catch{}});
 if(window.matchMedia("(max-width: 760px)").matches){panel?.classList.add("collapsed");const toggle=$("panel-toggle");if(toggle){toggle.setAttribute("aria-expanded","false");toggle.textContent="Show adventure panel";}}
 requestAnimationFrame(()=>$("menu-start")?.focus());
+window.__RIVER_UI_READY__ = true;
 })();

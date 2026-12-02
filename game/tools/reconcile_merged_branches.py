@@ -72,14 +72,23 @@ def reconcile(api, apply=False, max_delete=100):
     # Treat it as merged only when the *exact* branch HEAD is the source HEAD
     # of a merged PR whose merge commit remains an ancestor of current main.
     merged_prs = {}
+    closed_unmerged_prs = {}
     for pr in paged(api, "/pulls?state=closed"):
         head, base = pr.get("head") or {}, pr.get("base") or {}
-        if (pr.get("merged_at") and pr.get("merge_commit_sha")
-                and head.get("repo") and head["repo"].get("full_name") == api.repository
-                and base.get("ref") == "main" and head.get("ref") and head.get("sha")):
+        same_repo_main = (
+            head.get("repo") and head["repo"].get("full_name") == api.repository
+            and base.get("ref") == "main" and head.get("ref") and head.get("sha")
+        )
+        if same_repo_main and pr.get("merged_at") and pr.get("merge_commit_sha"):
             merged_prs.setdefault(head["ref"], []).append(
                 {"head_sha": head["sha"], "merge_sha": pr["merge_commit_sha"],
                  "number": pr.get("number")})
+        elif (same_repo_main and not pr.get("merged_at")
+              and not pr.get("merge_commit_sha")):
+            # Closed unmerged PRs are explicit abandonment signals. Only the
+            # exact rejected head can be pruned; later branch pushes are retained.
+            closed_unmerged_prs.setdefault(head["ref"], []).append(
+                {"head_sha": head["sha"], "number": pr.get("number")})
     branches = paged(api, "/branches")
     results, deleted = [], 0
     for branch in branches:
@@ -99,9 +108,35 @@ def reconcile(api, apply=False, max_delete=100):
                     row["status"] = "COMPARE_UNAVAILABLE"
                 elif row["ahead_by"] != 0:
                     row["status"] = "UNMERGED_UNIQUE_COMMITS"
+                    # A closed, unmerged PR is eligible only when the current
+                    # branch still points at that exact rejected PR head.
+                    for pr in closed_unmerged_prs.get(name, []):
+                        if pr["head_sha"] != row["branch_sha"]:
+                            continue
+                        row["closed_pr"] = pr["number"]
+                        if compare.get("base_commit", {}).get("sha") != main_sha:
+                            row["status"] = "MAIN_MOVED"
+                            break
+                        current = api.get("/branches/" + quote(name, safe=""))
+                        if current.get("commit", {}).get("sha") != row["branch_sha"]:
+                            row["status"] = "BRANCH_MOVED"
+                        elif current.get("protected"):
+                            row["status"] = "BECAME_PROTECTED"
+                        elif api.get("/branches/main")["commit"]["sha"] != main_sha:
+                            row["status"] = "MAIN_MOVED"
+                        elif deleted >= max_delete:
+                            row["status"] = "DELETE_LIMIT"
+                        elif not apply:
+                            row["status"] = "SAFE_CLOSED_UNMERGED_PR_DRY_RUN"
+                        else:
+                            api.delete("/git/refs/heads/" + quote(name, safe="/"))
+                            row["status"] = "DELETED_CLOSED_UNMERGED_PR"
+                            deleted += 1
+                        break
                     # Squash merges change commit ancestry. Confirm both
                     # the PR HEAD lease and the merge commit's main ancestry.
-                    for pr in merged_prs.get(name, []):
+                    for pr in (merged_prs.get(name, [])
+                               if row["status"] == "UNMERGED_UNIQUE_COMMITS" else []):
                         if pr["head_sha"] != row["branch_sha"]:
                             continue
                         merge = api.get("/compare/" + quote(pr["merge_sha"], safe="") + "...main")
@@ -153,6 +188,8 @@ def reconcile(api, apply=False, max_delete=100):
         "error_count": sum(r["status"] == "API_ERROR" for r in results),
         "retained_unmerged": sum(r["status"] == "UNMERGED_UNIQUE_COMMITS" for r in results),
         "verified_squash_merges": sum(r["status"] in ("SAFE_SQUASH_MERGE_DRY_RUN", "DELETED_VERIFIED_SQUASH_MERGE") for r in results),
+        "closed_unmerged_pr_branches_deleted": sum(r["status"] == "DELETED_CLOSED_UNMERGED_PR" for r in results),
+        "closed_unmerged_pr_branches_dry_run": sum(r["status"] == "SAFE_CLOSED_UNMERGED_PR_DRY_RUN" for r in results),
         "branches": results,
     }
 
