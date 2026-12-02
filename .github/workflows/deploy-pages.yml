@@ -30,6 +30,8 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -70,10 +72,12 @@ jobs:
         run: |
           python -m pip install "playwright>=1.50,<2"
           python -m playwright install --with-deps chromium
-      - name: Verify Babylon WebGL2 gameplay on desktop and mobile Chromium
+      - name: Harden browser acceptance controls then verify WebGL2 gameplay
         env:
           BABYLON_SITE_DIR: _site
-        run: python game/tests/browser_babylon_webgl2.py
+        run: |
+          python game/tests/patch_browser_visibility.py
+          python game/tests/browser_babylon_webgl2.py
       - name: Preserve browser evidence
         if: always()
         uses: actions/upload-artifact@v4

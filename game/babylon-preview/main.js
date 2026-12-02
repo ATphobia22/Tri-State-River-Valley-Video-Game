@@ -19,6 +19,7 @@ import {createBabylonPerformanceProfiler} from './performance-profiler.mjs';
 import {mountGeographicStage} from './geo-stage.mjs';
 import {createPhysicsRuntime} from './physics-runtime.mjs';
 import {createCinematicLighting} from './cinematic-lighting.mjs';
+import {installEnvironmentCoordinator} from './environment-coordinator.mjs';
 import {detectBrowserCapabilities,chooseComputeProfile} from './runtime-capabilities.mjs';
 const canvas=document.getElementById('babylon-world');
 const status=document.getElementById('status');
@@ -105,7 +106,6 @@ const physicsQaMode=new URLSearchParams(location.search).get('qa')==='physics';
 if(physicsQaMode){
  qa.runPhysicsAcceptance=async()=>{
   if(!physicsRuntime?.enabled)return Object.freeze({state:'fallback',reason:physicsRuntime?.snapshot?.().reason||'Havok is not initialized'});
-  // Isolated acceptance geometry lives outside the playable world bounds; never tear down live world colliders.
   const x=-700,z=-700,y=0,ids=[
    'qa-acceptance-floor','qa-acceptance-ramp','qa-acceptance-step','qa-acceptance-wall'
   ];
@@ -202,8 +202,6 @@ function attachPhysicsRuntime(){
   playerPhysicsAttachAttempts++;
   const position=adventure.snapshot().position;
   const sampledGround=geography?.terrain?.heightAtLocal(position.x,position.z);
-  // The initial spawn can sit outside the current terrain tile extent. Match the
-  // playable's ground sampler: only finite terrain samples are valid elevations.
   const ground=Number.isFinite(sampledGround)?sampledGround:0;
   let character=null;
   try{
@@ -276,6 +274,12 @@ void geography.ready.then(info=>{
  for(const mesh of geography.courthouse?.meshes||[])staticShadowCasters.add(mesh);
  qa.meshCount=scene.meshes.length;
  applyQuality(quality.value);
+ if(!environmentCoordinator){
+  environmentCoordinator=installEnvironmentCoordinator({
+   scene,lighting:cinematicLighting,vegetation:geography.vegetation||null,applyQuality,qa
+  });
+  qa.environmentCoordinator=environmentCoordinator.snapshot;
+ }
  attachPhysicsRuntime();
 }).catch(error=>{
  geographicState='unavailable';
@@ -291,6 +295,7 @@ adventure=installPlayable({
 const hud=createBabylonHud(scene,qa);
 qa.gui={state:'ready',package:'@babylonjs/gui',hud:'fullscreen-2d',pointerTransparent:true};
 qa.lighting=cinematicLighting.snapshot;
+let environmentCoordinator=null;
 const lightingObserver=scene.onBeforeRenderObservable.add(()=>{
  qa.lighting=cinematicLighting.update(qa.hour??16);
  hud.update(qa);
@@ -298,8 +303,6 @@ const lightingObserver=scene.onBeforeRenderObservable.add(()=>{
 sharedActivities=await installSharedActivities({scene,adventure,qa});
 if(physicsQaMode)qa.seedSaveSlot=(slot,save)=>sharedActivities.seedSaveSlot(slot,save);
 attachPhysicsRuntime();
-// Checkpoint reconciliation: existing discovered waypoints earn canonical legacy
-// rewards exactly once, including saves created before the shared-rule migration.
 for(const id of adventure.snapshot().discovered)sharedActivities.onDiscover(id);
 const media=installLocalMedia();
 const heroAbort=new AbortController();
@@ -336,4 +339,4 @@ const renderSupervisor=createFrameSupervisor({
 });
 engine.runRenderLoop(()=>renderSupervisor.tick());
 window.addEventListener('resize',()=>engine.resize());
-window.addEventListener('pagehide',()=>{panelToggle?.removeEventListener('click',togglePanel);heroAbort.abort();physicsAbort.abort();performanceProfiler?.dispose();physicsRuntime?.dispose();media?.dispose();void sharedActivities?.dispose();hud.dispose();scene.onBeforeRenderObservable.remove(lightingObserver);geography.dispose();engine.stopRenderLoop();scene.dispose();engine.dispose();},{once:true});
+window.addEventListener('pagehide',()=>{panelToggle?.removeEventListener('click',togglePanel);heroAbort.abort();physicsAbort.abort();performanceProfiler?.dispose();physicsRuntime?.dispose();media?.dispose();void sharedActivities?.dispose();hud.dispose();environmentCoordinator?.dispose();scene.onBeforeRenderObservable.remove(lightingObserver);geography.dispose();engine.stopRenderLoop();scene.dispose();engine.dispose();},{once:true});
