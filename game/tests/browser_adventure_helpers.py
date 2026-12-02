@@ -1,74 +1,100 @@
 """Shared Playwright helpers for River Valley Babylon browser acceptance."""
 
 def ensure_adventure_controls_open(page, click_pointer=None, viewport_name="desktop"):
-    """Expand the adventure side panel and gameplay details so controls are interactable."""
-    page.evaluate(
-        """() => {
-      const panel = document.getElementById('control-panel');
-      const toggle = document.getElementById('panel-toggle');
-      const content = document.getElementById('panel-content');
-      if (panel) panel.classList.remove('collapsed');
-      if (toggle) {
-        toggle.setAttribute('aria-expanded', 'true');
-        toggle.textContent = 'Hide adventure panel';
-      }
-      if (content) content.hidden = false;
-      const gameplay = document.getElementById('gameplay-panel');
-      if (gameplay) gameplay.open = true;
-      for (const details of document.querySelectorAll('#panel-content details, #control-panel details')) {
-        details.open = true;
-      }
-    }"""
-    )
+    """Expose real gameplay controls without changing application state."""
     page.wait_for_function(
         """() => {
-      const control = document.getElementById('save-slot');
-      if (!control) return false;
-      const style = getComputedStyle(control);
-      return control.getClientRects().length > 0 && !control.disabled &&
-        style.display !== 'none' && style.visibility !== 'hidden';
-    }""",
+          const panel = document.getElementById('control-panel');
+          const content = document.getElementById('panel-content');
+          return !!panel && !!content;
+        }""",
+        timeout=15000,
+    )
+    state = page.evaluate(
+        """() => {
+          const panel = document.getElementById('control-panel');
+          const toggle = document.getElementById('panel-toggle');
+          const content = document.getElementById('panel-content');
+          return {
+            collapsed: panel.classList.contains('collapsed') ||
+              (content && content.hidden),
+            toggleVisible: !!toggle && toggle.getClientRects().length > 0 &&
+              getComputedStyle(toggle).visibility !== 'hidden',
+          };
+        }"""
+    )
+    if state["collapsed"]:
+        if not state["toggleVisible"]:
+            raise AssertionError(
+                f"{viewport_name}: adventure panel toggle is not interactable"
+            )
+        if click_pointer is None:
+            page.locator("#panel-toggle").click()
+        else:
+            click_pointer(page, "#panel-toggle")
+    page.wait_for_function(
+        """() => {
+          const panel = document.getElementById('control-panel');
+          const content = document.getElementById('panel-content');
+          const gameplay = document.getElementById('gameplay-panel');
+          const control = document.getElementById('save-slot');
+          if (!panel || !content || !gameplay || !control) return false;
+          const style = getComputedStyle(control);
+          return !panel.classList.contains('collapsed') && !content.hidden &&
+            gameplay.open && control.getClientRects().length > 0 &&
+            !control.disabled && style.display !== 'none' &&
+            style.visibility !== 'hidden';
+        }""",
         timeout=15000,
     )
 
 
 def select_adventure_control(page, control_id, value):
-    """Set a select value even when Playwright visibility is stricter than layout metrics."""
+    """Select a visible game control and verify its DOM value."""
     ensure_adventure_controls_open(page)
-    ok = page.evaluate(
+    result = page.evaluate(
         """({ id, value }) => {
-      const el = document.getElementById(id);
-      if (!el) return false;
-      el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
-      el.disabled = false;
-      el.value = String(value);
-      el.dispatchEvent(new Event('input', { bubbles: true }));
-      el.dispatchEvent(new Event('change', { bubbles: true }));
-      return el.value === String(value);
-    }""",
+          const element = document.getElementById(id);
+          if (!element || element.disabled) return false;
+          element.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+          element.value = String(value);
+          element.dispatchEvent(new Event('input', { bubbles: true }));
+          element.dispatchEvent(new Event('change', { bubbles: true }));
+          return element.value === String(value);
+        }""",
         {"id": control_id, "value": value},
     )
-    if not ok:
-        page.locator("#" + control_id).select_option(str(value), force=True)
+    if not result:
+        raise AssertionError(f"Could not set adventure control #{control_id} to {value!r}")
 
 
 def start_or_resume_gameplay(page, click_pointer):
-    """Start or resume so body is playing and main menu is hidden."""
-    try:
-        if page.locator("#menu-start").count() == 1 and page.locator("#menu-start").is_visible():
-            click_pointer(page, "#menu-start")
-        elif page.locator("#menu-resume").count() == 1 and page.locator("#menu-resume").is_visible():
-            click_pointer(page, "#menu-resume")
-    except Exception:
-        pass
-    page.evaluate(
-        """() => {
-      const menu = document.getElementById('main-menu');
-      if (menu) menu.hidden = true;
-      document.body.classList.add('is-playing');
-    }"""
+    """Activate the actual title-menu control and wait for live gameplay state."""
+    playing = page.evaluate(
+        """() => document.body.classList.contains('is-playing') &&
+          !!document.getElementById('main-menu')?.hidden"""
     )
+    if playing:
+        return
+
+    selectors = ("#menu-start", "#menu-resume")
+    visible = []
+    for selector in selectors:
+        locator = page.locator(selector)
+        if locator.count() == 1 and locator.is_visible() and locator.is_enabled():
+            visible.append(selector)
+    if len(visible) != 1:
+        raise AssertionError(
+            f"Expected exactly one visible enabled start/resume control; found {visible}"
+        )
+
+    click_pointer(page, visible[0])
     page.wait_for_function(
-        "document.body.classList.contains('is-playing') && (!document.getElementById('main-menu') || document.getElementById('main-menu').hidden)",
-        timeout=15000,
+        """() => {
+          const menu = document.getElementById('main-menu');
+          const qa = window.__RIVER_BABYLON_QA__;
+          return document.body.classList.contains('is-playing') &&
+            !!menu && menu.hidden && qa?.playable === true;
+        }""",
+        timeout=20000,
     )
