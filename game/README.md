@@ -54,11 +54,12 @@ For actual browser acceptance, install Playwright Chromium and run `python game/
 | River Explorer | Skinned 27-joint GLB with ten individually articulated fingers, 13 original animation clips, foot-contact corrections, tool grips, cinematic Character Studio and photo capture |
 | Walking and driving | Camera-relative movement, acceleration, jump, collision against extruded building-footprint polygons, terrain-aware follow camera and visually damped four-point vehicle suspension |
 | Posey County Atlas | Indiana GIO county outline (FIPS 18129) and Census centers for five towns; selection and local save progression; four **illustrative**, playable regional 3D destinations |
-| Scout | Animated terrain-following dog with follow, sit, come, fetch, bonding and directional tracking hints |
+| Scout's Trail | 3D companion training with follow, sit, stay, fetch and track commands; persistent bond, command counts and bounded family-coin rewards |
 | Hunting | Three fictional animal models (deer, turkey and rabbit), bounded moving target and non-graphic tracking interactions |
-| Fishing | Riverbank setting, bobber/fish animation, reel timing and inventory rewards |
-| Farming | Nine persistent corn plots, planting, watering and harvesting; barn, grain silo, pump, scarecrow and crop-growth visuals |
-| Cooking | Campfire kitchen, inventory-consuming ingredients and six recipes with progression rewards |
+| Fishing | Riverbank setting, bobber/fish animation, reel timing, River Pro Rod and Fishing Focus upgrades |
+| Farming | Nine persistent corn plots, planting, watering and harvesting; Garden Tool Kit and Growing Skills affect crop growth |
+| The Gathering | Dedicated campfire kitchen, inventory-consuming recipes, family prep table and cooking-mastery upgrades |
+| Tuckers Sporting Goods | Walk-up 3D storefront inside The Gathering, responsive shop UI, shared family wallet, equipment loadouts and pantry packs |
 | World visuals | Season/weather/daylight, terrain LOD, 709-road/4,819-footprint optional Mount Vernon visual reference, locally generated brick/clapboard/stone/steel/board-batten/roof textures, instanced reeds/rocks/flowers and quality-tiered instanced meadow |
 | Sound and performance | Offline synthesized footsteps/biome cues, user-gesture audio activation, bounded FPS telemetry and JSON export; resolution adaptation on slow WebGL frames |
 | Offline and accessibility | Downloadable single-file offline HTML, no website service worker, gamepad/touch/keyboard-style interfaces where implemented, 2D illustrated fallback, local saves |
