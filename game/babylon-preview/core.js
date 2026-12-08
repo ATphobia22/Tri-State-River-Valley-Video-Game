@@ -88,9 +88,9 @@ function recordEnvironment(world,{weather,season,region,cell=null}){
  const seq=world.seq+1,event={seq,type:'environment',at:world.elapsedSeconds,weather,season,region,cell};
  return {...world,weather,season,region,cell,seq,events:[...world.events,event].slice(-WORLD_EVENT_LIMIT),cells:applyCellObservation(world.cells||[],event)};
 }
-const PROGRESSION_SKILLS=Object.freeze(['fishing','tracking','gardening','cooking']);
+const PROGRESSION_SKILLS=Object.freeze(['fishing','tracking','gardening','cooking','scout']);
 const PROGRESSION_EQUIPMENT=Object.freeze({
- 'river-rod':'fishing','field-guide':'tracking','garden-kit':'farming','trail-boots':'movement'
+ 'river-rod':'fishing','field-guide':'tracking','garden-kit':'farming','trail-boots':'movement','scout-whistle':'scout'
 });
 const PROGRESSION_ITEM_KEYS=Object.freeze(['pantryPack']);
 const LEGACY_INVENTORY_KEYS=Object.freeze(['venison','hides','fishFillet','crops','soy','pumpkin','tomato']);
@@ -143,7 +143,7 @@ function cleanProgression(raw){
  const ownedEquipment=[...new Set((Array.isArray(source.ownedEquipment)?source.ownedEquipment:[])
   .filter(id=>Object.hasOwn(PROGRESSION_EQUIPMENT,id)))];
  const rawEquipped=source.equipped&&typeof source.equipped==='object'?source.equipped:{};
- const equipped={fishing:null,tracking:null,farming:null,movement:null};
+ const equipped={fishing:null,tracking:null,farming:null,movement:null,scout:null};
  for(const slot of Object.keys(equipped)){
   const id=rawEquipped[slot];
   if(typeof id==='string'&&PROGRESSION_EQUIPMENT[id]===slot&&ownedEquipment.includes(id))equipped[slot]=id;
