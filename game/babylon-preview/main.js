@@ -303,6 +303,8 @@ const lightingObserver=scene.onBeforeRenderObservable.add(()=>{
  hud.update(qa);
 });
 sharedActivities=await installSharedActivities({scene,adventure,qa});
+const requestedActivity=new URLSearchParams(window.location.search).get('activity');
+if(requestedActivity)qa.activityDeepLink=sharedActivities.enterActivity(requestedActivity);
 if(physicsQaMode)qa.seedSaveSlot=(slot,save)=>sharedActivities.seedSaveSlot(slot,save);
 attachPhysicsRuntime();
 for(const id of adventure.snapshot().discovered)sharedActivities.onDiscover(id);
