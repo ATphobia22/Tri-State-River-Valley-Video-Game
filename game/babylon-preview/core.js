@@ -88,14 +88,41 @@ function recordEnvironment(world,{weather,season,region,cell=null}){
  const seq=world.seq+1,event={seq,type:'environment',at:world.elapsedSeconds,weather,season,region,cell};
  return {...world,weather,season,region,cell,seq,events:[...world.events,event].slice(-WORLD_EVENT_LIMIT),cells:applyCellObservation(world.cells||[],event)};
 }
+const PROGRESSION_SKILLS=Object.freeze(['fishing','tracking','gardening','cooking']);
+const PROGRESSION_EQUIPMENT=Object.freeze({
+ 'river-rod':'fishing','field-guide':'tracking','garden-kit':'farming','trail-boots':'movement'
+});
+const PROGRESSION_ITEM_KEYS=Object.freeze(['pantryPack']);
+function cleanProgression(raw){
+ const source=raw&&typeof raw==='object'?raw:{};
+ const rawSkills=source.skills&&typeof source.skills==='object'?source.skills:{};
+ const skills=Object.fromEntries(PROGRESSION_SKILLS.map(key=>[
+  key,clamp(Math.floor(num(rawSkills[key])),0,3)
+ ]));
+ const ownedEquipment=[...new Set((Array.isArray(source.ownedEquipment)?source.ownedEquipment:[])
+  .filter(id=>Object.hasOwn(PROGRESSION_EQUIPMENT,id)))];
+ const rawEquipped=source.equipped&&typeof source.equipped==='object'?source.equipped:{};
+ const equipped={fishing:null,tracking:null,farming:null,movement:null};
+ for(const slot of Object.keys(equipped)){
+  const id=rawEquipped[slot];
+  if(typeof id==='string'&&PROGRESSION_EQUIPMENT[id]===slot&&ownedEquipment.includes(id))equipped[slot]=id;
+ }
+ const rawItems=source.items&&typeof source.items==='object'?source.items:{};
+ const items=Object.fromEntries(PROGRESSION_ITEM_KEYS.map(key=>[
+  key,clamp(Math.floor(num(rawItems[key])),0,9999)
+ ]));
+ return {skills,ownedEquipment,equipped,items};
+}
 function freshSave(name){return {
  version:3,name:safeName(name),coins:0,xp:0,level:1,completed:[],inventory:{corn:0,fish:0,game:0,meals:0},
+ progression:cleanProgression(null),
  position:{x:-30,z:503},farmPlots:Array(9).fill(0),homestead:false,mode:'walk',time:15.5,weather:'clear',season:'summer',pet:true,muted:false,scoutBond:0,scoutLastRewardAt:0,countyRegion:'mount-vernon',countyVisited:['mount-vernon'],lastMeal:null,worldSimulation:cleanWorldSimulation(null)
 };}
 function validateSave(raw){
  let base=freshSave(raw&&raw.name);
  if(!raw||typeof raw!=='object') return base;
  base.inventory=Object.fromEntries(['corn','fish','game','meals'].map(k=>[k,clamp(Math.floor(num(raw.inventory&&raw.inventory[k])),0,9999)]));
+ base.progression=cleanProgression(raw.progression);
  base.coins=clamp(Math.floor(num(raw.coins)),0,1000000);
  base.xp=clamp(Math.floor(num(raw.xp)),0,1000000);
  base.level=1+Math.floor(base.xp/100);
@@ -137,14 +164,15 @@ function buildHomestead(raw){
  s.coins-=250;s.homestead=true;
  return {save:s,result:'built'};
 }
-function farmAction(raw,index,now){
+function farmAction(raw,index,now,growthMs=8000){
  let s=validateSave(raw);
  if(!Number.isInteger(index)||index<0||index>=9)return {save:s,result:'invalid'};
  now=Math.max(0,Math.floor(num(now)));
+ const duration=clamp(Math.floor(num(growthMs,8000)),1000,60000);
  const ready=s.farmPlots[index];
  if(ready===0){
    if(s.coins<15)return {save:s,result:'needs-coins'};
-   s.coins-=15;s.farmPlots[index]=now+8000;
+   s.coins-=15;s.farmPlots[index]=now+duration;
    return {save:s,result:'planted'};
  }
  if(now<ready)return {save:s,result:'growing'};
@@ -161,10 +189,11 @@ function waterFarm(raw,now){
  return {save:s,result:'watered'};
 }
 // Family-friendly fictional hunting target challenge; no real-world hunting rules implied.
-function huntShot(raw,aim,target,now,expiresAt){
+function huntShot(raw,aim,target,now,expiresAt,tolerance=.125){
  let s=validateSave(raw);
  if(!Number.isFinite(now)||now>expiresAt)return {save:s,result:'expired'};
- if(!Number.isFinite(aim)||!Number.isFinite(target)||aim<0||aim>1||target<0||target>1||Math.abs(aim-target)>.125)return {save:s,result:'missed'};
+ const aimTolerance=Number.isFinite(tolerance)?clamp(tolerance,.05,.5):.125;
+ if(!Number.isFinite(aim)||!Number.isFinite(target)||aim<0||aim>1||target<0||target>1||Math.abs(aim-target)>aimTolerance)return {save:s,result:'missed'};
  s=gainReward(s,35,60);s.inventory.game=clamp(s.inventory.game+1,0,9999);
  return {save:s,result:'hit'};
 }
@@ -190,12 +219,13 @@ const RECIPES=Object.freeze({
  harvestSoup:{title:'Harvest Garden Soup',ingredients:{corn:3},coins:50,xp:80},
  trailSupper:{title:'Explorer Trail Supper',ingredients:{game:1,fish:1},coins:115,xp:120}
 });
-function cookRecipe(raw,id){
+function cookRecipe(raw,id,coinMultiplier=1){
  let s=validateSave(raw);const recipe=RECIPES[id];
  if(!recipe)return {save:s,result:'invalid'};
  if(Object.entries(recipe.ingredients).some(([k,n])=>s.inventory[k]<n))return {save:s,result:'ingredients'};
  for(const [k,n] of Object.entries(recipe.ingredients))s.inventory[k]-=n;
- s=gainReward(s,recipe.coins,recipe.xp);s.inventory.meals=clamp(s.inventory.meals+1,0,9999);s.lastMeal=id;
+ const rewardMultiplier=Number.isFinite(coinMultiplier)?clamp(coinMultiplier,1,2):1;
+ s=gainReward(s,Math.round(recipe.coins*rewardMultiplier),recipe.xp);s.inventory.meals=clamp(s.inventory.meals+1,0,9999);s.lastMeal=id;
  return {save:s,result:'cooked'};
 }
 function visitCountyRegion(raw,id){
