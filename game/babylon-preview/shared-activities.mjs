@@ -7,10 +7,10 @@ export const ACTIVITY_SITES=Object.freeze({
  fish:Object.freeze({x:-38,z:49,radius:20,title:'River Pier'}),
  hunt:Object.freeze({x:38,z:49,radius:16,title:'Oak Grove Wildlife'}),
  farm:Object.freeze({x:0,z:-50,radius:16,title:'Valley Farm'}),
- cook:Object.freeze({x:0,z:-50,radius:16,title:'The Gathering'})
+ cook:Object.freeze({x:0,z:-90,radius:16,title:'The Gathering'})
 });
 export const TUCKERS_SHOP_SITE=Object.freeze({
- x:14,z:-50,radius:8,title:'Tuckers Sporting Goods'
+ x:14,z:-90,radius:8,title:'Tuckers Sporting Goods'
 });
 export const TUCKERS_SHOP_CATALOG=Object.freeze([
  Object.freeze({id:'river-rod',name:'River Pro Rod',category:'equipment',slot:'fishing',cost:220,
