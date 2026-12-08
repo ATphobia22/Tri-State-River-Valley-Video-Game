@@ -1,12 +1,12 @@
 # River Valley — A Family Adventure
 
-[**Play now (Babylon.js production)**](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/) · [Offline ZIP](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/downloads/River_Valley_Babylon_Offline.zip) · [Game guide](game/README.md) · [Release 1.16.1 notes](game/docs/PRODUCTION_RELEASE_1.16.1.md)
+[**Play now (Babylon.js production)**](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/) · [Offline ZIP](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/downloads/River_Valley_Babylon_Offline.zip) · [Game guide](game/README.md) · [Release 1.17.0 notes](game/docs/PRODUCTION_RELEASE_1.17.0.md)
 
-Family-friendly 3D browser adventure inspired by **Mount Vernon, Posey County, Indiana** and the Ohio–Wabash River Valley. Play as River Explorer with Scout; fish, farm, cook, hunt, and explore downtown and river landmarks. Progress saves locally in the browser.
+Family-friendly 3D browser adventure inspired by **Mount Vernon, Posey County, Indiana** and the Ohio–Wabash River Valley. Play as River Explorer with Scout; fish, farm, gather at The Gathering, shop at Tuckers Sporting Goods, hunt, and explore downtown and river landmarks. Shared family coins, skills and equipment persist across minigames in each save slot. Progress saves locally in the browser.
 
 | | |
 | --- | --- |
-| **Version** | **1.16.1** (`game/package.json`) |
+| **Version** | **1.17.0** (`game/package.json`) |
 | **Runtime** | **Babylon.js 9.37.2** only |
 | **Graphics** | WebGPU preferred → WebGL2 fallback (WebGL1 disabled) |
 | **Physics** | Havok V2 when WASM SIMD is available |
@@ -30,7 +30,9 @@ Hosted site does **not** register a service worker. Use the offline ZIP for air-
 
 - Playable local stage: terrain, imagery, streets, buildings, interiors, vegetation
 - Six quest landmarks, three save slots, seasons/weather, Scout, homestead
-- Fishing / farming / cooking / hunting progression
+- Fishing, wildlife tracking, farming and The Gathering cooking minigames
+- Walk-up Tuckers Sporting Goods storefront and UI shop with shared-wallet gear, skill upgrades and pantry items
+- Shared save-slot progression and equipment effects across minigames
 - Desktop + phone-sized Chromium acceptance in CI
 
 ## What is **not** claimed
