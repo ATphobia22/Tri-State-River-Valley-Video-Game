@@ -27,7 +27,7 @@ test("repository and game documentation identify the same release", () => {
 
 test("release record distinguishes candidate verification from live deployment", () => {
   const release = fs.readFileSync(releasePath, "utf8");
-  assert.match(release, /Verification gates/);
-  assert.match(release, /Successful GitHub Pages deployment/);
-  assert.match(release, /not a verified live deployment/);
+  assert.match(release, /Browser acceptance and release gates/);
+  assert.match(release, /GitHub Pages deployment workflow/);
+  assert.match(release, /does not claim that the candidate has merged/);
 });
