@@ -7,8 +7,31 @@ export const ACTIVITY_SITES=Object.freeze({
  fish:Object.freeze({x:-38,z:49,radius:20,title:'River Pier'}),
  hunt:Object.freeze({x:38,z:49,radius:16,title:'Oak Grove Wildlife'}),
  farm:Object.freeze({x:0,z:-50,radius:16,title:'Valley Farm'}),
- cook:Object.freeze({x:0,z:-50,radius:16,title:'Camp Kitchen'})
+ cook:Object.freeze({x:0,z:-50,radius:16,title:'The Gathering'})
 });
+export const TUCKERS_SHOP_SITE=Object.freeze({
+ x:14,z:-50,radius:8,title:'Tuckers Sporting Goods'
+});
+export const TUCKERS_SHOP_CATALOG=Object.freeze([
+ Object.freeze({id:'river-rod',name:'River Pro Rod',category:'equipment',slot:'fishing',cost:220,
+  description:'A balanced rod that widens the fish strike window.',effect:'Fishing timing +0.035'}),
+ Object.freeze({id:'field-guide',name:'Posey County Field Guide',category:'equipment',slot:'tracking',cost:190,
+  description:'A pocket guide for reading tracks and animal movement.',effect:'Tracking aim +0.035'}),
+ Object.freeze({id:'garden-kit',name:'Family Garden Tool Kit',category:'equipment',slot:'farming',cost:200,
+  description:'A sturdy hoe, watering can and seed tray.',effect:'Crop growth 20% faster'}),
+ Object.freeze({id:'trail-boots',name:'River Trail Boots',category:'equipment',slot:'movement',cost:240,
+  description:'Lightweight boots made for long days around the valley.',effect:'Movement speed +15%'}),
+ Object.freeze({id:'fishing-focus',name:'Fishing Focus',category:'skill',skill:'fishing',cost:110,maxLevel:3,
+  description:'Practice timing and reading the bite cue.',effect:'Fishing timing +0.025 per level'}),
+ Object.freeze({id:'tracking-focus',name:'Wildlife Tracking',category:'skill',skill:'tracking',cost:120,maxLevel:3,
+  description:'Learn to anticipate the movement of wildlife.',effect:'Tracking aim +0.020 per level'}),
+ Object.freeze({id:'gardening-focus',name:'Growing Skills',category:'skill',skill:'gardening',cost:100,maxLevel:3,
+  description:'Improve planting, soil care and harvest routines.',effect:'Crop growth 10% faster per level'}),
+ Object.freeze({id:'cooking-mastery',name:'Gathering Cookery',category:'skill',skill:'cooking',cost:130,maxLevel:3,
+  description:'Learn to turn pantry ingredients into better family meals.',effect:'Recipe coin rewards +5% per level'}),
+ Object.freeze({id:'pantry-pack',name:'Family Pantry Pack',category:'item',cost:85,
+  description:'A useful bundle of corn and fresh fish for Gathering recipes.',effect:'+2 corn and +1 fish ingredients'})
+]);
 const WAYPOINT_QUESTS=Object.freeze({courthouse:'courthouse',pier:'riverfront',grove:'oak',farm:'farm',dock:'dock',trail:'trail'});
 const validNumber=value=>typeof value==='number'&&Number.isFinite(value);
 const finiteTime=value=>validNumber(value)&&value>=0;
@@ -55,8 +78,9 @@ export function createActivitySession({core,skills,world,storage=null,clock=Date
  function reelFish(aim,now=clock()){
   if(!fishing)return {result:'no-round'};
   if(!goodAim(aim)||!finiteTime(now))return {result:'invalid'};
-  const round=fishing;
-  const outcome=skills.reel(round,now,aim);
+  const round=fishing,progress=save.progression;
+  const tolerance=.145+progress.skills.fishing*.025+(progress.equipped.fishing==='river-rod'?.035:0);
+  const outcome=skills.reel(round,now,aim,tolerance);
   fishing=outcome.round;
   if(outcome.result==='landed'){
    const won=core.landFish(save,round.kind);
@@ -69,7 +93,10 @@ export function createActivitySession({core,skills,world,storage=null,clock=Date
  }
  function farm(index,now=clock()){
   if(!finiteTime(now))return {result:'invalid'};
-  const outcome=core.farmAction(save,index,now);
+  const progress=save.progression;
+  const reduction=progress.skills.gardening*.1+(progress.equipped.farming==='garden-kit'?.2:0);
+  const growthMs=Math.round(8000*(1-Math.min(.65,reduction)));
+  const outcome=core.farmAction(save,index,now,growthMs);
   if(['planted','harvested'].includes(outcome.result))commit(outcome.save);
   return {result:outcome.result,index};
  }
@@ -80,7 +107,8 @@ export function createActivitySession({core,skills,world,storage=null,clock=Date
   return {result:outcome.result};
  }
  function cook(id){
-  const outcome=core.cookRecipe(save,id);
+  const coinMultiplier=1+save.progression.skills.cooking*.05;
+  const outcome=core.cookRecipe(save,id,coinMultiplier);
   if(outcome.result==='cooked')commit(outcome.save);
   return {result:outcome.result,recipe:id};
  }
@@ -97,7 +125,9 @@ export function createActivitySession({core,skills,world,storage=null,clock=Date
   if(!goodAim(aim)||!finiteTime(now))return {result:'invalid'};
   const round=hunting;
   const target=world.huntTargetAt(round,now);
-  const outcome=core.huntShot(save,aim,target,now,round.expiresAt);
+  const progress=save.progression;
+  const tolerance=.125+progress.skills.tracking*.02+(progress.equipped.tracking==='field-guide'?.035:0);
+  const outcome=core.huntShot(save,aim,target,now,round.expiresAt,tolerance);
   hunting=null;
   if(outcome.result==='hit')commit(outcome.save);
   return {result:outcome.result,kind:round.kind,target};
@@ -142,6 +172,53 @@ export function createActivitySession({core,skills,world,storage=null,clock=Date
   if(!['walk','drive'].includes(mode))return false;
   commit({...save,mode});return true;
  }
+ function shopCatalog(){
+  const progress=save.progression;
+  return TUCKERS_SHOP_CATALOG.map(item=>{
+   const level=item.skill?progress.skills[item.skill]:0;
+   const owned=item.category==='equipment'?progress.ownedEquipment.includes(item.id):
+    item.category==='item'?false:level>0;
+   return {...item,level,owned,equipped:item.slot?progress.equipped[item.slot]===item.id:false,
+    price:item.skill?item.cost*(level+1):item.cost};
+  });
+ }
+ function purchaseShopItem(id){
+  const item=TUCKERS_SHOP_CATALOG.find(entry=>entry.id===id);
+  if(!item)return {result:'invalid'};
+  const progress=save.progression;
+  const level=item.skill?progress.skills[item.skill]:0;
+  if(item.category==='equipment'&&progress.ownedEquipment.includes(id))return {result:'owned',id};
+  if(item.skill&&level>=item.maxLevel)return {result:'max-level',id,level};
+  const cost=item.skill?item.cost*(level+1):item.cost;
+  if(save.coins<cost)return {result:'needs-coins',id,cost,coins:save.coins};
+  const next=core.validateSave(save);
+  next.coins-=cost;
+  if(item.category==='equipment'){
+   next.progression.ownedEquipment.push(id);
+   next.progression.equipped[item.slot]=id;
+  }else if(item.category==='skill'){
+   next.progression.skills[item.skill]=level+1;
+  }else if(item.category==='item'){
+   next.progression.items.pantryPack=Math.min(9999,next.progression.items.pantryPack+1);
+   next.inventory.corn=Math.min(9999,next.inventory.corn+2);
+   next.inventory.fish=Math.min(9999,next.inventory.fish+1);
+  }
+  commit(next);
+  return {result:'purchased',id,cost,coins:save.coins,progression:core.validateSave(save).progression};
+ }
+ function equipShopItem(id){
+  const item=TUCKERS_SHOP_CATALOG.find(entry=>entry.id===id&&entry.category==='equipment');
+  if(!item)return {result:'invalid'};
+  if(!save.progression.ownedEquipment.includes(id))return {result:'not-owned',id};
+  if(save.progression.equipped[item.slot]===id)return {result:'equipped',id,slot:item.slot};
+  const next=core.validateSave(save);
+  next.progression.equipped[item.slot]=id;
+  commit(next);
+  return {result:'equipped',id,slot:item.slot};
+ }
+ function movementSpeedMultiplier(){
+  return save.progression.equipped.movement==='trail-boots'?1.15:1;
+ }
  function snapshot(now=clock()){
   const timestamp=finiteTime(now)?now:0;
   return {
@@ -156,6 +233,7 @@ export function createActivitySession({core,skills,world,storage=null,clock=Date
  return Object.freeze({
   key,slot,discover,castFish,reelFish,farm,waterFarm,cook,trackAnimal,shootAnimal,
   setTime,setEnvironment,visitRegion,buildHomestead,setPet,setMuted,setMode,
+  shopCatalog,purchaseShopItem,equipShopItem,movementSpeedMultiplier,
   snapshot,wildlife,canUse:canUseActivity,recipes:()=>core.RECIPES,
   species:()=>skills.SPECIES
  });
