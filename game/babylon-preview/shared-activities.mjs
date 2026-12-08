@@ -257,8 +257,6 @@ export function createActivitySession({core,skills,world,storage=null,clock=Date
   const landingZ=site.z+Math.min(10,site.radius*.6);
   const moved=adventure.setPositionNearestWalkable(site.x,landingZ,true,48);
   if(!moved)return {result:'blocked',activity:id};
-  updateUI();
-  updateOutcome('Entered '+(id==='gathering'?'The Gathering':id==='scout'?"Scout's Trail":site.title)+'.');
   return {result:'entered',activity:id,position:adventure.snapshot().position};
  }
  function snapshot(now=clock()){
