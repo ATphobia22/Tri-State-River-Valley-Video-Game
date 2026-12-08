@@ -22,6 +22,7 @@ async function setup(coins=0,storage=memory()){
 test('cooking is presented as The Gathering and Tuckers Sporting Goods is an activity destination',async()=>{
  const {ACTIVITY_SITES,TUCKERS_SHOP_SITE}=await load;
  assert.equal(ACTIVITY_SITES.cook.title,'The Gathering');
+ assert.equal(ACTIVITY_SITES.scout.title,\"Scout's Trail\");
  assert.equal(TUCKERS_SHOP_SITE.title,'Tuckers Sporting Goods');
 });
 
@@ -131,7 +132,7 @@ test('The Gathering and Tuckers storefront have a real Babylon world model, UI s
  const playable=fs.readFileSync(path.join(root,'babylon-preview/playable.mjs'),'utf8');
  const main=fs.readFileSync(path.join(root,'babylon-preview/main.js'),'utf8');
  for(const id of ['open-tuckers-shop','tuckers-shop-dialog','tuckers-shop-items',
-  'tuckers-shop-coins','tuckers-shop-close','tuckers-shop-status'])
+  'tuckers-shop-coins','tuckers-shop-close','tuckers-shop-status','scout-follow','scout-sit','scout-stay','scout-fetch','scout-track'])
   assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(html,/The Gathering/);
  assert.match(html,/Tuckers Sporting Goods/);
@@ -140,6 +141,8 @@ test('The Gathering and Tuckers storefront have a real Babylon world model, UI s
  assert.match(ui,/equipShopItem/);
  assert.match(ui,/shopCatalog/);
  assert.match(ui,/onInteract/);
+ assert.match(ui,/enterActivity/);
+ assert.match(main,/requestedActivity/);
  assert.match(stage,/Tuckers Sporting Goods/);
  assert.match(stage,/MeshBuilder\.CreateBox/);
  assert.match(stage,/TUCKERS/);
