@@ -576,8 +576,9 @@ with Server(("127.0.0.1", 0), Handler) as server:
                         page.keyboard.up(key)
                         if sprint:
                             page.keyboard.up("Shift")
-                # Reach the clear central street corridor, then use a slower final alignment
-                # so SwiftShader frame polling cannot overshoot into adjacent building proxies.
+                # Follow the open southbound street to the courthouse plaza first.
+                # Align laterally there rather than crossing the corner building proxy at z=0.
+                walk_until("s", "window.__RIVER_BABYLON_QA__.playerPosition.z >= 16")
                 walk_until("a", "window.__RIVER_BABYLON_QA__.playerPosition.x <= 5")
                 walk_until("a", "window.__RIVER_BABYLON_QA__.playerPosition.x <= 1", sprint=False)
                 page.wait_for_function(
@@ -585,7 +586,6 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     timeout=10000,
                     polling=100
                 )
-                walk_until("s", "window.__RIVER_BABYLON_QA__.playerPosition.z >= 16")
                 page.wait_for_function(
                     "window.__RIVER_BABYLON_QA__?.interiorPrompt?.includes('enter the Posey County Courthouse')",
                     timeout=30000, polling=100
