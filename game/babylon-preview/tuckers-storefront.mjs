@@ -85,7 +85,7 @@ export function mountTuckersStorefront(scene){
     const ax=cursor+x1*scale,ay=centerY+(0.5-y1)*scale;
     const bx=cursor+x2*scale,by=centerY+(0.5-y2)*scale;
     const dx=bx-ax,dy=by-ay,length=Math.hypot(dx,dy);
-    const stroke=box('tuckers-sign-letter-stroke',{width:length,height:scale*.105,depth:.075},
+    const stroke=box('tuckers-sign-letter-stroke',length,scale*.105,.075,
      (ax+bx)/2,(ay+by)/2,z,gold);
     stroke.rotation.z=Math.atan2(dy,dx);
    }
