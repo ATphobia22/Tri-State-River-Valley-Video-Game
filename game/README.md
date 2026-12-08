@@ -19,7 +19,8 @@ The active Babylon runtime uses one canonical family save per selected slot. Fis
 - **The Gathering** replaces the Camp Cooking label and has a dedicated outdoor prep table, picnic benches, campfire and cast-iron cooking pot.
 - **Tuckers Sporting Goods** is a walk-up 3D storefront in the Gathering clearing and can also be opened from the top-bar shop button.
 - Equipment: River Pro Rod, Posey County Field Guide, Family Garden Tool Kit and River Trail Boots.
-- Skill upgrades: Fishing Focus, Wildlife Tracking, Growing Skills and Gathering Cookery, each with three levels.
+- Skill upgrades: Fishing Focus, Wildlife Tracking, Growing Skills, Gathering Cookery and Scout Partnership, each with three levels.
+- Scout equipment: Training Whistle, which improves the shared coin and bond rewards from successful commands.
 - Family Pantry Packs add corn and fish ingredients for recipes.
 - Equipment and skill effects modify the actual fishing, hunting, crop-growth, cooking-reward and player-movement rules. Purchases are charged to the same family coins used by quests and all other minigames.
 
