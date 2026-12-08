@@ -9,7 +9,7 @@ Feature release for the Babylon.js production game. This release turns the forme
 - Renames the cooking activity to The Gathering and moves it to a dedicated clearing, separate from the family farm.
 - Adds an outdoor gathering area with a family prep table, picnic benches, campfire and cast-iron cooking pot.
 - Adds a modeled 3D Tuckers Sporting Goods storefront with siding, roof, awning, lettered sign, glass display windows, interior gear shelves and a walk-up interaction zone.
-- Adds a top-bar shop button and a responsive catalog dialog. Players can also approach the storefront and press **E** to enter.
+- Adds a top-bar shop button and a responsive catalog dialog. Players can also approach the storefront and press **E** to enter. Collision footprints preserve the storefront walls while leaving the entrance open in both the deterministic controller and Havok V2.
 - Uses text-safe DOM rendering for all catalog entries and cleans up shop listeners, scene meshes, materials and textures on disposal.
 
 ## Shared family progression
@@ -19,6 +19,8 @@ Feature release for the Babylon.js production game. This release turns the forme
 - Adds River Pro Rod, Posey County Field Guide, Family Garden Tool Kit and River Trail Boots.
 - Adds three-level Fishing Focus, Wildlife Tracking, Growing Skills and Gathering Cookery upgrades.
 - Adds Family Pantry Packs with corn and fish ingredients.
+- Rebuilds Scout's Trail as a Babylon companion minigame with follow, sit, stay, fetch and track behaviors, persistent command counts, bond rewards and shared-wallet coin/XP rewards.
+- Routes the fishing, cooking and Scout activity-hub entries and legacy bookmarked minigame URLs into the single Babylon runtime. Existing `rv-family-progress-v1` coins, ingredients, Scout bond, command counts, statistics, artifacts, lore and party selection migrate once into canonical save slot zero; existing canonical saves always take precedence.
 - Applies upgrades to actual game rules: fishing timing tolerance, wildlife aim tolerance, crop growth duration, recipe coin rewards and movement speed.
 - Persists purchases in the selected shared save slot through the existing IndexedDB-first storage adapter and localStorage compatibility mirror.
 
