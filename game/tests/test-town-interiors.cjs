@@ -112,7 +112,10 @@ test('Babylon town interiors use local CC0 PBR maps, distinct room dressing and 
  assert.match(geo,/interiorManager/);
  assert.match(geo,/townInteriors\?\.dispose/);
  assert.match(main,/getInteriorManager:\(\)=>geography\?\.interiorManager/);
- assert.match(main,/adventure\.setWorldObstacles\(info\.externalTownAssets\?\.assets\|\|\[\]\)/);
+ assert.match(main,/function refreshWorldCollisionObstacles/);
+ assert.match(main,/const storefront=sharedActivities\\?\\.worldObstacles\\?\\.\\(\\)\\|\\|\\[\\]/);
+ assert.match(main,/adventure\\.setWorldObstacles\\(\\[\\.\\.\\.assets,\\.\\.\\.storefront\\]\\)/);
+ assert.match(main,/refreshWorldCollisionObstacles\\(\\)/);
  assert.match(playable,/setWorldObstacles:game\.setWorldObstacles/);
  assert.match(playable,/qa\.interiorId=transition\.interiorId/);
 });
