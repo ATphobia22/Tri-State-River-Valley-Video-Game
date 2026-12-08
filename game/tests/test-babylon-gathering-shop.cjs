@@ -22,7 +22,7 @@ async function setup(coins=0,storage=memory()){
 test('cooking is presented as The Gathering and Tuckers Sporting Goods is an activity destination',async()=>{
  const {ACTIVITY_SITES,TUCKERS_SHOP_SITE}=await load;
  assert.equal(ACTIVITY_SITES.cook.title,'The Gathering');
- assert.equal(ACTIVITY_SITES.scout.title,\"Scout's Trail\");
+ assert.equal(ACTIVITY_SITES.scout.title,"Scout's Trail");
  assert.equal(TUCKERS_SHOP_SITE.title,'Tuckers Sporting Goods');
  assert.ok(Math.hypot(TUCKERS_SHOP_SITE.x-ACTIVITY_SITES.cook.x,TUCKERS_SHOP_SITE.z-ACTIVITY_SITES.cook.z)<=ACTIVITY_SITES.cook.radius,'storefront must be inside The Gathering area');
 });
