@@ -19,9 +19,9 @@ test("release package and lockfile versions are synchronized", () => {
 
 test("repository and game documentation identify the same release", () => {
   assert.match(repositoryReadme, new RegExp(`\\*\\*Version\\*\\* \\| \\*\\*${packageJson.version}\\*\\*`));
-  assert.match(repositoryReadme, /game\/docs\/PRODUCTION_RELEASE_1\.16\.1\.md/);
+  assert.match(repositoryReadme, /game\/docs\/PRODUCTION_RELEASE_1\.17\.0\.md/);
   assert.match(gameReadme, new RegExp(`\\*\\*Version ${packageJson.version}\\*\\*`));
-  assert.match(gameReadme, /PRODUCTION_RELEASE_1\.16\.1\.md/);
+  assert.match(gameReadme, /PRODUCTION_RELEASE_1\.17\.0\.md/);
   assert.ok(fs.existsSync(releasePath), "versioned release record must exist");
 });
 
