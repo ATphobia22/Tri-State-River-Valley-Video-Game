@@ -187,6 +187,7 @@ test('legacy shared mini-game save migrates once into the canonical family walle
  assert.equal(save.progression.scout.commands.fetch,4);
  assert.equal(save.progression.legacy.party.activeHero,'bill-tucker');
  assert.ok(storage.getItem('river-family-adventure-v1-slot-0'),'migration writes canonical slot zero');
+ assert.equal(storage.getItem('rv-family-progress-v1-migrated'),'1','migration marker prevents stale legacy data from being re-imported');
 });
 
 test('canonical slot data wins over a stale legacy mini-game save and is never double-credited',async()=>{
@@ -197,6 +198,7 @@ test('canonical slot data wins over a stale legacy mini-game save and is never d
  const {createActivitySession}=await load;
  const session=createActivitySession({core,skills,world,storage,slot:0,clock:()=>1000});
  assert.equal(session.snapshot().save.coins,91);
+ assert.equal(storage.getItem('rv-family-progress-v1-migrated'),'1');
 });
 
 test('activity hub and all former standalone minigame URLs enter the shared Babylon runtime',()=>{
