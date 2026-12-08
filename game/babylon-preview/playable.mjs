@@ -320,5 +320,6 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,onIntera
  }
  window.addEventListener('pagehide',stop,{once:true});
  return Object.freeze({snapshot:game.snapshot,stop,attachHeroVisual,attachPhysicsController,
-  setWorldObstacles:game.setWorldObstacles,setPosition,setPositionNearestWalkable,setTime,setSaveSlot,scout});
+  setWorldObstacles:game.setWorldObstacles,addWorldObstacles:game.addWorldObstacles,
+  getWorldObstacles:game.getWorldObstacles,setPosition,setPositionNearestWalkable,setTime,setSaveSlot,scout});
 }
