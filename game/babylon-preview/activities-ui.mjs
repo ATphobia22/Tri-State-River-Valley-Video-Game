@@ -6,7 +6,7 @@ import {MeshBuilder} from '@babylonjs/core/Meshes/meshBuilder.js';
 import {PBRMaterial} from '@babylonjs/core/Materials/PBR/pbrMaterial.js';
 import {Color3} from '@babylonjs/core/Maths/math.color.js';
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js';
-import {ACTIVITY_SITES,createActivitySession} from './shared-activities.mjs';
+import {ACTIVITY_SITES,TUCKERS_SHOP_SITE,TUCKERS_SHOP_CATALOG,createActivitySession} from './shared-activities.mjs';
 import {mountWildlifeStage} from './wildlife-stage.mjs';
 import {mountRiverFishStage} from './river-fish-stage.mjs';
 import {mountCompanionStage} from './companion-stage.mjs';
