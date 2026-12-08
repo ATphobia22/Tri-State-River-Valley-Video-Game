@@ -96,6 +96,11 @@ qa={frames:0,meshCount:scene.meshes.length,activeMeshes:0,renderState:'healthy',
  rendererBackend:renderBackend,
  browserCapabilities,computePolicy:chooseComputeProfile(browserCapabilities),
  physics:{state:'loading',enabled:false,backend:'Havok Physics V2'}};
+function refreshWorldCollisionObstacles(){
+ const assets=geographyInfo?.externalTownAssets?.assets||[];
+ const storefront=sharedActivities?.worldObstacles?.()||[];
+ qa.worldCollisionObstacleCount=adventure.setWorldObstacles([...assets,...storefront]);
+}
 const profileEnabled=new URLSearchParams(window.location.search).get('profile')==='1';
 const performanceProfiler=profileEnabled?createBabylonPerformanceProfiler({
  engine,scene,EngineInstrumentationClass:EngineInstrumentation,SceneInstrumentationClass:SceneInstrumentation
@@ -267,7 +272,7 @@ void geography.ready.then(info=>{
  geographicState=info.state==='source-plotted'?'source-plotted':'unavailable';
  qa.terrainResolution=geography.setTerrainResolution(resolve(quality.value).terrainResolution);
  qa.geography=info;
- qa.worldCollisionObstacleCount=adventure.setWorldObstacles(info.externalTownAssets?.assets||[]);
+ refreshWorldCollisionObstacles();
  qa.vegetation=geography.vegetation?.metadata??info.vegetation??null;
  for(const [id,visible] of layerVisibility)geography.setLayerVisible(id,visible);
  qa.worldLayers=Object.fromEntries(layerVisibility);
@@ -289,6 +294,8 @@ void geography.ready.then(info=>{
 });
 adventure=installPlayable({
  scene,engine,camera,qa,onDiscover:id=>sharedActivities?.onDiscover(id),
+ onInteract:position=>sharedActivities?.onInteract(position)===true,
+ getMovementSpeedMultiplier:()=>sharedActivities?.movementSpeedMultiplier?.()??1,
  getTerrainHeight:(x,z)=>geography?.terrain?.heightAtLocal(x,z),
  getInteriorManager:()=>geography?.interiorManager
 });
@@ -301,6 +308,9 @@ const lightingObserver=scene.onBeforeRenderObservable.add(()=>{
  hud.update(qa);
 });
 sharedActivities=await installSharedActivities({scene,adventure,qa});
+refreshWorldCollisionObstacles();
+const requestedActivity=new URLSearchParams(window.location.search).get('activity');
+if(requestedActivity)qa.activityDeepLink=sharedActivities.enterActivity(requestedActivity);
 if(physicsQaMode)qa.seedSaveSlot=(slot,save)=>sharedActivities.seedSaveSlot(slot,save);
 attachPhysicsRuntime();
 for(const id of adventure.snapshot().discovered)sharedActivities.onDiscover(id);

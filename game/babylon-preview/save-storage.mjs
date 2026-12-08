@@ -7,6 +7,7 @@ export const SAVE_DATABASE_NAME='river-valley-family-adventure';
 export const SAVE_DATABASE_VERSION=1;
 export const SAVE_OBJECT_STORE='slots';
 export const SAVE_SLOT_KEYS=Object.freeze([0,1,2].map(slot=>'river-family-adventure-v1-slot-'+slot));
+export const LEGACY_SHARED_SAVE_KEY='rv-family-progress-v1';
 
 function safeGet(storage,key){
  try{return storage?.getItem(key)??null;}catch{return null;}
@@ -56,6 +57,8 @@ export async function openSaveStorage(options={}){
  const values=new Map(),pending=new Set();
  let db=null,backend='memory',closed=false;
  for(const key of SAVE_SLOT_KEYS){const value=safeGet(localStorage,key);if(value!==null)values.set(key,value);}
+ const legacyValue=safeGet(localStorage,LEGACY_SHARED_SAVE_KEY);
+ if(legacyValue!==null)values.set(LEGACY_SHARED_SAVE_KEY,legacyValue);
  if(localStorage)backend='localstorage';
  if(factory&&typeof factory.open==='function'){
   try{

@@ -112,3 +112,13 @@ test('immediate localStorage backup wins over an older IndexedDB write after rel
  assert.equal(recovered.getItem(key),newPayload);
  await recovered.close();
 });
+
+test('legacy family minigame key remains readable for one-time canonical save migration',async()=>{
+ const {openSaveStorage,LEGACY_SHARED_SAVE_KEY}=await load;
+ const legacy='{"version":1,"inventory":{"coins":375,"fish":2},"scout":{"bond":8}}';
+ const local=memoryStorage({[LEGACY_SHARED_SAVE_KEY]:legacy});
+ const saves=await openSaveStorage({indexedDB:null,localStorage:local});
+ assert.equal(saves.getItem(LEGACY_SHARED_SAVE_KEY),legacy);
+ assert.equal(saves.getItem('river-family-adventure-v1-slot-0'),null);
+ await saves.close();
+});

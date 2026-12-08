@@ -4,7 +4,7 @@ import {chooseHeroAction} from './hero-contract.mjs';
 import {createJumpController} from './jump-controller.mjs';
 import {createScoutCompanion} from './scout-companion.mjs';
 /** Illustrative world gameplay; never reports unsurveyed locations as authoritative geography. */
-export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerrainHeight=()=>0,getInteriorManager=()=>null}){
+export function installPlayable({scene,engine,camera,qa,onDiscover=null,onInteract=null,getMovementSpeedMultiplier=()=>1,getTerrainHeight=()=>0,getInteriorManager=()=>null}){
  const game=createAdventure({storage:getBrowserStorage(window)});
  const jumpController=createJumpController();
  let lastPersistedPosition={...game.snapshot().position};
@@ -60,6 +60,11 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
  }
  function interact(){const stop=game.nearby();if(!stop)return;const result=game.discover(stop.id);if(result.ok){markPositionPersisted();onDiscover?.(stop.id);}updateHUD();}
  function handleInteraction(){
+  try{
+   if(onInteract?.(game.snapshot().position)===true){
+    updateHUD();return;
+   }
+  }catch(error){qa.interactionError=String(error?.message||error);}
   let transition=null;
   try{transition=getInteriorManager()?.interact?.(game.snapshot().position)||null;}
   catch(error){qa.interiorError=String(error?.message||error);}
@@ -197,7 +202,12 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
   const sprint=keys.has('shift')||keys.has('sprint');
   let snapshot,jumpState=jumpController.step(dt),jumpHeight=jumpState.height;
   if(physicsCharacterController){
-   const magnitude=Math.hypot(dx,dz),speed=sprint?15:9;
+   const magnitude=Math.hypot(dx,dz);
+   let movementMultiplier=1;
+   try{movementMultiplier=getMovementSpeedMultiplier();}catch{movementMultiplier=1;}
+   movementMultiplier=Number.isFinite(movementMultiplier)?Math.max(1,Math.min(1.5,movementMultiplier)):1;
+   const speed=(sprint?15:9)*movementMultiplier;
+   qa.movementSpeedMultiplier=movementMultiplier;
    const displacement={x:magnitude>1e-8?(dx/magnitude)*speed*dt:0,y:0,
     z:magnitude>1e-8?(dz/magnitude)*speed*dt:0};
    const currentPhysics=physicsCharacterController.getPosition();
@@ -227,7 +237,11 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
    qa.characterController={state:'enabled',backend:'Babylon Physics V2 / Havok',
     movement:'swept-capsule',capsuleHeight:3,capsuleRadius:.8,maxSlopeDegrees:38,stepHeightMeters:.32};
   }else{
-   snapshot=game.move(dx,dz,dt,sprint);
+   let movementMultiplier=1;
+   try{movementMultiplier=getMovementSpeedMultiplier();}catch{movementMultiplier=1;}
+   movementMultiplier=Number.isFinite(movementMultiplier)?Math.max(1,Math.min(1.5,movementMultiplier)):1;
+   qa.movementSpeedMultiplier=movementMultiplier;
+   snapshot=game.move(dx,dz,Math.min(dt*movementMultiplier,1),sprint);
    jumpHeight=jumpState.height;
    qa.characterController={state:'deterministic-fallback',backend:'existing-gameplay-collision'};
   }
@@ -306,5 +320,6 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,getTerra
  }
  window.addEventListener('pagehide',stop,{once:true});
  return Object.freeze({snapshot:game.snapshot,stop,attachHeroVisual,attachPhysicsController,
-  setWorldObstacles:game.setWorldObstacles,setPosition,setPositionNearestWalkable,setTime,setSaveSlot,scout});
+  setWorldObstacles:game.setWorldObstacles,addWorldObstacles:game.addWorldObstacles,
+  getWorldObstacles:game.getWorldObstacles,setPosition,setPositionNearestWalkable,setTime,setSaveSlot,scout});
 }

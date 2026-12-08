@@ -6,14 +6,15 @@ import {MeshBuilder} from '@babylonjs/core/Meshes/meshBuilder.js';
 import {PBRMaterial} from '@babylonjs/core/Materials/PBR/pbrMaterial.js';
 import {Color3} from '@babylonjs/core/Maths/math.color.js';
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js';
-import {ACTIVITY_SITES,createActivitySession} from './shared-activities.mjs';
+import {ACTIVITY_SITES,TUCKERS_SHOP_SITE,TUCKERS_SHOP_CATALOG,createActivitySession} from './shared-activities.mjs';
 import {mountWildlifeStage} from './wildlife-stage.mjs';
 import {mountRiverFishStage} from './river-fish-stage.mjs';
 import {mountCompanionStage} from './companion-stage.mjs';
+import {mountTuckersStorefront} from './tuckers-storefront.mjs';
 import {openSaveStorage} from './save-storage.mjs';
 
 const PALETTE=Object.freeze({
- fish:'#478d9e',hunt:'#9a784c',farm:'#8b9e50',cook:'#b87b55'
+ fish:'#478d9e',hunt:'#9a784c',farm:'#8b9e50',cook:'#b87b55',scout:'#6e9a76'
 });
 const REGION_STAGES=Object.freeze({
  'mount-vernon':Object.freeze({x:30,z:0,title:'Mount Vernon'}),
@@ -33,6 +34,8 @@ export async function installSharedActivities({scene,adventure,qa}){
  const wildlife=mountWildlifeStage(scene,{baseX:ACTIVITY_SITES.hunt.x,baseZ:ACTIVITY_SITES.hunt.z});
  const fishLife=mountRiverFishStage(scene,{site:ACTIVITY_SITES.fish,waterY:-1.45,swimRadius:5.5});
  const companion=mountCompanionStage(scene);
+ const storefront=mountTuckersStorefront(scene);
+ let activeScoutCommand='follow';
  // The playable adapter owns an older procedural Scout; use only this detailed companion rig.
  adventure.scout?.root?.setEnabled(false);
  function material(name,hex){
@@ -57,6 +60,41 @@ export async function installSharedActivities({scene,adventure,qa}){
   const stem=tracked(MeshBuilder.CreateCylinder('farm-plot-crop-'+i,{height:1,diameterTop:.08,diameterBottom:.27,tessellation:6},scene));
   stem.position.set(x,.65,z);stem.material=crop;plots.push(stem);
  }
+ const gatheringStone=material('gathering-fire-ring-stone','#6e6554');
+ const gatheringWood=material('gathering-table-oak','#775438');
+ const gatheringIron=material('gathering-cast-iron','#303a38',.42,.5);
+ const gatheringFlame=material('gathering-campfire-glow','#d66a32',.45);
+ gatheringFlame.emissiveColor=Color3.FromHexString('#8f3516');
+ const gatheringSite=ACTIVITY_SITES.cook;
+ const gatheringTable=tracked(MeshBuilder.CreateBox('gathering-family-prep-table',{width:4.8,height:.22,depth:2.1},scene));
+ gatheringTable.position.set(gatheringSite.x,1.05,gatheringSite.z-5);gatheringTable.material=gatheringWood;
+ for(const x of [-2,2])for(const z of [-.72,.72]){
+  const leg=tracked(MeshBuilder.CreateBox('gathering-table-leg',{width:.18,height:1,depth:.18},scene));
+  leg.position.set(gatheringSite.x+x,.5,gatheringSite.z-5+z);leg.material=gatheringWood;
+ }
+ for(const x of [-4.1,4.1]){
+  const bench=tracked(MeshBuilder.CreateBox('gathering-picnic-bench',{width:3.2,height:.22,depth:.55},scene));
+  bench.position.set(gatheringSite.x+x,.68,gatheringSite.z-5);bench.material=gatheringWood;
+ }
+ const firePit=tracked(MeshBuilder.CreateCylinder('gathering-stone-fire-ring',{height:.42,diameter:2.6,tessellation:16},scene));
+ firePit.position.set(gatheringSite.x-4,.22,gatheringSite.z);firePit.material=gatheringStone;
+ const campfire=tracked(MeshBuilder.CreateSphere('gathering-campfire',{diameter:1.05,segments:12},scene));
+ campfire.position.set(gatheringSite.x-4,.78,gatheringSite.z);campfire.material=gatheringFlame;
+ const cookPot=tracked(MeshBuilder.CreateCylinder('gathering-cast-iron-cooking-pot',{height:.85,diameter:1.05,tessellation:16},scene));
+ cookPot.position.set(gatheringSite.x-4,1.05,gatheringSite.z);cookPot.material=gatheringIron;
+ const potLid=tracked(MeshBuilder.CreateCylinder('gathering-cooking-pot-lid',{height:.1,diameter:1.1,tessellation:16},scene));
+ potLid.position.set(gatheringSite.x-4,1.53,gatheringSite.z);potLid.material=gatheringIron;
+ const scoutCourseMaterial=material('scout-trail-obstacle-wood','#77563a');
+ const scoutCourseAccent=material('scout-trail-marker','#8fb77c');
+ const scoutSite=ACTIVITY_SITES.scout;
+ for(let i=0;i<4;i++){
+  const pole=tracked(MeshBuilder.CreateCylinder('scout-agility-pole-'+i,{height:1.8,diameter:.18,tessellation:10},scene));
+  pole.position.set(scoutSite.x-4+i*2.6,.9,scoutSite.z+2);pole.material=scoutCourseAccent;
+  const marker=tracked(MeshBuilder.CreateTorus('scout-scent-trail-marker-'+i,{diameter:1.3,thickness:.08,tessellation:20},scene));
+  marker.position.set(scoutSite.x-4+i*2.6,.08,scoutSite.z-2);marker.material=scoutCourseAccent;
+ }
+ const scoutJumpLog=tracked(MeshBuilder.CreateBox('scout-agility-jump-log',{width:5,height:.5,depth:.6},scene));
+ scoutJumpLog.position.set(scoutSite.x,.38,scoutSite.z+6);scoutJumpLog.material=scoutCourseMaterial;
  const bobber=tracked(MeshBuilder.CreateSphere('fishing-bobber',{diameter:.35,segments:10},scene));
  bobber.position.set(ACTIVITY_SITES.fish.x,.5,ACTIVITY_SITES.fish.z+4);
  bobber.material=material('fishing-bobber-red','#d65a48');
@@ -84,6 +122,89 @@ export async function installSharedActivities({scene,adventure,qa}){
   const option=document.createElement('option');option.value=id;option.textContent=recipe.title;recipes?.append(option);
  }
  const updateOutcome=result=>{const output=find('activity-result');if(output)output.textContent=result;const progression=find('world-progression-status');if(progression)progression.textContent=result;};
+ const shopDialog=find('tuckers-shop-dialog');
+ const shopItems=find('tuckers-shop-items');
+ const shopWallet=find('tuckers-shop-coins');
+ const shopStatus=find('tuckers-shop-status');
+ const shopOpenButton=find('open-tuckers-shop');
+ const shopCloseButton=find('tuckers-shop-close');
+ const shopDoneButton=find('tuckers-shop-done');
+ function setShopStatus(message){
+  if(shopStatus)shopStatus.textContent=message;
+ }
+ function renderShop(){
+  if(!shopItems)return;
+  const fragment=document.createDocumentFragment();
+  for(const item of session.shopCatalog()){
+   const card=document.createElement('article');card.className='shop-item';
+   const header=document.createElement('div');header.className='shop-item-head';
+   const titleGroup=document.createElement('div');
+   const kind=document.createElement('div');kind.className='shop-item-kind';
+   kind.textContent=item.category==='skill'?'Skill upgrade':item.category==='equipment'?'Equipment':'Family item';
+   const title=document.createElement('h3');title.textContent=item.name;
+   titleGroup.append(kind,title);header.append(titleGroup);
+   if(item.category==='skill'){
+    const level=document.createElement('span');level.className='shop-item-level';
+    level.textContent='Level '+item.level+'/'+item.maxLevel;header.append(level);
+   }
+   const body=document.createElement('div');
+   const description=document.createElement('p');description.textContent=item.description;
+   const effect=document.createElement('p');effect.className='shop-item-effect';effect.textContent=item.effect;
+   body.append(description,effect);
+   const footer=document.createElement('div');footer.className='shop-item-footer';
+   const price=document.createElement('span');price.className='shop-item-price';
+   price.textContent=item.category==='skill'?'Cost · '+item.price+' coins':'Cost · '+item.cost+' coins';
+   const button=document.createElement('button');button.type='button';
+   if(item.category==='equipment'&&item.owned){
+    button.textContent=item.equipped?'Equipped':'Equip';
+    button.dataset.shopAction='equip';button.disabled=item.equipped;
+   }else if(item.category==='skill'&&item.level>=item.maxLevel){
+    button.textContent='Max level';button.disabled=true;
+   }else{
+    button.textContent=item.category==='skill'&&item.level?'Upgrade':'Buy';
+    button.dataset.shopAction='buy';
+   }
+   button.dataset.shopId=item.id;
+   footer.append(price,button);card.append(header,body,footer);fragment.append(card);
+  }
+  shopItems.replaceChildren(fragment);
+  if(shopWallet)shopWallet.textContent=session.snapshot().save.coins+' coins';
+ }
+ function openShop(){
+  if(!shopDialog)return false;
+  renderShop();setShopStatus('Welcome to Tuckers Sporting Goods. Your family wallet is shared across every activity.');
+  if(!shopDialog.open)shopDialog.showModal();
+  return true;
+ }
+ function closeShop(){
+  if(shopDialog?.open)shopDialog.close();
+ }
+ function onShopAction(event){
+  const button=event.target?.closest?.('button[data-shop-action]');
+  if(!button||!shopItems?.contains(button))return;
+  const id=button.dataset.shopId;
+  const result=button.dataset.shopAction==='equip'?session.equipShopItem(id):session.purchaseShopItem(id);
+  const item=TUCKERS_SHOP_CATALOG.find(entry=>entry.id===id);
+  const name=item?.name||id;
+  const message=result.result==='purchased'?'Purchased '+name+' for '+result.cost+' family coins.':
+   result.result==='equipped'?name+' equipped and saved to the family profile.':
+   result.result==='needs-coins'?'Not enough family coins for '+name+'.':
+   result.result==='owned'?name+' is already owned.':
+   result.result==='max-level'?name+' is already at maximum level.':
+   result.result==='not-owned'?'Purchase '+name+' before equipping it.':
+   'That shop action is not available.';
+  setShopStatus(message);renderShop();updateUI();
+ }
+ if(shopOpenButton){const listener=openShop;shopOpenButton.addEventListener('click',listener);listeners.push([shopOpenButton,listener,'click']);}
+ if(shopCloseButton){const listener=closeShop;shopCloseButton.addEventListener('click',listener);listeners.push([shopCloseButton,listener,'click']);}
+ if(shopDoneButton){const listener=closeShop;shopDoneButton.addEventListener('click',listener);listeners.push([shopDoneButton,listener,'click']);}
+ if(shopItems){const listener=onShopAction;shopItems.addEventListener('click',listener);listeners.push([shopItems,listener,'click']);}
+ function onInteract(position){
+  if(!storefront.contains(position))return false;
+  openShop();updateOutcome('You stepped inside Tuckers Sporting Goods.');
+  return true;
+ }
+
  function onClick(id,site,handler){
   const node=find(id);if(!node)throw new Error('missing Babylon activity control: '+id);
   const listener=()=>{
@@ -110,6 +231,18 @@ export async function installSharedActivities({scene,adventure,qa}){
  onClick('farm-action','farm',()=>session.farm(Number(find('farm-plot').value)));
  onClick('farm-water','farm',()=>session.waterFarm());
  onClick('cook-action','cook',()=>session.cook(find('cook-recipe').value));
+ function issueScoutCommand(command){
+  const result=session.commandScout(command);
+  if(result.result==='commanded'){
+   companion.setCommand(command,performance.now());activeScoutCommand=command;
+   const output=find('scout-status');
+   if(output)output.textContent='Scout: '+command+' · Bond '+result.bond+
+    (result.coins?' · +'+result.coins+' family coins · +'+result.xp+' XP':' · Training recorded');
+  }
+  return result;
+ }
+ for(const command of ['follow','sit','stay','fetch','track'])
+  onClick('scout-'+command,'scout',()=>issueScoutCommand(command));
  function onControl(id,event,handler){
   const node=find(id);if(!node)return;
   const listener=()=>{try{handler(node);}catch(error){updateOutcome('Unavailable: '+String(error?.message||error));}updateUI();};
@@ -184,6 +317,10 @@ export async function installSharedActivities({scene,adventure,qa}){
  function setPhysicsRuntime(runtime){
   if(!runtime?.enabled)return false;
   physicsRuntime=runtime;
+  for(const wall of storefront.metadata.collisionFootprints){
+   runtime.addStaticBox(wall.slug,{x:wall.centerX,y:2.5,z:wall.centerZ,
+    width:wall.width,height:5,depth:wall.depth,friction:.86,restitution:.01});
+  }
   const site=ACTIVITY_SITES.fish;
   runtime.addStaticBox('fishing-water-surface',{x:site.x,y:.1,z:site.z+4,
    width:14,height:.2,depth:14,friction:.12,restitution:.02});
@@ -197,7 +334,8 @@ export async function installSharedActivities({scene,adventure,qa}){
   return Boolean(bobberAggregate);
  }
  const controls={fish:['fishing-cast','fishing-reel'],hunt:['hunting-track','hunting-shoot'],
-  farm:['farm-action','farm-water'],cook:['cook-action']};
+  farm:['farm-action','farm-water'],cook:['cook-action'],
+  scout:['scout-follow','scout-sit','scout-stay','scout-fetch','scout-track']};
  function updateUI(){
   const pos=adventure.snapshot().position,now=Date.now(),s=session.snapshot(now);
   const inventory=s.save.inventory;
@@ -226,6 +364,27 @@ export async function installSharedActivities({scene,adventure,qa}){
    mode:s.save.mode,worldEvents:s.save.worldSimulation?.events?.length||0,
    physics:{state:bobberAggregate?'havok':'kinematic-fallback',engine:bobberAggregate?'Havok Physics V2':'deterministic fallback',
     bobberDynamic:Boolean(bobberAggregate),bobber:bobberState}};
+  const shopPrompt=find('tuckers-shop-prompt');
+  const nearStore=storefront.contains(pos);
+  if(shopPrompt)shopPrompt.hidden=!nearStore;
+  if(shopWallet)shopWallet.textContent=s.save.coins+' coins';
+  qa.tuckersShop={name:'Tuckers Sporting Goods',nearby:nearStore,open:Boolean(shopDialog?.open),
+   position:storefront.metadata.position,interactionRadius:storefront.metadata.interactionRadius,
+   renderedMeshes:storefront.metadata.renderedMeshes,currency:s.save.coins,
+   equipment:[...s.save.progression.ownedEquipment],equipped:{...s.save.progression.equipped},
+   skills:{...s.save.progression.skills},items:{...s.save.progression.items}};
+  qa.activities.gathering={name:'The Gathering',position:{x:ACTIVITY_SITES.cook.x,z:ACTIVITY_SITES.cook.z},
+   storefront:'Tuckers Sporting Goods',shopDistance:Math.hypot(pos.x-TUCKERS_SHOP_SITE.x,pos.z-TUCKERS_SHOP_SITE.z)};
+  const savedScoutCommand=s.save.progression.scout.command;
+  if(savedScoutCommand!==activeScoutCommand){
+   companion.setCommand(savedScoutCommand,performance.now());activeScoutCommand=savedScoutCommand;
+  }
+  const scoutStatus=find('scout-status');
+  if(scoutStatus)scoutStatus.textContent='Scout: '+savedScoutCommand+' · Bond '+s.save.scoutBond+
+   ' · Commands '+Object.values(s.save.progression.scout.commands).reduce((sum,value)=>sum+value,0); 
+  qa.activities.scout={command:savedScoutCommand,bond:s.save.scoutBond,
+   commands:{...s.save.progression.scout.commands},trainingSite:{x:ACTIVITY_SITES.scout.x,z:ACTIVITY_SITES.scout.z},
+   agilityCourse:'4 markers and a jump log'};
   const slotControl=find('save-slot');if(slotControl)slotControl.value=String(activeSlot);
   const seasonControl=find('world-season');if(seasonControl)seasonControl.value=s.save.season;
   const weatherControl=find('world-weather');if(weatherControl)weatherControl.value=s.save.weather;
@@ -251,6 +410,18 @@ export async function installSharedActivities({scene,adventure,qa}){
    return true;
   }catch{return false;}
  }
+ function enterActivity(id){
+  const activity=id==='gathering'?'cook':id==='fishing'?'fish':id;
+  const site=ACTIVITY_SITES[activity];
+  if(!site)return {result:'invalid',activity:id};
+  if(id==='scout')session.setPet(true);
+  const landingZ=site.z+Math.min(10,site.radius*.6);
+  const moved=adventure.setPositionNearestWalkable(site.x,landingZ,true,48);
+  if(!moved){updateOutcome('No collision-free landing point is available for this activity.');return {result:'blocked',activity:id};}
+  const title=id==='gathering'?'The Gathering':id==='scout'?"Scout's Trail":id==='fishing'?'River Fishing':site.title;
+  updateOutcome('Entered '+title+'.');updateUI();
+  return {result:'entered',activity:id,position:adventure.snapshot().position};
+ }
  function onDiscover(waypoint){
   const result=session.discover(waypoint);
   if(result.result==='completed')updateOutcome('Quest completed: '+result.id+' · '+result.coins+' coins.');
@@ -274,10 +445,12 @@ export async function installSharedActivities({scene,adventure,qa}){
  emitEnvironment();
  updateUI();
  return Object.freeze({
-  onDiscover,session,setPhysicsRuntime,seedSaveSlot,
+  onDiscover,onInteract,enterActivity,session,setPhysicsRuntime,seedSaveSlot,
+  movementSpeedMultiplier:()=>session.movementSpeedMultiplier(),
+  worldObstacles:()=>storefront.metadata.collisionFootprints,
   async dispose(){
    scene.onBeforeRenderObservable.remove(observer);
-   wildlife.dispose();fishLife.dispose();companion.dispose();homeRoot.dispose(true,false);
+   wildlife.dispose();fishLife.dispose();companion.dispose();storefront.dispose();homeRoot.dispose(true,false);
    for(const [node,listener,event='click'] of listeners)node.removeEventListener(event,listener);
    for(const node of nodes)node.dispose();
    for(const mat of materials)mat.dispose();

@@ -8,11 +8,23 @@
 
 [**Courthouse mesh and character source gate**](docs/POSEY_COURTHOUSE_AND_CHARACTER_SOURCE_GATE_20261123.md) · [**Cinematic photorealism and look development**](docs/CINEMATIC_ART_LOOKDEV_20261123.md) · [**COLMAP/OpenMVS/Nerfstudio reconstruction worker**](docs/COURTHOUSE_PHOTOGRAMMETRY_PIPELINE_20261123.md) · [**Nerfstudio profile and COLMAP DB audit**](docs/NERFSTUDIO_COLMAP_DATABASE_AUDIT_20261123.md) · [**2025 Posey aerial source audit**](docs/MOUNT_VERNON_2025_LEAFON.md) · [**Play the game**](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/) · [Repository overview](../README.md) · [Offline HTML download](River_Valley_Family_Adventure_OFFLINE.html) · [**Mount Vernon map links**](docs/MOUNT_VERNON_47620_MAP_LINKS.md) · [GitHub Actions](../.github/workflows/game-ci.yml)
 
-**Version 1.13.0** · Babylon.js 9.37.2 production runtime · WebGPU preference with WebGL2 fallback · IndexedDB/localStorage browser saves · Offline ZIP · No account or server required.
+**Version 1.17.0** · Babylon.js 9.37.2 production runtime · WebGPU preference with WebGL2 fallback · IndexedDB/localStorage browser saves · Offline ZIP · No account or server required.
 
 This `game/` directory contains the **playable family adventure**. It is separate from the Tri-State Systems Manager digital twin. The official geographical references are used to orient the fictional game; game terrain, fictional towns, models, river effects and heights are not survey or regulatory products.
 
-## Current production and migration status — November 30, 2026
+## Shared family progression and The Gathering
+
+The active Babylon runtime uses one canonical family save per selected slot. Fishing, wildlife tracking, farming, The Gathering and Tuckers Sporting Goods all read and write the same family wallet and progression ledger. Coins, skill levels, owned equipment, equipped loadout and pantry packs persist through the IndexedDB-first save adapter with the existing localStorage compatibility mirror.
+
+- **The Gathering** replaces the Camp Cooking label and has a dedicated outdoor prep table, picnic benches, campfire and cast-iron cooking pot.
+- **Tuckers Sporting Goods** is a walk-up 3D storefront in the Gathering clearing and can also be opened from the top-bar shop button.
+- Equipment: River Pro Rod, Posey County Field Guide, Family Garden Tool Kit and River Trail Boots.
+- Skill upgrades: Fishing Focus, Wildlife Tracking, Growing Skills, Gathering Cookery and Scout Partnership, each with three levels.
+- Scout equipment: Training Whistle, which improves the shared coin and bond rewards from successful commands.
+- Family Pantry Packs add corn and fish ingredients for recipes.
+- Equipment and skill effects modify the actual fishing, hunting, crop-growth, cooking-reward and player-movement rules. Purchases are charged to the same family coins used by quests and all other minigames.
+
+## Current production and migration status — December 8, 2026
 
 Babylon.js 9.37.2 is the only active production runtime under `babylon-preview/`. The Pages builder publishes the Babylon Vite bundle at `/`, `/game.html`, and `/babylon-preview.html`, plus a standalone offline ZIP. The legacy Three.js source is retained only as inactive rollback material and is not shipped.
 
@@ -43,11 +55,12 @@ For actual browser acceptance, install Playwright Chromium and run `python game/
 | River Explorer | Skinned 27-joint GLB with ten individually articulated fingers, 13 original animation clips, foot-contact corrections, tool grips, cinematic Character Studio and photo capture |
 | Walking and driving | Camera-relative movement, acceleration, jump, collision against extruded building-footprint polygons, terrain-aware follow camera and visually damped four-point vehicle suspension |
 | Posey County Atlas | Indiana GIO county outline (FIPS 18129) and Census centers for five towns; selection and local save progression; four **illustrative**, playable regional 3D destinations |
-| Scout | Animated terrain-following dog with follow, sit, come, fetch, bonding and directional tracking hints |
+| Scout's Trail | 3D companion training with follow, sit, stay, fetch and track commands; persistent bond, command counts and bounded family-coin rewards |
 | Hunting | Three fictional animal models (deer, turkey and rabbit), bounded moving target and non-graphic tracking interactions |
-| Fishing | Riverbank setting, bobber/fish animation, reel timing and inventory rewards |
-| Farming | Nine persistent corn plots, planting, watering and harvesting; barn, grain silo, pump, scarecrow and crop-growth visuals |
-| Cooking | Campfire kitchen, inventory-consuming ingredients and six recipes with progression rewards |
+| Fishing | Riverbank setting, bobber/fish animation, reel timing, River Pro Rod and Fishing Focus upgrades |
+| Farming | Nine persistent corn plots, planting, watering and harvesting; Garden Tool Kit and Growing Skills affect crop growth |
+| The Gathering | Dedicated campfire kitchen, inventory-consuming recipes, family prep table and cooking-mastery upgrades |
+| Tuckers Sporting Goods | Walk-up 3D storefront inside The Gathering, responsive shop UI, shared family wallet, equipment loadouts and pantry packs |
 | World visuals | Season/weather/daylight, terrain LOD, 709-road/4,819-footprint optional Mount Vernon visual reference, locally generated brick/clapboard/stone/steel/board-batten/roof textures, instanced reeds/rocks/flowers and quality-tiered instanced meadow |
 | Sound and performance | Offline synthesized footsteps/biome cues, user-gesture audio activation, bounded FPS telemetry and JSON export; resolution adaptation on slow WebGL frames |
 | Offline and accessibility | Downloadable single-file offline HTML, no website service worker, gamepad/touch/keyboard-style interfaces where implemented, 2D illustrated fallback, local saves |
@@ -126,6 +139,8 @@ The hosted-game smoke test verifies that no service worker is registered, no leg
 
 | Release | Changes | Implementation record |
 | --- | --- | --- |
+| **v1.17.0** | Rename Camp Cooking to The Gathering; add a walk-up Tuckers Sporting Goods storefront and UI shop; add a shared family wallet, persistent equipment, skills and pantry items with real minigame effects | [Production release 1.17.0](docs/PRODUCTION_RELEASE_1.17.0.md) |
+| **v1.16.1** | Correct hidden Resume menu action under flex styles; strengthen desktop/mobile WebGL2 browser acceptance with decodable local PCM audio fixture; synchronize npm package and lockfile version metadata | [Production release 1.16.1](docs/PRODUCTION_RELEASE_1.16.1.md) |
 | **v1.11.0** | Rebuilt sculpted mesh, curved eyewear, new hair/boots/backpack geometry, eight embedded original microtextures, neutral studio lighting and four-view inspection | [River model rebuild](docs/RIVER_MODEL_REBUILD_v1.11.0.md) |
 | **v1.10.2** | Short-sleeve/exposed-forearm skinning, refined gaiter and eyewear, fingerless grips, equipment and boot details; face-focused Character Studio QA | [Reference art pass](docs/RIVER_ART_REFINEMENT_v1.10.2.md) |
 | **v1.10.1** | Pooled terrain/foliage materials; batched windows and seam skirts; deferred driving road redrape; generated 27-joint mesh cleanup and real idle crossfades; hand/boot inspection; per-scene diagnostics | [Mobile performance/rig evidence](docs/MOBILE_PERFORMANCE_AND_RIG_v1.10.1.md) |
@@ -149,4 +164,4 @@ The project `package.json` currently declares `UNLICENSED`. A public repository 
 
 ### Open-source terrain research (references, not installed dependencies)
 
-The terrain/LOD/render techniques applied to the current Three.js runtime were screened against [the cited source-project inventory](docs/OPEN_SOURCE_TERRAIN_VISUAL_RESEARCH_2026-11-22.md). No alternative Godot/Unity/Unreal/Cesium engine or externally licensed terrain/character content was added to the browser game.
+The terrain/LOD/render techniques applied during the retired Three.js era were screened against [the cited source-project inventory](docs/OPEN_SOURCE_TERRAIN_VISUAL_RESEARCH_2026-11-22.md). No alternative Godot/Unity/Unreal/Cesium engine or externally licensed terrain/character content was added to the browser game.

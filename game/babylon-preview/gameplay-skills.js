@@ -76,9 +76,10 @@
  }
  // One action hooks the bite, then 3 successful bar matches land a fish.
  // No XP, fish, or coins are awarded until the caller receives 'landed'.
- function reel(round,now,aim){
+ function reel(round,now,aim,tolerance=.145){
   if(!round||!FISH.has(round.kind)||!Number.isFinite(now)||!Number.isFinite(aim)||aim<0||aim>1)
    return Object.freeze({result:'invalid',round});
+  const hitTolerance=Number.isFinite(tolerance)?clamp(tolerance,.05,.4):.145;
   const cue=fishCue(round,now);
   if(round.phase==='waiting'){
    if(cue.phase==='waiting')return Object.freeze({result:'early',round});
@@ -87,7 +88,7 @@
   }
   if(round.phase!=='fight')return Object.freeze({result:round.phase==='landed'?'landed':'escaped',round});
   if(now-round.lastReelAt<240)return Object.freeze({result:'cooldown',round});
-  const within=Math.abs(aim-cue.target)<=.145;
+  const within=Math.abs(aim-cue.target)<=hitTolerance;
   const tension=clamp(round.tension+(within?-.055:.31),0,1);
   const progress=round.progress+(within?1:0);
   const phase=tension>=.95?'escaped':progress>=3?'landed':'fight';
