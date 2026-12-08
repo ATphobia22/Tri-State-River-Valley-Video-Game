@@ -38,7 +38,14 @@ test('canonical family saves validate and preserve progression, owned gear, skil
   skills:{fishing:2,tracking:1,gardening:3,cooking:1},
   ownedEquipment:['river-rod','trail-boots'],
   equipped:{fishing:'river-rod',tracking:null,farming:null,movement:'trail-boots'},
-  items:{pantryPack:2}
+  items:{pantryPack:2},
+  legacy:{
+   inventory:{venison:0,hides:0,fishFillet:0,crops:0,soy:0,pumpkin:0,tomato:0},
+   stats:{deerTagged:0,fishCaught:0,dishesCooked:0,harvests:0,artifactsFound:0,scoutSessions:0,photos:0},
+   artifacts:[],lore:[],
+   scout:{trackingLevel:1,relicSense:1,commands:{sit:0,stay:0,fetch:0,track:0}},
+   party:{activeHero:'river-explorer',unlocked:['river-explorer']}
+  }
  });
 });
 
@@ -147,4 +154,59 @@ test('shop rendering and input bindings are disposed without leaking scene obser
  assert.match(ui,/shopDialog/);
  assert.match(ui,/scene\.onBeforeRenderObservable\.add/);
  assert.match(ui,/for\(const \[node,listener,event='click'\] of listeners\)node\.removeEventListener\(event,listener\)/);
+});
+
+test('legacy shared mini-game save migrates once into the canonical family wallet and retains Scout progress',async()=>{
+ const storage=memory();
+ const legacy={
+  version:1,
+  inventory:{coins:425,fish:2,corn:3,venison:1,meals:4,crops:5,fishFillet:2,soy:1},
+  scout:{bond:14,trackingLevel:3,relicSense:2,commands:{sit:2,stay:1,fetch:4,track:3}},
+  stats:{fishCaught:7,dishesCooked:5,harvests:3},
+  artifacts:['river-stone'],lore:['Ohio River story'],
+  party:{activeHero:'bill-tucker',unlocked:['river-explorer','bill-tucker','scout']}
+ };
+ storage.setItem('rv-family-progress-v1',JSON.stringify(legacy));
+ const {createActivitySession}=await load;
+ const migrated=createActivitySession({core,skills,world,storage,slot:0,clock:()=>1000});
+ const save=migrated.snapshot().save;
+ assert.equal(save.coins,425);
+ assert.deepEqual(save.inventory,{corn:3,fish:2,game:1,meals:4});
+ assert.equal(save.scoutBond,14);
+ assert.equal(save.progression.skills.tracking,2);
+ assert.equal(save.progression.legacy.inventory.crops,5);
+ assert.equal(save.progression.legacy.inventory.fishFillet,2);
+ assert.equal(save.progression.legacy.stats.dishesCooked,5);
+ assert.deepEqual(save.progression.legacy.artifacts,['river-stone']);
+ assert.equal(save.progression.legacy.scout.commands.fetch,4);
+ assert.equal(save.progression.legacy.party.activeHero,'bill-tucker');
+ assert.ok(storage.getItem('river-family-adventure-v1-slot-0'),'migration writes canonical slot zero');
+});
+
+test('canonical slot data wins over a stale legacy mini-game save and is never double-credited',async()=>{
+ const storage=memory(),seed=core.freshSave('Canonical Family');
+ seed.coins=91;
+ storage.setItem('river-family-adventure-v1-slot-0',JSON.stringify(seed));
+ storage.setItem('rv-family-progress-v1',JSON.stringify({inventory:{coins:9000}}));
+ const {createActivitySession}=await load;
+ const session=createActivitySession({core,skills,world,storage,slot:0,clock:()=>1000});
+ assert.equal(session.snapshot().save.coins,91);
+});
+
+test('activity hub and all former standalone minigame URLs enter the shared Babylon runtime',()=>{
+ const root=path.resolve(__dirname,'../..');
+ const hub=fs.readFileSync(path.join(root,'auto-3d-city-builder/index.html'),'utf8');
+ const routes={
+  fishing:'auto-3d-city-builder/minigames/mg-fish/index.html',
+  gathering:'auto-3d-city-builder/minigames/mg-cook/index.html',
+  scout:'auto-3d-city-builder/minigames/mg-scout/index.html'
+ };
+ for(const [activity,route] of Object.entries(routes)){
+  assert.match(hub,new RegExp('babylon-preview\\.html\\?activity='+activity));
+  const html=fs.readFileSync(path.join(root,route),'utf8');
+  assert.match(html,new RegExp('activity='+activity));
+  assert.match(html,/location\.replace/);
+  assert.doesNotMatch(html,/<canvas id="c"/);
+ }
+ assert.match(hub,/<strong>The Gathering<\\/strong>/);
 });
