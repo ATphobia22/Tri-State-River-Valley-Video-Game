@@ -855,16 +855,25 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     )
                     ensure_adventure_controls_open(page, click_pointer, name)
                     page.locator("#babylon-world").focus()
+                    # Move along the open storefront frontage first, then approach
+                    # the actual doorway; a diagonal shortcut would intersect the side wall.
                     page.keyboard.down("d")
-                    page.keyboard.down("w")
                     try:
                         page.wait_for_function(
-                            "window.__RIVER_BABYLON_QA__?.tuckersShop?.nearby === true",
-                            timeout=20000,
+                            "window.__RIVER_BABYLON_QA__?.playerPosition?.x >= 13.5",
+                            timeout=15000,
                             polling=100,
                         )
                     finally:
                         page.keyboard.up("d")
+                    page.keyboard.down("w")
+                    try:
+                        page.wait_for_function(
+                            "window.__RIVER_BABYLON_QA__?.tuckersShop?.nearby === true",
+                            timeout=15000,
+                            polling=100,
+                        )
+                    finally:
                         page.keyboard.up("w")
                     assert page.locator("#tuckers-shop-prompt").is_visible()
                     page.keyboard.press("e")

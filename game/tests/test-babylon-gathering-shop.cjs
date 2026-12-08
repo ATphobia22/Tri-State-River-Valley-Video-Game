@@ -37,9 +37,9 @@ test('canonical family saves validate and preserve progression, owned gear, skil
  };
  const validated=core.validateSave(save);
  assert.deepEqual(validated.progression,{
-  skills:{fishing:2,tracking:1,gardening:3,cooking:1},
+  skills:{fishing:2,tracking:1,gardening:3,cooking:1,scout:0},
   ownedEquipment:['river-rod','trail-boots'],
-  equipped:{fishing:'river-rod',tracking:null,farming:null,movement:'trail-boots'},
+  equipped:{fishing:'river-rod',tracking:null,farming:null,movement:'trail-boots',scout:null},
   items:{pantryPack:2},
   scout:{command:'follow',commands:{sit:0,stay:0,fetch:0,track:0}},
   legacy:{
