@@ -716,9 +716,8 @@ with Server(("127.0.0.1", 0), Handler) as server:
                         for index in range(22050 * 2)
                     )
                     wav.writeframes(frames)
-                page.locator("#control-panel").evaluate("(panel) => panel.classList.remove('collapsed')")
-                page.locator("#panel-content").wait_for(state="visible", timeout=10000)
-                page.locator("#media-panel").evaluate("(panel) => panel.open = true")
+                ensure_adventure_controls_open(page, click_pointer, name)
+                page.locator("#media-panel").wait_for(state="visible", timeout=10000)
                 page.locator("#soundtrack-input").wait_for(state="visible", timeout=10000)
                 page.locator("#soundtrack-input").set_input_files({
                     "name": "qa-tone.wav", "mimeType": "audio/wav", "buffer": audio_buffer.getvalue()
@@ -759,7 +758,12 @@ with Server(("127.0.0.1", 0), Handler) as server:
                         }"""),
                         "status": page.locator("#soundtrack-status").inner_text()}, default=str))
                     raise
-                assert "Playing" in page.locator("#soundtrack-status").inner_text()
+                page.wait_for_function(
+                    "document.getElementById('soundtrack-status')?.textContent.includes('Playing') === true",
+                    timeout=5000,
+                    polling=50,
+                )
+                assert not page.locator("#soundtrack-player").evaluate("(audio) => audio.paused")
                 click_pointer(page, "#soundtrack-stop")
                 assert page.locator("#soundtrack-player").evaluate("(audio) => audio.paused")
                 page.evaluate("""() => {
