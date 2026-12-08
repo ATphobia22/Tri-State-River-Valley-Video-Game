@@ -24,6 +24,7 @@ test('cooking is presented as The Gathering and Tuckers Sporting Goods is an act
  assert.equal(ACTIVITY_SITES.cook.title,'The Gathering');
  assert.equal(ACTIVITY_SITES.scout.title,\"Scout's Trail\");
  assert.equal(TUCKERS_SHOP_SITE.title,'Tuckers Sporting Goods');
+ assert.ok(Math.hypot(TUCKERS_SHOP_SITE.x-ACTIVITY_SITES.cook.x,TUCKERS_SHOP_SITE.z-ACTIVITY_SITES.cook.z)<=ACTIVITY_SITES.cook.radius,'storefront must be inside The Gathering area');
 });
 
 test('canonical family saves validate and preserve progression, owned gear, skills and item quantities',()=>{
