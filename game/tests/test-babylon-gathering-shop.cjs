@@ -146,5 +146,5 @@ test('shop rendering and input bindings are disposed without leaking scene obser
  assert.match(ui,/shopOpenButton/);
  assert.match(ui,/shopDialog/);
  assert.match(ui,/scene\.onBeforeRenderObservable\.add/);
- assert.match(ui,/window\.removeEventListener\('keydown',shopKeydown/);
+ assert.match(ui,/for\(const \[node,listener,event='click'\] of listeners\)node\.removeEventListener\(event,listener\)/);
 });
