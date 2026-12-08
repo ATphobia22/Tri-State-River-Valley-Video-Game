@@ -371,6 +371,14 @@ export async function installSharedActivities({scene,adventure,qa}){
    return true;
   }catch{return false;}
  }
+ function enterActivity(id){
+  const result=session.enterActivity(id);
+  if(result.result==='entered'){
+   const title=id==='gathering'?'The Gathering':id==='scout'?"Scout's Trail":id==='fishing'?'River Fishing':id;
+   updateOutcome('Entered '+title+'.');
+  }else updateOutcome(result.result==='blocked'?'No collision-free landing point is available for this activity.':'Unknown activity destination.');
+  updateUI();return result;
+ }
  function onDiscover(waypoint){
   const result=session.discover(waypoint);
   if(result.result==='completed')updateOutcome('Quest completed: '+result.id+' · '+result.coins+' coins.');
@@ -394,7 +402,7 @@ export async function installSharedActivities({scene,adventure,qa}){
  emitEnvironment();
  updateUI();
  return Object.freeze({
-  onDiscover,onInteract,session,setPhysicsRuntime,seedSaveSlot,
+  onDiscover,onInteract,enterActivity,session,setPhysicsRuntime,seedSaveSlot,
   movementSpeedMultiplier:()=>session.movementSpeedMultiplier(),
   async dispose(){
    scene.onBeforeRenderObservable.remove(observer);
