@@ -1,7 +1,6 @@
 import {MeshBuilder} from '@babylonjs/core/Meshes/meshBuilder.js';
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js';
 import {PBRMaterial} from '@babylonjs/core/Materials/PBR/pbrMaterial.js';
-import {DynamicTexture} from '@babylonjs/core/Materials/Textures/dynamicTexture.js';
 import {Color3} from '@babylonjs/core/Maths/math.color.js';
 import {TUCKERS_SHOP_SITE} from './shared-activities.mjs';
 
@@ -15,7 +14,7 @@ export function mountTuckersStorefront(scene){
  if(!scene)throw new TypeError('A Babylon scene is required for Tuckers Sporting Goods');
  const root=new TransformNode('tuckers-sporting-goods-storefront',scene);
  root.position.set(TUCKERS_SHOP_SITE.x,0,TUCKERS_SHOP_SITE.z);
- const meshes=[],materials=[],textures=[];
+ const meshes=[],materials=[];
  const material=(name,color,roughness=.82,metallic=0)=>{
   const value=new PBRMaterial(name,scene);
   value.albedoColor=Color3.FromHexString(color);
@@ -63,19 +62,39 @@ export function mountTuckersStorefront(scene){
  }
  box('tuckers-awning-front-valance',12,.35,.18,0,4.25,5.56,awning);
  box('tuckers-store-sign-board',9,1.25,.3,0,6.35,4.85,timber);
- const signTexture=new DynamicTexture('tuckers-sign-lettering',{width:1024,height:256},scene,false);
- const ctx=signTexture.getContext();
- ctx.fillStyle='#203b35';ctx.fillRect(0,0,1024,256);
- ctx.strokeStyle='#d9b66e';ctx.lineWidth=12;ctx.strokeRect(12,12,1000,232);
- ctx.fillStyle='#f3dfb4';ctx.textAlign='center';ctx.textBaseline='middle';
- ctx.font='bold 104px Georgia';ctx.fillText('TUCKERS',512,108);
- ctx.font='bold 42px Arial';ctx.fillText('SPORTING GOODS',512,190);
- signTexture.update(false);textures.push(signTexture);
- const signMaterial=material('tuckers-illuminated-sign',PALETTE.trim,.62);
- signMaterial.albedoTexture=signTexture;signMaterial.emissiveColor=new Color3(.12,.1,.055);
- const sign=MeshBuilder.CreatePlane('tuckers-sign-lettering',{width:8.65,height:1.08},scene);
- sign.parent=root;sign.position.set(0,6.35,5.03);sign.material=signMaterial;
- sign.isPickable=false;meshes.push(sign);
+ const glyphs={
+  T:[[0,0,1,0],[.5,0,.5,1]],
+  U:[[0,0,0,1],[0,1,1,1],[1,1,1,0]],
+  C:[[1,0,0,0],[0,0,0,1],[0,1,1,1]],
+  K:[[0,0,0,1],[0,.5,1,0],[0,.5,1,1]],
+  E:[[1,0,0,0],[0,0,0,1],[0,.5,.8,.5],[0,1,1,1]],
+  R:[[0,0,0,1],[0,0,1,0],[1,0,1,.48],[0,.48,1,.48],[.48,.48,1,1]],
+  S:[[1,0,0,0],[0,0,0,.5],[0,.5,1,.5],[1,.5,1,1],[1,1,0,1]],
+  P:[[0,1,0,0],[0,0,1,0],[1,0,1,.5],[0,.5,1,.5]],
+  O:[[0,0,1,0],[1,0,1,1],[1,1,0,1],[0,1,0,0]],
+  I:[[0,0,1,0],[.5,0,.5,1],[0,1,1,1]],
+  N:[[0,1,0,0],[0,0,1,1],[1,1,1,0]],
+  G:[[1,0,0,0],[0,0,0,1],[0,1,1,1],[1,1,1,.55],[1,.55,.55,.55]],
+  D:[[0,0,0,1],[0,0,.72,0],[.72,0,1,.5],[1,.5,.72,1],[.72,1,0,1]]
+ };
+ function makeWord(word,centerY,scale,gap,z){
+  const total=word.length*scale+(word.length-1)*gap;
+  let cursor=-total/2;
+  for(const letter of word){
+   for(const [x1,y1,x2,y2] of glyphs[letter]||[]){
+    const ax=cursor+x1*scale,ay=centerY+(0.5-y1)*scale;
+    const bx=cursor+x2*scale,by=centerY+(0.5-y2)*scale;
+    const dx=bx-ax,dy=by-ay,length=Math.hypot(dx,dy);
+    const stroke=box('tuckers-sign-letter-stroke',{width:length,height:scale*.105,depth:.075},
+     (ax+bx)/2,(ay+by)/2,z,gold);
+    stroke.rotation.z=Math.atan2(dy,dx);
+   }
+   cursor+=scale+gap;
+  }
+ }
+ makeWord('TUCKERS',6.52,.72,.17,5.05);
+ makeWord('SPORTING',6.02,.27,.065,5.05);
+ makeWord('GOODS',5.78,.27,.09,5.05);
  for(const x of [-5.4,5.4])box('tuckers-storefront-post',.28,4.2,.28,x,2.35,5.1,timber);
  for(const x of [-4.3,0,4.3]){
   box('tuckers-interior-display-shelf',2.3,.16,1.1,x,1.1,2.1,metal);
@@ -114,7 +133,6 @@ export function mountTuckersStorefront(scene){
   },
   dispose(){
    for(const mesh of meshes)mesh.dispose(false,false);
-   for(const texture of textures)texture.dispose();
    for(const value of materials)value.dispose();
    root.dispose(false,false);
   }
