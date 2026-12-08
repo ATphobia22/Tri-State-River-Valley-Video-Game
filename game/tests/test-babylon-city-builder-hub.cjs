@@ -33,7 +33,7 @@ test('former standalone minigame URLs redirect into the shared Babylon activitie
     const html = fs.readFileSync(file, 'utf8');
     assert.ok(html.includes('activity=' + activity), slug + ' must retain its activity deep link');
     assert.ok(html.includes('location.replace'), slug + ' must redirect into Babylon');
-    assert.ok(html.includes('shared family wallet'), slug + ' must explain shared progression');
+    assert.ok(html.includes('same family wallet'), slug + ' must explain shared progression');
     assert.ok(!html.includes('<canvas'), slug + ' must not ship an isolated legacy canvas game');
     assert.ok(!html.includes('viewer/open_world.html'),
       slug + ' must not navigate to the retired viewer');
