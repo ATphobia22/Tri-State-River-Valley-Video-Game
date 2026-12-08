@@ -30,9 +30,9 @@ test('cooking is presented as The Gathering and Tuckers Sporting Goods is an act
 test('canonical family saves validate and preserve progression, owned gear, skills and item quantities',()=>{
  const save=core.freshSave('Progression');
  save.progression={
-  skills:{fishing:2,tracking:1,gardening:3,cooking:1},
+  skills:{fishing:2,tracking:1,gardening:3,cooking:1,scout:0},
   ownedEquipment:['river-rod','trail-boots','invalid'],
-  equipped:{fishing:'river-rod',tracking:null,farming:null,movement:'trail-boots'},
+  equipped:{fishing:'river-rod',tracking:null,farming:null,movement:'trail-boots',scout:null},
   items:{pantryPack:2,invalid:99}
  };
  const validated=core.validateSave(save);
@@ -85,8 +85,8 @@ test('shop enforces insufficient funds, invalid identifiers and maximum skill le
 
 test('equipment and skill purchases improve fishing, tracking, gardening and cooking outcomes',async()=>{
  const {session}=await setup(3000);
- for(const id of ['river-rod','field-guide','garden-kit','trail-boots',
-  'fishing-focus','tracking-focus','gardening-focus','cooking-mastery','pantry-pack']){
+ for(const id of ['river-rod','field-guide','garden-kit','trail-boots','scout-whistle',
+  'fishing-focus','tracking-focus','gardening-focus','cooking-mastery','scout-training','pantry-pack']){
   assert.equal(session.purchaseShopItem(id).result,'purchased',id);
  }
  assert.equal(session.movementSpeedMultiplier(),1.15);
@@ -275,4 +275,17 @@ test('Tuckers storefront creates Babylon geometry and blocks wall traversal whil
   assert.equal(adventure.setPosition(7.5,-90,false),false,'side wall must block player traversal');
   assert.equal(adventure.setPosition(14,-83,false),true,'front doorway must remain walkable');
  }finally{store.dispose();scene.dispose();engine.dispose();}
+});
+
+test('Scout whistle and partnership skill improve real shared-wallet training rewards',async()=>{
+ const {session}=await setup(1000);
+ assert.equal(session.purchaseShopItem('scout-whistle').result,'purchased');
+ assert.equal(session.purchaseShopItem('scout-training').result,'purchased');
+ const reward=session.commandScout('track',10000);
+ assert.equal(reward.result,'commanded');
+ assert.equal(reward.bond,4);
+ assert.equal(reward.coins,12);
+ assert.equal(reward.xp,12);
+ assert.equal(session.snapshot().save.progression.equipped.scout,'scout-whistle');
+ assert.equal(session.snapshot().save.progression.skills.scout,1);
 });
