@@ -289,6 +289,8 @@ void geography.ready.then(info=>{
 });
 adventure=installPlayable({
  scene,engine,camera,qa,onDiscover:id=>sharedActivities?.onDiscover(id),
+ onInteract:position=>sharedActivities?.onInteract(position)===true,
+ getMovementSpeedMultiplier:()=>sharedActivities?.movementSpeedMultiplier?.()??1,
  getTerrainHeight:(x,z)=>geography?.terrain?.heightAtLocal(x,z),
  getInteriorManager:()=>geography?.interiorManager
 });
