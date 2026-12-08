@@ -92,11 +92,19 @@ export function mountTuckersStorefront(scene){
  },scene);
  welcomeRing.parent=root;welcomeRing.position.set(0,.08,0);
  welcomeRing.material=gold;welcomeRing.isPickable=false;meshes.push(welcomeRing);
+ const collisionFootprints=Object.freeze([
+  Object.freeze({slug:'tuckers-store-left-wall',centerX:TUCKERS_SHOP_SITE.x-6.5,centerZ:TUCKERS_SHOP_SITE.z,width:2.1,depth:9}),
+  Object.freeze({slug:'tuckers-store-right-wall',centerX:TUCKERS_SHOP_SITE.x+6.5,centerZ:TUCKERS_SHOP_SITE.z,width:2.1,depth:9}),
+  Object.freeze({slug:'tuckers-store-back-wall',centerX:TUCKERS_SHOP_SITE.x,centerZ:TUCKERS_SHOP_SITE.z-4.5,width:13,depth:2.1}),
+  Object.freeze({slug:'tuckers-store-front-left',centerX:TUCKERS_SHOP_SITE.x-5,centerZ:TUCKERS_SHOP_SITE.z+4.5,width:4,depth:2.1}),
+  Object.freeze({slug:'tuckers-store-front-right',centerX:TUCKERS_SHOP_SITE.x+5,centerZ:TUCKERS_SHOP_SITE.z+4.5,width:4,depth:2.1})
+ ]);
  const metadata=Object.freeze({
   name:'Tuckers Sporting Goods',position:Object.freeze({x:TUCKERS_SHOP_SITE.x,z:TUCKERS_SHOP_SITE.z}),
   interactionRadius:TUCKERS_SHOP_SITE.radius,renderedMeshes:meshes.length,
+  collisionFootprints,
   features:Object.freeze(['walk-up storefront','painted siding','roof and awning','lettered sign',
-   'glass display windows','interior gear shelves','shop interaction ring'])
+   'glass display windows','interior gear shelves','shop interaction ring','doorway collision opening'])
  });
  return Object.freeze({
   metadata,
