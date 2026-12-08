@@ -9,10 +9,10 @@ const packageJson = JSON.parse(fs.readFileSync(path.join(game, "package.json"), 
 const packageLock = JSON.parse(fs.readFileSync(path.join(game, "package-lock.json"), "utf8"));
 const repositoryReadme = fs.readFileSync(path.join(root, "README.md"), "utf8");
 const gameReadme = fs.readFileSync(path.join(game, "README.md"), "utf8");
-const releasePath = path.join(game, "docs", "PRODUCTION_RELEASE_1.16.1.md");
+const releasePath = path.join(game, "docs", "PRODUCTION_RELEASE_1.17.0.md");
 
 test("release package and lockfile versions are synchronized", () => {
-  assert.equal(packageJson.version, "1.16.1");
+  assert.equal(packageJson.version, "1.17.0");
   assert.equal(packageLock.version, packageJson.version);
   assert.equal(packageLock.packages[""].version, packageJson.version);
 });
