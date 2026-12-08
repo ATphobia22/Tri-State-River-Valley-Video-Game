@@ -8,11 +8,22 @@
 
 [**Courthouse mesh and character source gate**](docs/POSEY_COURTHOUSE_AND_CHARACTER_SOURCE_GATE_20261123.md) · [**Cinematic photorealism and look development**](docs/CINEMATIC_ART_LOOKDEV_20261123.md) · [**COLMAP/OpenMVS/Nerfstudio reconstruction worker**](docs/COURTHOUSE_PHOTOGRAMMETRY_PIPELINE_20261123.md) · [**Nerfstudio profile and COLMAP DB audit**](docs/NERFSTUDIO_COLMAP_DATABASE_AUDIT_20261123.md) · [**2025 Posey aerial source audit**](docs/MOUNT_VERNON_2025_LEAFON.md) · [**Play the game**](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/) · [Repository overview](../README.md) · [Offline HTML download](River_Valley_Family_Adventure_OFFLINE.html) · [**Mount Vernon map links**](docs/MOUNT_VERNON_47620_MAP_LINKS.md) · [GitHub Actions](../.github/workflows/game-ci.yml)
 
-**Version 1.16.1** · Babylon.js 9.37.2 production runtime · WebGPU preference with WebGL2 fallback · IndexedDB/localStorage browser saves · Offline ZIP · No account or server required.
+**Version 1.17.0** · Babylon.js 9.37.2 production runtime · WebGPU preference with WebGL2 fallback · IndexedDB/localStorage browser saves · Offline ZIP · No account or server required.
 
 This `game/` directory contains the **playable family adventure**. It is separate from the Tri-State Systems Manager digital twin. The official geographical references are used to orient the fictional game; game terrain, fictional towns, models, river effects and heights are not survey or regulatory products.
 
-## Current production and migration status — November 30, 2026
+## Shared family progression and The Gathering
+
+The active Babylon runtime uses one canonical family save per selected slot. Fishing, wildlife tracking, farming, The Gathering and Tuckers Sporting Goods all read and write the same family wallet and progression ledger. Coins, skill levels, owned equipment, equipped loadout and pantry packs persist through the IndexedDB-first save adapter with the existing localStorage compatibility mirror.
+
+- **The Gathering** replaces the Camp Cooking label and has a dedicated outdoor prep table, picnic benches, campfire and cast-iron cooking pot.
+- **Tuckers Sporting Goods** is a walk-up 3D storefront in the Gathering clearing and can also be opened from the top-bar shop button.
+- Equipment: River Pro Rod, Posey County Field Guide, Family Garden Tool Kit and River Trail Boots.
+- Skill upgrades: Fishing Focus, Wildlife Tracking, Growing Skills and Gathering Cookery, each with three levels.
+- Family Pantry Packs add corn and fish ingredients for recipes.
+- Equipment and skill effects modify the actual fishing, hunting, crop-growth, cooking-reward and player-movement rules. Purchases are charged to the same family coins used by quests and all other minigames.
+
+## Current production and migration status — December 8, 2026
 
 Babylon.js 9.37.2 is the only active production runtime under `babylon-preview/`. The Pages builder publishes the Babylon Vite bundle at `/`, `/game.html`, and `/babylon-preview.html`, plus a standalone offline ZIP. The legacy Three.js source is retained only as inactive rollback material and is not shipped.
 
