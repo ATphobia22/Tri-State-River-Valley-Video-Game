@@ -271,16 +271,6 @@ export function createActivitySession({core,skills,world,storage=null,clock=Date
  function movementSpeedMultiplier(){
   return save.progression.equipped.movement==='trail-boots'?1.15:1;
  }
- function enterActivity(id){
-  const activity=id==='gathering'?'cook':id==='fishing'?'fish':id;
-  const site=ACTIVITY_SITES[activity];
-  if(!site)return {result:'invalid',activity:id};
-  if(id==='scout')setPet(true);
-  const landingZ=site.z+Math.min(10,site.radius*.6);
-  const moved=adventure.setPositionNearestWalkable(site.x,landingZ,true,48);
-  if(!moved)return {result:'blocked',activity:id};
-  return {result:'entered',activity:id,position:adventure.snapshot().position};
- }
  function snapshot(now=clock()){
   const timestamp=finiteTime(now)?now:0;
   return {
@@ -295,7 +285,7 @@ export function createActivitySession({core,skills,world,storage=null,clock=Date
  return Object.freeze({
   key,slot,discover,castFish,reelFish,farm,waterFarm,cook,trackAnimal,shootAnimal,
   setTime,setEnvironment,visitRegion,buildHomestead,setPet,setMuted,setMode,commandScout,
-  shopCatalog,purchaseShopItem,equipShopItem,movementSpeedMultiplier,enterActivity,
+  shopCatalog,purchaseShopItem,equipShopItem,movementSpeedMultiplier,
   snapshot,wildlife,canUse:canUseActivity,recipes:()=>core.RECIPES,
   species:()=>skills.SPECIES
  });
