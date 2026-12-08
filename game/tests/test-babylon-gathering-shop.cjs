@@ -208,5 +208,5 @@ test('activity hub and all former standalone minigame URLs enter the shared Baby
   assert.match(html,/location\.replace/);
   assert.doesNotMatch(html,/<canvas id="c"/);
  }
- assert.match(hub,/<strong>The Gathering<\\/strong>/);
+ assert.ok(hub.includes('<strong>The Gathering</strong>'));
 });
