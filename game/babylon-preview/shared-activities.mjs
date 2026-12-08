@@ -9,7 +9,8 @@ export const ACTIVITY_SITES=Object.freeze({
  fish:Object.freeze({x:-38,z:49,radius:20,title:'River Pier'}),
  hunt:Object.freeze({x:38,z:49,radius:16,title:'Oak Grove Wildlife'}),
  farm:Object.freeze({x:0,z:-50,radius:16,title:'Valley Farm'}),
- cook:Object.freeze({x:0,z:-90,radius:16,title:'The Gathering'})
+ cook:Object.freeze({x:0,z:-90,radius:16,title:'The Gathering'}),
+ scout:Object.freeze({x:64,z:-90,radius:18,title:"Scout's Trail"})
 });
 export const TUCKERS_SHOP_SITE=Object.freeze({
  x:14,z:-90,radius:8,title:'Tuckers Sporting Goods'
@@ -51,6 +52,8 @@ function migrateLegacyFamilyProgress(core,raw){
  save.inventory.meals=count(inventory.meals);
  save.scoutBond=count(scout.bond)>100?100:count(scout.bond);
  save.progression.skills.tracking=Math.max(0,Math.min(3,count(scout.trackingLevel||1)-1));
+ save.progression.scout.commands={sit:count(scout.commands?.sit),stay:count(scout.commands?.stay),
+  fetch:count(scout.commands?.fetch),track:count(scout.commands?.track)};
  save.progression.legacy={
   inventory,stats:source.stats,artifacts:source.artifacts,lore:source.lore,
   scout,party:source.party
@@ -202,6 +205,25 @@ export function createActivitySession({core,skills,world,storage=null,clock=Date
   if(!['walk','drive'].includes(mode))return false;
   commit({...save,mode});return true;
  }
+ function commandScout(command,now=clock()){
+  if(!['follow','sit','stay','fetch','track'].includes(command)||!finiteTime(now))return {result:'invalid'};
+  const next=core.validateSave(save);
+  next.progression.scout.command=command;
+  if(command!=='follow')next.progression.scout.commands[command]=
+   Math.min(1000000,next.progression.scout.commands[command]+1);
+  const rewardReady=now-next.scoutLastRewardAt>=10000;
+  let coins=0,xp=0;
+  if(rewardReady){
+   next.scoutBond=Math.min(100,next.scoutBond+2);
+   next.scoutLastRewardAt=Math.floor(now);
+   coins=5;xp=10;
+   next.coins=Math.min(1000000,next.coins+coins);
+   next.xp=Math.min(1000000,next.xp+xp);
+   next.level=1+Math.floor(next.xp/100);
+  }
+  commit(next);
+  return {result:'commanded',command,bond:save.scoutBond,coins,xp};
+ }
  function shopCatalog(){
   const progress=save.progression;
   return TUCKERS_SHOP_CATALOG.map(item=>{
@@ -250,7 +272,7 @@ export function createActivitySession({core,skills,world,storage=null,clock=Date
   return save.progression.equipped.movement==='trail-boots'?1.15:1;
  }
  function enterActivity(id){
-  const activity=id==='gathering'?'cook':id==='fishing'?'fish':id==='scout'?'hunt':id;
+  const activity=id==='gathering'?'cook':id==='fishing'?'fish':id;
   const site=ACTIVITY_SITES[activity];
   if(!site)return {result:'invalid',activity:id};
   if(id==='scout')setPet(true);
@@ -272,7 +294,7 @@ export function createActivitySession({core,skills,world,storage=null,clock=Date
  }
  return Object.freeze({
   key,slot,discover,castFish,reelFish,farm,waterFarm,cook,trackAnimal,shootAnimal,
-  setTime,setEnvironment,visitRegion,buildHomestead,setPet,setMuted,setMode,
+  setTime,setEnvironment,visitRegion,buildHomestead,setPet,setMuted,setMode,commandScout,
   shopCatalog,purchaseShopItem,equipShopItem,movementSpeedMultiplier,enterActivity,
   snapshot,wildlife,canUse:canUseActivity,recipes:()=>core.RECIPES,
   species:()=>skills.SPECIES
