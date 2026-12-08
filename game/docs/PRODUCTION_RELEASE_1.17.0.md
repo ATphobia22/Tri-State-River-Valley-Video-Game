@@ -19,6 +19,7 @@ Feature release for the Babylon.js production game. This release turns the forme
 - Adds River Pro Rod, Posey County Field Guide, Family Garden Tool Kit and River Trail Boots.
 - Adds three-level Fishing Focus, Wildlife Tracking, Growing Skills and Gathering Cookery upgrades.
 - Adds Family Pantry Packs with corn and fish ingredients.
+- Adds Scout Training Whistle equipment and three-level Scout Partnership skill upgrades; their effects increase the actual Scout command bond, coin and XP rewards.
 - Rebuilds Scout's Trail as a Babylon companion minigame with follow, sit, stay, fetch and track behaviors, persistent command counts, bond rewards and shared-wallet coin/XP rewards.
 - Routes the fishing, cooking and Scout activity-hub entries and legacy bookmarked minigame URLs into the single Babylon runtime. Existing `rv-family-progress-v1` coins, ingredients, Scout bond, command counts, statistics, artifacts, lore and party selection migrate once into canonical save slot zero; existing canonical saves always take precedence.
 - Applies upgrades to actual game rules: fishing timing tolerance, wildlife aim tolerance, crop growth duration, recipe coin rewards and movement speed.
