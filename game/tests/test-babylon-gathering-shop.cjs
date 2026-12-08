@@ -258,3 +258,21 @@ test('Scout companion executes persisted follow sit stay fetch and track visual 
   assert.equal(scout.root.scaling.y,1);
  }finally{scout.dispose();scene.dispose();engine.dispose();}
 });
+
+test('Tuckers storefront creates Babylon geometry and blocks wall traversal while leaving its entrance open',async()=>{
+ const {NullEngine,Scene}=await import('@babylonjs/core');
+ const {mountTuckersStorefront}=await import('../babylon-preview/tuckers-storefront.mjs');
+ const {createAdventure}=await import('../babylon-preview/gameplay.mjs');
+ const engine=new NullEngine(),scene=new Scene(engine);
+ const store=mountTuckersStorefront(scene);
+ const adventure=createAdventure({storage:memory()});
+ try{
+  assert.equal(store.metadata.name,'Tuckers Sporting Goods');
+  assert.ok(store.metadata.renderedMeshes>=30);
+  assert.equal(store.metadata.collisionFootprints.length,5);
+  adventure.addWorldObstacles(store.metadata.collisionFootprints);
+  assert.equal(adventure.snapshot().worldObstacleCount,5);
+  assert.equal(adventure.setPosition(7.5,-90,false),false,'side wall must block player traversal');
+  assert.equal(adventure.setPosition(14,-83,false),true,'front doorway must remain walkable');
+ }finally{store.dispose();scene.dispose();engine.dispose();}
+});
