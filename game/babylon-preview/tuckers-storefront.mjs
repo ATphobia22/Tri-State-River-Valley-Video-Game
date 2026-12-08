@@ -3,7 +3,6 @@ import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js';
 import {PBRMaterial} from '@babylonjs/core/Materials/PBR/pbrMaterial.js';
 import {DynamicTexture} from '@babylonjs/core/Materials/Textures/dynamicTexture.js';
 import {Color3} from '@babylonjs/core/Maths/math.color.js';
-import {Vector3} from '@babylonjs/core/Maths/math.vector.js';
 import {TUCKERS_SHOP_SITE} from './shared-activities.mjs';
 
 const PALETTE=Object.freeze({
@@ -106,7 +105,7 @@ export function mountTuckersStorefront(scene){
     Math.hypot(position.x-TUCKERS_SHOP_SITE.x,position.z-TUCKERS_SHOP_SITE.z)<=TUCKERS_SHOP_SITE.radius;
   },
   dispose(){
-   for(const mesh of meshes)mesh.dispose(false,true);
+   for(const mesh of meshes)mesh.dispose(false,false);
    for(const texture of textures)texture.dispose();
    for(const value of materials)value.dispose();
    root.dispose(false,false);
