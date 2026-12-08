@@ -98,7 +98,7 @@ const LEGACY_STATS_KEYS=Object.freeze(['deerTagged','fishCaught','dishesCooked',
 const LEGACY_COMMAND_KEYS=Object.freeze(['sit','stay','fetch','track']);
 const cleanLegacyTextList=values=>Array.isArray(values)?[...new Set(values
  .filter(value=>typeof value==='string'&&value.trim().length>0)
- .map(value=>value.replace(/[<>\\x00-\\x1f]/g,'').trim().slice(0,128)))].slice(0,128):[];
+ .map(value=>value.replace(/[<>\x00-\x1f]/g,'').trim().slice(0,128)))].slice(0,128):[];
 function cleanLegacyProgress(raw){
  const source=raw&&typeof raw==='object'?raw:{};
  const rawInventory=source.inventory&&typeof source.inventory==='object'?source.inventory:{};
