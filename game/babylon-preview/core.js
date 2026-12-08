@@ -93,6 +93,38 @@ const PROGRESSION_EQUIPMENT=Object.freeze({
  'river-rod':'fishing','field-guide':'tracking','garden-kit':'farming','trail-boots':'movement'
 });
 const PROGRESSION_ITEM_KEYS=Object.freeze(['pantryPack']);
+const LEGACY_INVENTORY_KEYS=Object.freeze(['venison','hides','fishFillet','crops','soy','pumpkin','tomato']);
+const LEGACY_STATS_KEYS=Object.freeze(['deerTagged','fishCaught','dishesCooked','harvests','artifactsFound','scoutSessions','photos']);
+const LEGACY_COMMAND_KEYS=Object.freeze(['sit','stay','fetch','track']);
+const cleanLegacyTextList=values=>Array.isArray(values)?[...new Set(values
+ .filter(value=>typeof value==='string'&&value.trim().length>0)
+ .map(value=>value.replace(/[<>\\x00-\\x1f]/g,'').trim().slice(0,128)))].slice(0,128):[];
+function cleanLegacyProgress(raw){
+ const source=raw&&typeof raw==='object'?raw:{};
+ const rawInventory=source.inventory&&typeof source.inventory==='object'?source.inventory:{};
+ const rawStats=source.stats&&typeof source.stats==='object'?source.stats:{};
+ const rawScout=source.scout&&typeof source.scout==='object'?source.scout:{};
+ const rawCommands=rawScout.commands&&typeof rawScout.commands==='object'?rawScout.commands:{};
+ const rawParty=source.party&&typeof source.party==='object'?source.party:{};
+ const activeHero=['river-explorer','bill-tucker','scout'].includes(rawParty.activeHero)?rawParty.activeHero:'river-explorer';
+ return {
+  inventory:Object.fromEntries(LEGACY_INVENTORY_KEYS.map(key=>[
+   key,clamp(Math.floor(num(rawInventory[key])),0,9999)
+  ])),
+  stats:Object.fromEntries(LEGACY_STATS_KEYS.map(key=>[
+   key,clamp(Math.floor(num(rawStats[key])),0,1000000)
+  ])),
+  artifacts:cleanLegacyTextList(source.artifacts),
+  lore:cleanLegacyTextList(source.lore),
+  scout:{trackingLevel:clamp(Math.floor(num(rawScout.trackingLevel,1)),1,4),
+   relicSense:clamp(Math.floor(num(rawScout.relicSense,1)),1,4),
+   commands:Object.fromEntries(LEGACY_COMMAND_KEYS.map(key=>[
+    key,clamp(Math.floor(num(rawCommands[key])),0,1000000)
+   ]))},
+  party:{activeHero,unlocked:[...new Set((Array.isArray(rawParty.unlocked)?rawParty.unlocked:[activeHero])
+   .filter(id=>['river-explorer','bill-tucker','scout'].includes(id)))].slice(0,3)}
+ };
+}
 function cleanProgression(raw){
  const source=raw&&typeof raw==='object'?raw:{};
  const rawSkills=source.skills&&typeof source.skills==='object'?source.skills:{};
@@ -111,7 +143,7 @@ function cleanProgression(raw){
  const items=Object.fromEntries(PROGRESSION_ITEM_KEYS.map(key=>[
   key,clamp(Math.floor(num(rawItems[key])),0,9999)
  ]));
- return {skills,ownedEquipment,equipped,items};
+ return {skills,ownedEquipment,equipped,items,legacy:cleanLegacyProgress(source.legacy)};
 }
 function freshSave(name){return {
  version:3,name:safeName(name),coins:0,xp:0,level:1,completed:[],inventory:{corn:0,fish:0,game:0,meals:0},
