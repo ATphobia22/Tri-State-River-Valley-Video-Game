@@ -61,7 +61,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,onIntera
  function interact(){const stop=game.nearby();if(!stop)return;const result=game.discover(stop.id);if(result.ok){markPositionPersisted();onDiscover?.(stop.id);}updateHUD();}
  function handleInteraction(){
   try{
-   if(typeof onInteract==='function'&&onInteract(game.snapshot().position)===true){
+   if(onInteract?.(game.snapshot().position)===true){
     updateHUD();return;
    }
   }catch(error){qa.interactionError=String(error?.message||error);}
