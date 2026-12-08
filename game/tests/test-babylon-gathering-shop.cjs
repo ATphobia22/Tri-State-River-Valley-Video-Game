@@ -39,6 +39,7 @@ test('canonical family saves validate and preserve progression, owned gear, skil
   ownedEquipment:['river-rod','trail-boots'],
   equipped:{fishing:'river-rod',tracking:null,farming:null,movement:'trail-boots'},
   items:{pantryPack:2},
+  scout:{command:'follow',commands:{sit:0,stay:0,fetch:0,track:0}},
   legacy:{
    inventory:{venison:0,hides:0,fishFillet:0,crops:0,soy:0,pumpkin:0,tomato:0},
    stats:{deerTagged:0,fishCaught:0,dishesCooked:0,harvests:0,artifactsFound:0,scoutSessions:0,photos:0},
@@ -179,6 +180,7 @@ test('legacy shared mini-game save migrates once into the canonical family walle
  assert.equal(save.progression.legacy.stats.dishesCooked,5);
  assert.deepEqual(save.progression.legacy.artifacts,['river-stone']);
  assert.equal(save.progression.legacy.scout.commands.fetch,4);
+ assert.equal(save.progression.scout.commands.fetch,4);
  assert.equal(save.progression.legacy.party.activeHero,'bill-tucker');
  assert.ok(storage.getItem('river-family-adventure-v1-slot-0'),'migration writes canonical slot zero');
 });
@@ -209,4 +211,46 @@ test('activity hub and all former standalone minigame URLs enter the shared Baby
   assert.doesNotMatch(html,/<canvas id="c"/);
  }
  assert.ok(hub.includes('<strong>The Gathering</strong>'));
+});
+
+test('Scout command minigame persists commands and awards shared coins and bond on a bounded cooldown',async()=>{
+ const {session,storage}=await setup(100);
+ const first=session.commandScout('fetch',10000);
+ assert.equal(first.result,'commanded');
+ assert.equal(first.coins,5);
+ assert.equal(first.xp,10);
+ assert.equal(first.bond,2);
+ assert.equal(session.snapshot().save.progression.scout.command,'fetch');
+ assert.equal(session.snapshot().save.progression.scout.commands.fetch,1);
+ assert.equal(session.snapshot().save.coins,105);
+ const second=session.commandScout('sit',15000);
+ assert.equal(second.result,'commanded');
+ assert.equal(second.coins,0);
+ assert.equal(second.bond,2);
+ assert.equal(session.snapshot().save.progression.scout.commands.sit,1);
+ const {createActivitySession}=await load;
+ const reloaded=createActivitySession({core,skills,world,storage,slot:0,clock:()=>16000});
+ assert.equal(reloaded.snapshot().save.progression.scout.command,'sit');
+ assert.equal(reloaded.snapshot().save.scoutBond,2);
+ assert.equal(reloaded.snapshot().save.coins,105);
+});
+
+test('Scout companion executes persisted follow sit stay fetch and track visual states',async()=>{
+ const {NullEngine,Scene}=await import('@babylonjs/core');
+ const {mountCompanionStage}=await import('../babylon-preview/companion-stage.mjs');
+ const engine=new NullEngine(),scene=new Scene(engine),scout=mountCompanionStage(scene);
+ try{
+  scout.update({x:0,z:0},1000,0);
+  assert.equal(scout.setCommand('sit',1100),true);
+  assert.equal(scout.root.scaling.y,.82);
+  assert.equal(scout.update({x:20,z:20},1200,0).command,'sit');
+  assert.equal(scout.setCommand('stay',1300),true);
+  assert.equal(scout.update({x:30,z:30},1400,0).command,'stay');
+  assert.equal(scout.setCommand('fetch',1500),true);
+  assert.equal(scout.update({x:30,z:30},1600,0).command,'fetch');
+  assert.equal(scout.setCommand('track',1700),true);
+  assert.equal(scout.update({x:30,z:30},1800,0).command,'track');
+  assert.equal(scout.setCommand('follow',1900),true);
+  assert.equal(scout.root.scaling.y,1);
+ }finally{scout.dispose();scene.dispose();engine.dispose();}
 });
