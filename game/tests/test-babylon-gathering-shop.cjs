@@ -20,10 +20,9 @@ async function setup(coins=0,storage=memory()){
 }
 
 test('cooking is presented as The Gathering and Tuckers Sporting Goods is an activity destination',async()=>{
- const {ACTIVITY_SITES}=await load;
+ const {ACTIVITY_SITES,TUCKERS_SHOP_SITE}=await load;
  assert.equal(ACTIVITY_SITES.cook.title,'The Gathering');
- assert.ok(ACTIVITY_SITES.shop,'The Gathering must include the Tuckers storefront interaction zone');
- assert.equal(ACTIVITY_SITES.shop.title,'Tuckers Sporting Goods');
+ assert.equal(TUCKERS_SHOP_SITE.title,'Tuckers Sporting Goods');
 });
 
 test('canonical family saves validate and preserve progression, owned gear, skills and item quantities',()=>{
