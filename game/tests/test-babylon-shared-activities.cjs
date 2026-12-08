@@ -88,7 +88,8 @@ test('wildlife shares the deterministic original 3-species movement and site act
  assert.equal(Object.keys(session.wildlife(4200,{x:0,z:49})).length,3);
  assert.equal(session.canUse('fish',{x:0,z:49}),false);
  assert.equal(session.canUse('fish',{x:-38,z:49}),true);
- assert.equal(session.canUse('cook',{x:0,z:-50}),true);
+ assert.equal(session.canUse('cook',{x:0,z:-90}),true);
+ assert.equal(session.canUse('scout',{x:64,z:-90}),true);
  assert.equal(session.canUse('hunt',{x:0,z:49}),false);
 });
 
