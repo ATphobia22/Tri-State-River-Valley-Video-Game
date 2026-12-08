@@ -137,6 +137,7 @@ The hosted-game smoke test verifies that no service worker is registered, no leg
 
 | Release | Changes | Implementation record |
 | --- | --- | --- |
+| **v1.17.0** | Rename Camp Cooking to The Gathering; add a walk-up Tuckers Sporting Goods storefront and UI shop; add a shared family wallet, persistent equipment, skills and pantry items with real minigame effects | [Production release 1.17.0](docs/PRODUCTION_RELEASE_1.17.0.md) |
 | **v1.16.1** | Correct hidden Resume menu action under flex styles; strengthen desktop/mobile WebGL2 browser acceptance with decodable local PCM audio fixture; synchronize npm package and lockfile version metadata | [Production release 1.16.1](docs/PRODUCTION_RELEASE_1.16.1.md) |
 | **v1.11.0** | Rebuilt sculpted mesh, curved eyewear, new hair/boots/backpack geometry, eight embedded original microtextures, neutral studio lighting and four-view inspection | [River model rebuild](docs/RIVER_MODEL_REBUILD_v1.11.0.md) |
 | **v1.10.2** | Short-sleeve/exposed-forearm skinning, refined gaiter and eyewear, fingerless grips, equipment and boot details; face-focused Character Studio QA | [Reference art pass](docs/RIVER_ART_REFINEMENT_v1.10.2.md) |
