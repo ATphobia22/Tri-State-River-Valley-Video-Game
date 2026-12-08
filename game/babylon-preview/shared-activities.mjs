@@ -33,7 +33,11 @@ export const TUCKERS_SHOP_CATALOG=Object.freeze([
  Object.freeze({id:'cooking-mastery',name:'Gathering Cookery',category:'skill',skill:'cooking',cost:130,maxLevel:3,
   description:'Learn to turn pantry ingredients into better family meals.',effect:'Recipe coin rewards +5% per level'}),
  Object.freeze({id:'pantry-pack',name:'Family Pantry Pack',category:'item',cost:85,
-  description:'A useful bundle of corn and fresh fish for Gathering recipes.',effect:'+2 corn and +1 fish ingredients'})
+  description:'A useful bundle of corn and fresh fish for Gathering recipes.',effect:'+2 corn and +1 fish ingredients'}),
+ Object.freeze({id:'scout-whistle',name:'Scout Training Whistle',category:'equipment',slot:'scout',cost:180,
+  description:'A clear signal that helps Scout respond to commands.',effect:'Scout command rewards +1 bond and +5 coins'}),
+ Object.freeze({id:'scout-training',name:'Scout Partnership',category:'skill',skill:'scout',cost:100,maxLevel:3,
+  description:'Build trust and improve Scout’s command training.',effect:'Scout command rewards +1 bond and +2 coins per level'})
 ]);
 const WAYPOINT_QUESTS=Object.freeze({courthouse:'courthouse',pier:'riverfront',grove:'oak',farm:'farm',dock:'dock',trail:'trail'});
 const validNumber=value=>typeof value==='number'&&Number.isFinite(value);
@@ -214,9 +218,11 @@ export function createActivitySession({core,skills,world,storage=null,clock=Date
   const rewardReady=now-next.scoutLastRewardAt>=10000;
   let coins=0,xp=0;
   if(rewardReady){
-   next.scoutBond=Math.min(100,next.scoutBond+2);
+   const trained=next.progression.skills.scout;
+   const whistle=next.progression.equipped.scout==='scout-whistle';
+   next.scoutBond=Math.min(100,next.scoutBond+2+trained+(whistle?1:0));
    next.scoutLastRewardAt=Math.floor(now);
-   coins=5;xp=10;
+   coins=5+trained*2+(whistle?5:0);xp=10+trained*2;
    next.coins=Math.min(1000000,next.coins+coins);
    next.xp=Math.min(1000000,next.xp+xp);
    next.level=1+Math.floor(next.xp/100);
