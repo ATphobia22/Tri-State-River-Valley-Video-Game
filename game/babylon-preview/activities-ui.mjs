@@ -407,12 +407,16 @@ export async function installSharedActivities({scene,adventure,qa}){
   }catch{return false;}
  }
  function enterActivity(id){
-  const result=session.enterActivity(id);
-  if(result.result==='entered'){
-   const title=id==='gathering'?'The Gathering':id==='scout'?"Scout's Trail":id==='fishing'?'River Fishing':id;
-   updateOutcome('Entered '+title+'.');
-  }else updateOutcome(result.result==='blocked'?'No collision-free landing point is available for this activity.':'Unknown activity destination.');
-  updateUI();return result;
+  const activity=id==='gathering'?'cook':id==='fishing'?'fish':id;
+  const site=ACTIVITY_SITES[activity];
+  if(!site)return {result:'invalid',activity:id};
+  if(id==='scout')session.setPet(true);
+  const landingZ=site.z+Math.min(10,site.radius*.6);
+  const moved=adventure.setPositionNearestWalkable(site.x,landingZ,true,48);
+  if(!moved){updateOutcome('No collision-free landing point is available for this activity.');return {result:'blocked',activity:id};}
+  const title=id==='gathering'?'The Gathering':id==='scout'?"Scout's Trail":id==='fishing'?'River Fishing':site.title;
+  updateOutcome('Entered '+title+'.');updateUI();
+  return {result:'entered',activity:id,position:adventure.snapshot().position};
  }
  function onDiscover(waypoint){
   const result=session.discover(waypoint);
