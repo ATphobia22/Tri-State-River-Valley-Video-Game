@@ -14,7 +14,7 @@ import {mountTuckersStorefront} from './tuckers-storefront.mjs';
 import {openSaveStorage} from './save-storage.mjs';
 
 const PALETTE=Object.freeze({
- fish:'#478d9e',hunt:'#9a784c',farm:'#8b9e50',cook:'#b87b55'
+ fish:'#478d9e',hunt:'#9a784c',farm:'#8b9e50',cook:'#b87b55',scout:'#6e9a76'
 });
 const REGION_STAGES=Object.freeze({
  'mount-vernon':Object.freeze({x:30,z:0,title:'Mount Vernon'}),
@@ -35,6 +35,7 @@ export async function installSharedActivities({scene,adventure,qa}){
  const fishLife=mountRiverFishStage(scene,{site:ACTIVITY_SITES.fish,waterY:-1.45,swimRadius:5.5});
  const companion=mountCompanionStage(scene);
  const storefront=mountTuckersStorefront(scene);
+ let activeScoutCommand='follow';
  // The playable adapter owns an older procedural Scout; use only this detailed companion rig.
  adventure.scout?.root?.setEnabled(false);
  function material(name,hex){
@@ -83,6 +84,17 @@ export async function installSharedActivities({scene,adventure,qa}){
  cookPot.position.set(gatheringSite.x-4,1.05,gatheringSite.z);cookPot.material=gatheringIron;
  const potLid=tracked(MeshBuilder.CreateCylinder('gathering-cooking-pot-lid',{height:.1,diameter:1.1,tessellation:16},scene));
  potLid.position.set(gatheringSite.x-4,1.53,gatheringSite.z);potLid.material=gatheringIron;
+ const scoutCourseMaterial=material('scout-trail-obstacle-wood','#77563a');
+ const scoutCourseAccent=material('scout-trail-marker','#8fb77c');
+ const scoutSite=ACTIVITY_SITES.scout;
+ for(let i=0;i<4;i++){
+  const pole=tracked(MeshBuilder.CreateCylinder('scout-agility-pole-'+i,{height:1.8,diameter:.18,tessellation:10},scene));
+  pole.position.set(scoutSite.x-4+i*2.6,.9,scoutSite.z+2);pole.material=scoutCourseAccent;
+  const marker=tracked(MeshBuilder.CreateTorus('scout-scent-trail-marker-'+i,{diameter:1.3,thickness:.08,tessellation:20},scene));
+  marker.position.set(scoutSite.x-4+i*2.6,.08,scoutSite.z-2);marker.material=scoutCourseAccent;
+ }
+ const scoutJumpLog=tracked(MeshBuilder.CreateBox('scout-agility-jump-log',{width:5,height:.5,depth:.6},scene));
+ scoutJumpLog.position.set(scoutSite.x,.38,scoutSite.z+6);scoutJumpLog.material=scoutCourseMaterial;
  const bobber=tracked(MeshBuilder.CreateSphere('fishing-bobber',{diameter:.35,segments:10},scene));
  bobber.position.set(ACTIVITY_SITES.fish.x,.5,ACTIVITY_SITES.fish.z+4);
  bobber.material=material('fishing-bobber-red','#d65a48');
@@ -219,6 +231,18 @@ export async function installSharedActivities({scene,adventure,qa}){
  onClick('farm-action','farm',()=>session.farm(Number(find('farm-plot').value)));
  onClick('farm-water','farm',()=>session.waterFarm());
  onClick('cook-action','cook',()=>session.cook(find('cook-recipe').value));
+ function issueScoutCommand(command){
+  const result=session.commandScout(command);
+  if(result.result==='commanded'){
+   companion.setCommand(command,performance.now());activeScoutCommand=command;
+   const output=find('scout-status');
+   if(output)output.textContent='Scout: '+command+' · Bond '+result.bond+
+    (result.coins?' · +'+result.coins+' family coins · +'+result.xp+' XP':' · Training recorded');
+  }
+  return result;
+ }
+ for(const command of ['follow','sit','stay','fetch','track'])
+  onClick('scout-'+command,'scout',()=>issueScoutCommand(command));
  function onControl(id,event,handler){
   const node=find(id);if(!node)return;
   const listener=()=>{try{handler(node);}catch(error){updateOutcome('Unavailable: '+String(error?.message||error));}updateUI();};
@@ -306,7 +330,8 @@ export async function installSharedActivities({scene,adventure,qa}){
   return Boolean(bobberAggregate);
  }
  const controls={fish:['fishing-cast','fishing-reel'],hunt:['hunting-track','hunting-shoot'],
-  farm:['farm-action','farm-water'],cook:['cook-action']};
+  farm:['farm-action','farm-water'],cook:['cook-action'],
+  scout:['scout-follow','scout-sit','scout-stay','scout-fetch','scout-track']};
  function updateUI(){
   const pos=adventure.snapshot().position,now=Date.now(),s=session.snapshot(now);
   const inventory=s.save.inventory;
@@ -346,6 +371,16 @@ export async function installSharedActivities({scene,adventure,qa}){
    skills:{...s.save.progression.skills},items:{...s.save.progression.items}};
   qa.activities.gathering={name:'The Gathering',position:{x:ACTIVITY_SITES.cook.x,z:ACTIVITY_SITES.cook.z},
    storefront:'Tuckers Sporting Goods',shopDistance:Math.hypot(pos.x-TUCKERS_SHOP_SITE.x,pos.z-TUCKERS_SHOP_SITE.z)};
+  const savedScoutCommand=s.save.progression.scout.command;
+  if(savedScoutCommand!==activeScoutCommand){
+   companion.setCommand(savedScoutCommand,performance.now());activeScoutCommand=savedScoutCommand;
+  }
+  const scoutStatus=find('scout-status');
+  if(scoutStatus)scoutStatus.textContent='Scout: '+savedScoutCommand+' · Bond '+s.save.scoutBond+
+   ' · Commands '+Object.values(s.save.progression.scout.commands).reduce((sum,value)=>sum+value,0); 
+  qa.activities.scout={command:savedScoutCommand,bond:s.save.scoutBond,
+   commands:{...s.save.progression.scout.commands},trainingSite:{x:ACTIVITY_SITES.scout.x,z:ACTIVITY_SITES.scout.z},
+   agilityCourse:'4 markers and a jump log'};
   const slotControl=find('save-slot');if(slotControl)slotControl.value=String(activeSlot);
   const seasonControl=find('world-season');if(seasonControl)seasonControl.value=s.save.season;
   const weatherControl=find('world-weather');if(weatherControl)weatherControl.value=s.save.weather;
