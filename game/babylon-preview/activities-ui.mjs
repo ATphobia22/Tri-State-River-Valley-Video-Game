@@ -317,6 +317,10 @@ export async function installSharedActivities({scene,adventure,qa}){
  function setPhysicsRuntime(runtime){
   if(!runtime?.enabled)return false;
   physicsRuntime=runtime;
+  for(const wall of storefront.metadata.collisionFootprints){
+   runtime.addStaticBox(wall.slug,{x:wall.centerX,y:2.5,z:wall.centerZ,
+    width:wall.width,height:5,depth:wall.depth,friction:.86,restitution:.01});
+  }
   const site=ACTIVITY_SITES.fish;
   runtime.addStaticBox('fishing-water-surface',{x:site.x,y:.1,z:site.z+4,
    width:14,height:.2,depth:14,friction:.12,restitution:.02});
@@ -443,6 +447,7 @@ export async function installSharedActivities({scene,adventure,qa}){
  return Object.freeze({
   onDiscover,onInteract,enterActivity,session,setPhysicsRuntime,seedSaveSlot,
   movementSpeedMultiplier:()=>session.movementSpeedMultiplier(),
+  worldObstacles:()=>storefront.metadata.collisionFootprints,
   async dispose(){
    scene.onBeforeRenderObservable.remove(observer);
    wildlife.dispose();fishLife.dispose();companion.dispose();storefront.dispose();homeRoot.dispose(true,false);
