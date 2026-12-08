@@ -96,6 +96,15 @@ const PROGRESSION_ITEM_KEYS=Object.freeze(['pantryPack']);
 const LEGACY_INVENTORY_KEYS=Object.freeze(['venison','hides','fishFillet','crops','soy','pumpkin','tomato']);
 const LEGACY_STATS_KEYS=Object.freeze(['deerTagged','fishCaught','dishesCooked','harvests','artifactsFound','scoutSessions','photos']);
 const LEGACY_COMMAND_KEYS=Object.freeze(['sit','stay','fetch','track']);
+const SCOUT_COMMANDS=Object.freeze(['sit','stay','fetch','track']);
+function cleanScoutProgress(raw){
+ const source=raw&&typeof raw==='object'?raw:{};
+ const command=['follow',...SCOUT_COMMANDS].includes(source.command)?source.command:'follow';
+ const counts=source.commands&&typeof source.commands==='object'?source.commands:{};
+ return {command,commands:Object.fromEntries(SCOUT_COMMANDS.map(key=>[
+  key,clamp(Math.floor(num(counts[key])),0,1000000)
+ ]))};
+}
 const cleanLegacyTextList=values=>Array.isArray(values)?[...new Set(values
  .filter(value=>typeof value==='string'&&value.trim().length>0)
  .map(value=>value.replace(/[<>\x00-\x1f]/g,'').trim().slice(0,128)))].slice(0,128):[];
@@ -143,7 +152,8 @@ function cleanProgression(raw){
  const items=Object.fromEntries(PROGRESSION_ITEM_KEYS.map(key=>[
   key,clamp(Math.floor(num(rawItems[key])),0,9999)
  ]));
- return {skills,ownedEquipment,equipped,items,legacy:cleanLegacyProgress(source.legacy)};
+ return {skills,ownedEquipment,equipped,items,scout:cleanScoutProgress(source.scout),
+  legacy:cleanLegacyProgress(source.legacy)};
 }
 function freshSave(name){return {
  version:3,name:safeName(name),coins:0,xp:0,level:1,completed:[],inventory:{corn:0,fish:0,game:0,meals:0},
