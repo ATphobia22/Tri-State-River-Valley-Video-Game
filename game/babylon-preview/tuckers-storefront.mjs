@@ -33,6 +33,7 @@ export function mountTuckersStorefront(scene){
  const metal=material('tuckers-display-metal',PALETTE.metal,.38,.52);
  const dark=material('tuckers-door-and-display-dark',PALETTE.dark);
  const ground=material('tuckers-entry-ground',PALETTE.ground);
+ const equipment=material('tuckers-sports-gear-material',PALETTE.equipment,.62,.08);
  function box(name,width,height,depth,x,y,z,mat,parent=root){
   const node=MeshBuilder.CreateBox(name,{width,height,depth},scene);
   node.parent=parent;node.position.set(x,y,z);node.material=mat;node.isPickable=false;
@@ -81,9 +82,8 @@ export function mountTuckersStorefront(scene){
   box('tuckers-interior-display-shelf',2.3,.16,1.1,x,1.1,2.1,metal);
   box('tuckers-shelf-support',.14,1.5,.14,x-1,1.55,2.1,timber);
   box('tuckers-shelf-support',.14,1.5,.14,x+1,1.55,2.1,timber);
-  for(let j=0;j<3;j++)box('tuckers-sports-gear-display',.34,.45,.34,x-.62+j*.62,1.42,2.05, j===1?gold:equipmentMaterial());
+  for(let j=0;j<3;j++)box('tuckers-sports-gear-display',.34,.45,.34,x-.62+j*.62,1.42,2.05, j===1?gold:equipment);
  }
- function equipmentMaterial(){return materials[materials.length-1];}
  for(const x of [-5.6,5.6]){
   box('tuckers-side-wall-window',2.1,1.8,.12,x,2.9,0,glass);
  }
