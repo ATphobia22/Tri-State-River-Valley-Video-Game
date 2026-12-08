@@ -144,6 +144,12 @@ export function createAdventure({storage=null,slot=0}={}){
  }
  function setTime(t){if(!finite(t)||t<0||t>=24)return false;hour=t;save();return true;}
  function setWorldObstacles(records){worldObstacles=normalizeWorldObstacles(records);return worldObstacles.length;}
+ function addWorldObstacles(records){
+  const additions=normalizeWorldObstacles(records);
+  worldObstacles=Object.freeze([...worldObstacles,...additions]);
+  return worldObstacles.length;
+ }
+ function getWorldObstacles(){return worldObstacles;}
  function setPosition(nx,nz,persist=true){if(!validPosition(nx,nz,worldObstacles))return false;x=nx;z=nz;if(persist)save();return true;}
  function setPositionNearestWalkable(nx,nz,persist=true,maxRadius=48){
   const candidate=nearestWalkablePosition(nx,nz,worldObstacles,maxRadius);
@@ -159,5 +165,6 @@ export function createAdventure({storage=null,slot=0}={}){
  }
  function snapshot(){return {position:{x,z},hour,discovered:[...discovered],total:STOPS.length,
   nearby:nearby()?.id||null,saveSlot:activeSlot,worldObstacleCount:worldObstacles.length};}
- return Object.freeze({move,nearby,discover,setTime,setPosition,setPositionNearestWalkable,setInteriorPosition,setSaveSlot,setWorldObstacles,snapshot});
+ return Object.freeze({move,nearby,discover,setTime,setPosition,setPositionNearestWalkable,setInteriorPosition,setSaveSlot,
+  setWorldObstacles,addWorldObstacles,getWorldObstacles,snapshot});
 }
