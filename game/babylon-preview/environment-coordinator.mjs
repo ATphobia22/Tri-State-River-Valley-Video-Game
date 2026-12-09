@@ -8,6 +8,12 @@
  */
 const SEASONS = Object.freeze(['spring', 'summer', 'autumn', 'winter']);
 const WEATHER = Object.freeze(['clear', 'clouds', 'rain', 'fog', 'storm']);
+/** v57 weather kinds map onto the coordinator's kinds: cloudy -> clouds,
+ * mist -> fog; rain/clear/storm pass through unchanged. */
+export const WEATHER_ALIASES = Object.freeze({cloudy: 'clouds', mist: 'fog'});
+export function normalizeWeatherKind(kind) {
+  return WEATHER_ALIASES[kind] || (WEATHER.includes(kind) ? kind : 'clear');
+}
 
 function normalizeHour(value) {
   const hour = Number(value);
@@ -95,7 +101,8 @@ export function installEnvironmentCoordinator({
   function setState(partial = {}) {
     const nextHour = partial.hour !== undefined ? normalizeHour(partial.hour) : state.hour;
     const nextSeason = SEASONS.includes(partial.season) ? partial.season : state.season;
-    const nextWeather = WEATHER.includes(partial.weather) ? partial.weather : state.weather;
+    const nextWeather = WEATHER.includes(partial.weather) ? partial.weather
+      : WEATHER_ALIASES[partial.weather] || state.weather;
     const nextQuality = partial.quality || state.quality;
     const nextFogBias = Number.isFinite(partial.fogBias) ? Math.max(0.25, Math.min(3, partial.fogBias)) : state.fogBias;
     const nextExposureBias = Number.isFinite(partial.exposureBias)

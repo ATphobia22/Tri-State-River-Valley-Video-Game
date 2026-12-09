@@ -20,6 +20,7 @@ import {mountGeographicStage} from './geo-stage.mjs';
 import {createPhysicsRuntime} from './physics-runtime.mjs';
 import {createCinematicLighting} from './cinematic-lighting.mjs';
 import {installEnvironmentCoordinator} from './environment-coordinator.mjs';
+import {installGameplaySystems} from './gameplay-systems.mjs';
 import {detectBrowserCapabilities,chooseComputeProfile} from './runtime-capabilities.mjs';
 const canvas=document.getElementById('babylon-world');
 const status=document.getElementById('status');
@@ -309,6 +310,24 @@ const lightingObserver=scene.onBeforeRenderObservable.add(()=>{
 });
 sharedActivities=await installSharedActivities({scene,adventure,qa});
 refreshWorldCollisionObstacles();
+// Phase 2 gameplay systems: quests, dialogue, Scout, wildlife, day clock
+// + weather, dailies, Harvest Fair, economy, saves, shop proximity,
+// minigame handoff, onboarding, accessibility and the river outfit —
+// wired end to end on the full game. A failure here must never take the
+// world down with it, so it installs best-effort and reports on qa.
+let gameplaySystems=null;
+try{
+ gameplaySystems=await installGameplaySystems({
+  scene,adventure,geography,environmentCoordinator,
+  getEnvironmentCoordinator:()=>environmentCoordinator,qa,sharedActivities,hud
+ });
+ qa.gameplaySystemsState='installed';
+}catch(error){
+ qa.gameplaySystemsState='error';
+ qa.gameplaySystemsError=String(error?.message||error);
+ const adventureStatus=document.getElementById('adventure-status');
+ if(adventureStatus)adventureStatus.textContent='Gameplay systems unavailable: '+qa.gameplaySystemsError;
+}
 const requestedActivity=new URLSearchParams(window.location.search).get('activity');
 if(requestedActivity)qa.activityDeepLink=sharedActivities.enterActivity(requestedActivity);
 if(physicsQaMode)qa.seedSaveSlot=(slot,save)=>sharedActivities.seedSaveSlot(slot,save);
@@ -349,4 +368,4 @@ const renderSupervisor=createFrameSupervisor({
 });
 engine.runRenderLoop(()=>renderSupervisor.tick());
 window.addEventListener('resize',()=>engine.resize());
-window.addEventListener('pagehide',()=>{panelToggle?.removeEventListener('click',togglePanel);heroAbort.abort();physicsAbort.abort();performanceProfiler?.dispose();physicsRuntime?.dispose();media?.dispose();void sharedActivities?.dispose();hud.dispose();environmentCoordinator?.dispose();scene.onBeforeRenderObservable.remove(lightingObserver);geography.dispose();engine.stopRenderLoop();scene.dispose();engine.dispose();},{once:true});
+window.addEventListener('pagehide',()=>{panelToggle?.removeEventListener('click',togglePanel);heroAbort.abort();physicsAbort.abort();performanceProfiler?.dispose();physicsRuntime?.dispose();media?.dispose();void sharedActivities?.dispose();gameplaySystems?.dispose();hud.dispose();environmentCoordinator?.dispose();scene.onBeforeRenderObservable.remove(lightingObserver);geography.dispose();engine.stopRenderLoop();scene.dispose();engine.dispose();},{once:true});

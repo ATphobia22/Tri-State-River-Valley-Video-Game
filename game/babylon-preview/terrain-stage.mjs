@@ -85,7 +85,7 @@ export async function mountTerrainStage(scene,{
  }
  let mesh=null,overlayMesh=null,activeResolution=0,geometry=null,disposed=false;
  const provenance=Object.freeze({
-  source:'USGS 3DEP derived preview heightmap',sourceDatasetSha256:manifest.sourceDataSha256,
+  source:'USGS 3DEP derived heightmap',sourceDatasetSha256:manifest.sourceDataSha256,
   heightmapSha256:manifest.unityHeightmapSha256,sourceGridResolution:manifest.gridResolution,
   sourceResolution:manifest.sourceResolution,sourceWidthMeters:manifest.widthMeters,sourceDepthMeters:manifest.depthMeters,
   inpaintedFillPct:manifest.sourceGrid?.fillPct??null,imageryReady:true,imagerySource:'Indiana GIO 2023 aerial reference',

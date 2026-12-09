@@ -12,7 +12,7 @@
  * house-like buildings near the square; courthouse square dressing
  * (planters / benches ring).
  * No dedicated courthouse mesh is invented here: v57 has none (ordinary
- * footprint + POI + dressing) and the preview's courthouse-grounds /
+ * footprint + POI + dressing) and the game's courthouse-grounds /
  * interior modules are kept as-is.
  */
 import {Mesh, VertexData, PBRMaterial, Color3, DynamicTexture, Texture} from '@babylonjs/core';

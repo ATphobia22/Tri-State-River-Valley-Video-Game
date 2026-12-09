@@ -59,10 +59,11 @@ export function createBabylonHud(scene,qa){
   const physics=state.physics?.enabled?'Havok active':state.physics?.state||'Havok loading';
   const storage=state.saveStorage?.backend||'initializing';
   heading.text='RIVER VALLEY  /  BABYLON';
-  objective.text=state.adventureObjective||'Explore Posey County and discover all six landmarks';
+  objective.text=state.gameplayObjective||state.adventureObjective||'Explore Posey County and discover all six landmarks';
   progress.text='Quests '+quests+'/'+total+'  ·  Coins '+(activities.coins??save.coins??0)+'  ·  XP '+(activities.xp??save.xp??0)+
    '  ·  Fish '+(inventory.fish??0);
-  world.text=regionName+'  ·  '+season+'  ·  '+weather+'  ·  '+formatTime(time);
+  world.text=regionName+'  ·  '+season+'  ·  '+(state.gameplayWeather||weather)+'  ·  '+(state.gameplayClock||formatTime(time))+
+   (state.gameplayMode?'  ·  '+state.gameplayMode:'');
   engine.text=backend+'  ·  '+physics+'  ·  Save '+storage;
  }
  update(qa);

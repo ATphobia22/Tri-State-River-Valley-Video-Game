@@ -29,7 +29,7 @@ The active Babylon runtime uses one canonical family save per selected slot. Fis
 Babylon.js 9.37.2 is the only active production runtime under `babylon-preview/`. The Pages builder publishes the Babylon Vite bundle at `/`, `/game.html`, and `/babylon-preview.html`, plus a standalone offline ZIP. The legacy Three.js source is retained only as inactive rollback material and is not shipped.
 
 - Babylon prefers **WebGPU by default** and falls back to WebGL2 after disposing any failed partial WebGPU engine. Backend initialization completes before the Scene is constructed. WebGL1 is disabled.
-- The Babylon preview contains a local 3DEP-derived terrain patch, imagery and regional scene assets, downtown/courthouse buildings and interiors, local PBR textures, the River Explorer, wildlife, shared outdoor activities and Havok Physics V2 on WebAssembly-SIMD-capable browsers.
+- The full Babylon game contains a local 3DEP-derived terrain patch, imagery and regional scene assets, downtown/courthouse buildings and interiors, local PBR textures, the River Explorer, wildlife, shared outdoor activities and Havok Physics V2 on WebAssembly-SIMD-capable browsers.
 - Browsers without the required SIMD capability use the deterministic non-Havok movement/collision fallback. This is a supported fallback, not proof that Havok runs on every browser.
 - The Babylon increment now includes six landmark quests, three browser save slots, seasons/weather, five illustrative county destinations, homestead construction and Scout. The current branch adds IndexedDB persistence and Babylon GUI HUD. Remaining parity includes export/import tooling, complete cross-engine progression fields, vehicle/drive and jump/locomotion parity, audio parity, physical-device acceptance and measured production performance/memory budgets.
 - The regional Pages 3D Tiles catalog is **not a deployed regional world**. Incomplete tile payload references and the inaccurate vegetation instance placeholder were removed; metadata-only tilesets are rejected by the viewer. The local Babylon terrain/building scene remains the playable baseline until a complete licensed pack is staged and verified.
@@ -67,7 +67,7 @@ For actual browser acceptance, install Playwright Chromium and run `python game/
 
 **Geographic limit:** The county boundary and settlement points are sourced reference geography, **not** evidence of continuous countywide 3D terrain. New Harmony, Griffin, Poseyville and Cynthiana are thematic *vignettes inside the existing Mount Vernon-area local stage*, not site-accurate town reconstructions. [Data provenance and scope](docs/POSEY_COUNTY_EXPANSION_v1.10.md).
 
-**Source-backed terrain update:** The Mount Vernon world includes an offline USGS 3DEP 256 × 256 DEM snapshot and SHA-256 provenance receipt. If the dataset fails admission, the older illustrative DEM remains available. The Three.js production view still uses 2023 downtown aerial imagery; the Babylon preview applies the verified 2025 Indiana GIO leaf-on overlay to approximately 98.5% of its imagery footprint, retaining 2023 fallback pixels in uncovered areas. Surveyed landmark meshes are not installed. See [elevation acquisition and accuracy limitations](docs/MOUNT_VERNON_3DEP_WORLD_UPGRADE.md).
+**Source-backed terrain update:** The Mount Vernon world includes an offline USGS 3DEP 256 × 256 DEM snapshot and SHA-256 provenance receipt. If the dataset fails admission, the older illustrative DEM remains available. The Three.js production view still uses 2023 downtown aerial imagery; the full game applies the verified 2025 Indiana GIO leaf-on overlay to approximately 98.5% of its imagery footprint, retaining 2023 fallback pixels in uncovered areas. Surveyed landmark meshes are not installed. See [elevation acquisition and accuracy limitations](docs/MOUNT_VERNON_3DEP_WORLD_UPGRADE.md).
 
 ## Key directories and responsibilities
 
@@ -150,7 +150,7 @@ The hosted-game smoke test verifies that no service worker is registered, no leg
 | **v1.9.5** | Smoothed movement, jump, grips, terrain-aware camera | [Gameplay feel](docs/GAMEPLAY_FEEL_v1.9.5.md) |
 | **v1.9.4** | Foot planting and character materials | [Hero art pass](docs/HERO_ART_PASS_v1.9.4.md) |
 | **v1.9.3** | Original GLB skin/rig and authored clip groundwork | [Rigged hero](docs/HERO_RIGGED_v1.9.3.md) |
-| **v1.9.1–v1.9.2** | Interactive Character Studio and verified 3D preview | [Studio recovery](docs/HERO_STUDIO_v1.9.2_RELEASE.md) |
+| **v1.9.1–v1.9.2** | Interactive Character Studio and verified 3D game | [Studio recovery](docs/HERO_STUDIO_v1.9.2_RELEASE.md) |
 | **v1.8–v1.8.2** | Mount Vernon visual reference, materials and terrain optimization | [Graphics](docs/GRAPHICS_RELEASE_v1.8.2.md) / [Map provenance](docs/MOUNT_VERNON_GEOREFERENCE_V1_8.md) |
 | **v1.7 and earlier** | Original in-world activity sites and offline browser foundation | [Open-world release](docs/OPEN_WORLD_V1_7_RELEASE.md) |
 

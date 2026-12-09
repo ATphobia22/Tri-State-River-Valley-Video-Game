@@ -1,5 +1,5 @@
 /** Use the Draco decoder shipped by the exact pinned @babylonjs/core dependency.
- * Vite emits these package assets into the preview bundle; no runtime CDN fallback is used.
+ * Vite emits these package assets into the game bundle; no runtime CDN fallback is used.
  */
 import {DracoDecoder} from '@babylonjs/core/Meshes/Compression/dracoDecoder.js';
 import wasmWrapperUrl from '@babylonjs/core/assets/Draco/draco_wasm_wrapper_gltf.js?url';

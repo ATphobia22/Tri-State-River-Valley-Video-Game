@@ -99,5 +99,6 @@
   if(Number.isInteger(value)&&value>=0&&value<9)return value;
   return null;
  }
- return Object.freeze({SPECIES,sampleWildlife,fishCue,newFishingRound,reel,farmPlotIndex});
+ function skillLevel(xp){return Math.floor(Math.sqrt(Math.max(0,xp|0)/100))+1;}
+ return Object.freeze({SPECIES,sampleWildlife,fishCue,newFishingRound,reel,farmPlotIndex,skillLevel});
 });

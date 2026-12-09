@@ -1,7 +1,38 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tri-State River Valley — Explore the Ohio River Valley</title>
-<link rel="stylesheet" href="./babylon-ui.css"><style>#babylon-world:focus-visible{outline:2px solid #e9b86e;outline-offset:-2px}aside.collapsed #panel-content{display:none}aside{max-height:calc(100vh - 110px);overflow-y:auto}#actions{max-width:95vw;z-index:5}#actions button{min-width:42px;min-height:42px}@media(max-width:600px){aside{max-height:38vh}#actions{max-width:calc(100vw - 16px)}}</style></head><body>
+<link rel="stylesheet" href="./babylon-ui.css"><style>#babylon-world:focus-visible{outline:2px solid #e9b86e;outline-offset:-2px}aside.collapsed #panel-content{display:none}aside{max-height:calc(100vh - 110px);overflow-y:auto}#actions{max-width:95vw;z-index:5}#actions button{min-width:42px;min-height:42px}@media(max-width:600px){aside{max-height:38vh}#actions{max-width:calc(100vw - 16px)}}
+:root{--game-font-scale:1}
+body{font-size:calc(1rem * var(--game-font-scale))}
+#game-hud{position:fixed;top:64px;left:12px;z-index:6;display:flex;flex-wrap:wrap;gap:8px;max-width:min(92vw,560px);pointer-events:none}
+#game-hud>div{background:rgba(6,12,16,.72);color:#f5f3df;border:1px solid rgba(232,199,102,.55);border-radius:10px;padding:6px 10px;font-size:14px}
+#hud-objective{flex-basis:100%}
+#hud-coins.pulse{animation:coinpulse .5s ease}
+@keyframes coinpulse{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+#game-toast{position:fixed;left:50%;bottom:132px;transform:translateX(-50%);z-index:8;background:rgba(6,12,16,.85);color:#fff;border:1px solid #e8c766;border-radius:10px;padding:10px 16px;max-width:92vw;text-align:center}
+#game-cue{position:fixed;left:50%;bottom:180px;transform:translateX(-50%);z-index:8;color:#ffe28b;text-shadow:0 1px 3px #000}
+#game-joystick{position:fixed;z-index:7;width:110px;height:110px;margin:-55px 0 0 -55px;border:2px solid rgba(232,199,102,.8);border-radius:50%;background:rgba(6,12,16,.35);touch-action:none;pointer-events:none}
+#game-joystick-knob{position:absolute;left:50%;top:50%;width:48px;height:48px;transform:translate(-50%,-50%);border-radius:50%;background:rgba(232,199,102,.85)}
+#game-actions{position:fixed;right:12px;bottom:12px;z-index:6;display:flex;flex-wrap:wrap;gap:8px;max-width:min(94vw,520px);justify-content:flex-end}
+#game-actions button{min-width:48px;min-height:48px;min-height:48px;border-radius:10px;border:1px solid #e8c766;background:rgba(6,12,16,.78);color:#fff;padding:8px 10px;touch-action:none}
+#game-drive-pad{display:none;gap:6px}
+body[data-game-mode="drive"] #game-drive-pad{display:flex}
+#game-mode-bar{position:fixed;left:12px;bottom:12px;z-index:6;display:flex;flex-wrap:wrap;gap:8px;max-width:60vw}
+#game-mode-bar button{min-height:44px;border-radius:10px;border:1px solid #b9ceae;background:rgba(6,12,16,.78);color:#fff;padding:8px 10px;touch-action:none}
+#game-mode-bar button.active{background:#e8c766;color:#14100a}
+#game-mode-bar button:disabled{opacity:.45}
+#dialogue-box{position:fixed;left:50%;bottom:190px;transform:translateX(-50%);z-index:9;width:min(92vw,560px);background:rgba(6,12,16,.92);color:#fff;border:1px solid #e8c766;border-radius:12px;padding:14px 16px}
+#dialogue-box #dlg-bond{color:#e8c766;font-size:13px}
+#dialogue-choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#dialogue-choices button{min-height:44px;border-radius:8px;border:1px solid #e8c766;background:#14100a;color:#fff;padding:8px 12px}
+#onboarding-overlay{position:fixed;left:50%;top:38%;transform:translateX(-50%);z-index:9;width:min(92vw,480px);background:rgba(6,12,16,.92);color:#fff;border:1px solid #e8c766;border-radius:12px;padding:16px;text-align:center}
+#onboarding-overlay button{min-height:44px;margin-top:8px}
+#journal-panel{position:fixed;right:12px;top:150px;z-index:7;width:min(92vw,340px);background:rgba(6,12,16,.9);color:#fff;border:1px solid #e8c766;border-radius:12px;padding:14px}
+#journal-panel .locked{color:#9eb9b1}
+#route-hud{display:none;position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:6;background:rgba(6,12,16,.8);color:#fff;border:1px solid #e8c766;border-radius:10px;padding:8px 12px}
+body[data-game-mode="route"] #route-hud{display:block}
+body.high-contrast #game-hud>div,body.high-contrast #dialogue-box,body.high-contrast #journal-panel{border-width:3px;background:#000;color:#fff}
+@media(max-width:600px){#game-hud{top:56px}#game-mode-bar{max-width:94vw;bottom:150px}#game-actions{bottom:12px}}</style></head><body>
 <canvas id="babylon-world" tabindex="0" aria-label="Tri-State River Valley 3D game world"></canvas>
 <header id="game-topbar" class="game-topbar">
  <a class="brand-lockup" href="#main-menu" aria-label="Tri-State River Valley home"><span class="brand-mark">RV</span><span><strong>TRI-STATE</strong><small>RIVER VALLEY</small></span></a>
@@ -21,6 +52,13 @@
  <div class="dialog-heading"><div><span class="eyebrow-small">PERSONALIZE YOUR EXPERIENCE</span><h2 id="settings-title">Settings</h2></div><button class="close-button" value="cancel" aria-label="Close settings">×</button></div>
  <section class="settings-section"><h3>Graphics</h3><p>Choose the visual quality that best suits your device.</p><label class="setting-row" for="quality"><span><strong>Graphics quality</strong><small>Adjust terrain detail, shadows and rendering scale</small></span><select id="quality"><option value="low">Performance</option><option value="medium" selected>Balanced</option><option value="high">High detail</option><option value="ultra">Ultra</option><option value="cinematic">Cinematic</option></select></label><p class="settings-note">WebGPU is preferred when available. WebGL2 is used as the compatibility fallback.</p></section>
  <section class="settings-section"><h3>World presentation</h3><p>Toggle world layers from the Adventure panel while exploring.</p><button type="button" class="secondary-action compact" id="settings-world-layers">Open world layers</button></section>
+ <section class="settings-section"><h3>Gameplay &amp; accessibility</h3><p>These settings are saved separately from your adventure, so a new game never wipes them.</p>
+ <label class="setting-row" for="setting-game-speed"><span><strong>Game speed</strong><small>Slow the whole game to half speed, or play at full speed</small></span><select id="setting-game-speed"><option value="0.5">0.5× — slower</option><option value="1" selected>1× — full speed</option></select></label>
+ <label class="setting-row" for="setting-joystick"><span><strong>Joystick sensitivity</strong><small>How far the floating stick reaches before you run</small></span><input id="setting-joystick" type="range" min="0.5" max="2" step="0.1" value="1"></label>
+ <label class="setting-row" for="setting-font-size"><span><strong>Text size</strong><small>Larger text across the game HUD and journal</small></span><select id="setting-font-size"><option value="small">Small</option><option value="medium" selected>Medium</option><option value="large">Large</option></select></label>
+ <label class="setting-row" for="setting-high-contrast"><span><strong>High contrast</strong><small>Stronger outlines and text contrast</small></span><input id="setting-high-contrast" type="checkbox"></label>
+ <label class="setting-row" for="setting-haptics"><span><strong>Touch haptics</strong><small>Small vibrations on footsteps, bumps and rewards (where the device supports it)</small></span><input id="setting-haptics" type="checkbox" checked></label>
+ <p class="settings-note">Quest markers always use shape + colour + label together — never colour alone. Quest-complete and dog-bark cues are shown on screen as well as played as sound. You can pause any time, and practice never fails: timed jobs return tomorrow instead of failing.</p></section>
  <section class="settings-section"><h3>Sound &amp; intro</h3><p>Your own soundtrack and introduction video can be selected locally in the Adventure panel. They are not uploaded.</p><button type="button" class="secondary-action compact" id="settings-media">Open local media</button></section>
  <div class="dialog-footer"><button class="primary-action compact" value="cancel">Save &amp; close</button></div>
 </form></dialog>
@@ -32,9 +70,13 @@
   <div class="control-row"><kbd>SHIFT</kbd><span><strong>Sprint</strong><small>Move faster across the world</small></span></div>
   <div class="control-row"><kbd>SPACE</kbd><span><strong>Jump</strong><small>Clear small obstacles and explore</small></span></div>
   <div class="control-row"><kbd>E</kbd><span><strong>Interact</strong><small>Discover landmarks, enter buildings and open Tuckers Sporting Goods</small></span></div>
+  <div class="control-row"><kbd>Q</kbd><span><strong>Scout, come!</strong><small>Call Scout back to your side</small></span></div>
+  <div class="control-row"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><span><strong>Walk / Drive / Orbit</strong><small>Switch how you move through the valley</small></span></div>
+  <div class="control-row"><kbd>R</kbd><span><strong>Return to road</strong><small>Reset the truck to the square while driving</small></span></div>
   <div class="control-row"><kbd>T</kbd><span><strong>Day / Night</strong><small>Switch the world lighting</small></span></div>
  </div>
- <div class="touch-help"><strong>Touchscreen</strong><span>Use the on-screen directional pad, Run and Jump controls. Tap Interact when a landmark or doorway is available.</span></div>
+ <div class="touch-help"><strong>Touchscreen</strong><span>Use the on-screen directional pad, Run and Jump controls. Tap Interact when a landmark or doorway is available. Touch the left side of the screen in Walk or Drive to bring up the floating joystick.</span></div>
+ <p class="settings-note"><strong>Accessibility:</strong> game speed 0.5×/1×, joystick sensitivity, key remapping, text size and high contrast live in Settings. Quest markers use shape, colour and label together. Quest-complete and dog-bark cues always show on screen. Pause any time; practice never fails.</p>
  <div class="dialog-footer"><button class="primary-action compact" value="cancel">Got it</button></div>
 </form></dialog>
 <dialog id="library-dialog" class="ui-dialog library-dialog" aria-labelledby="library-title"><form method="dialog" class="dialog-card">
@@ -121,4 +163,67 @@
 </details></div></aside>
 <div id="intro-overlay" hidden><video id="intro-player" controls playsinline preload="none" aria-label="Selected local game introduction"></video><button id="intro-skip" type="button">Skip Intro</button></div>
 <div id="actions" aria-label="Mobile game controls"><button data-move="left" aria-label="Walk left">◀</button><button data-move="forward" aria-label="Walk forward">▲</button><button data-move="back" aria-label="Walk backward">▼</button><button data-move="right" aria-label="Walk right">▶</button><button data-move="sprint" aria-label="Sprint">Run</button><button id="jump-button" aria-label="Jump">Jump</button><button id="discover-waypoint" disabled>Interact</button><button id="cycle-time">Day/Night</button></div>
+<div id="game-hud" aria-label="Game status">
+ <div id="hud-compass" role="status">N · 0°</div>
+ <div id="hud-speed" role="status">Walk<small>0 MPH</small></div>
+ <div id="hud-coins" role="status" aria-live="polite">● 0 coins</div>
+ <div id="hud-clock" role="status" title="Morning">08:12 ☀</div>
+ <div id="hud-objective" role="status">Explore the valley — say hello to someone on the square.</div>
+</div>
+<div id="game-toast" role="status" aria-live="polite" style="display:none"></div>
+<div id="game-cue" role="status" aria-live="polite" style="display:none"></div>
+<div id="game-joystick" style="display:none" aria-hidden="true"><div id="game-joystick-knob"></div></div>
+<div id="game-actions" aria-label="Game actions">
+ <div id="game-drive-pad" aria-label="Drive pad">
+  <button type="button" data-pad="f" aria-label="Drive forward">▲</button>
+  <button type="button" data-pad="l" aria-label="Steer left">◀</button>
+  <button type="button" data-pad="b" aria-label="Brake or reverse">▼</button>
+  <button type="button" data-pad="r" aria-label="Steer right">▶</button>
+ </div>
+ <button type="button" id="game-run" aria-label="Run">Run</button>
+ <button type="button" id="game-brake" aria-label="Brake">Brake</button>
+ <button type="button" id="game-jump" aria-label="Jump or handbrake">Jump</button>
+ <button type="button" id="game-interact" aria-label="Interact">Interact</button>
+ <button type="button" id="game-mode" aria-label="Cycle Walk, Drive, Orbit, Route">Mode</button>
+ <button type="button" id="game-pet" aria-label="Pet Scout">Pet Scout</button>
+ <button type="button" data-scout-btn="come" aria-label="Scout, come">Scout: Come</button>
+ <button type="button" data-scout-btn="sit" aria-label="Scout, sit">Scout: Sit</button>
+ <button type="button" data-scout-btn="stay" aria-label="Scout, stay">Scout: Stay</button>
+ <button type="button" data-scout-btn="fetch" aria-label="Scout, fetch">Scout: Fetch</button>
+ <button type="button" data-scout-btn="track" aria-label="Scout, track">Scout: Track</button>
+</div>
+<div id="game-mode-bar" aria-label="Movement modes">
+ <button type="button" data-mode-btn="walk" id="mode-walk" class="active">Walk</button>
+ <button type="button" data-mode-btn="drive" id="mode-drive">Drive</button>
+ <button type="button" data-mode-btn="orbit" id="mode-orbit">Orbit</button>
+ <button type="button" data-mode-btn="route" id="mode-route">Route</button>
+ <button type="button" id="game-pip-orbit">▣ Orbit inset: OFF</button>
+ <button type="button" id="game-pip-top">▣ Top-down inset: OFF</button>
+ <button type="button" id="journal-toggle">Journal</button>
+ <button type="button" id="onboarding-help" aria-label="Show current objective">?</button>
+</div>
+<div id="dialogue-box" style="display:none" role="dialog" aria-labelledby="dlg-name">
+ <strong id="dlg-name"></strong> <span id="dlg-bond"></span>
+ <p id="dlg-text"></p>
+ <div id="dialogue-choices"></div>
+</div>
+<div id="onboarding-overlay" style="display:none" role="status">
+ <strong id="onboarding-title">Welcome to the valley</strong>
+ <p id="onboarding-step">Move with WASD, arrows, the stick, or a gamepad</p>
+ <button type="button" id="onboarding-skip">Skip the tour</button>
+</div>
+<aside id="journal-panel" hidden aria-label="Valley journal">
+ <h2>Valley Journal</h2>
+ <p id="journal-fair" role="status">Harvest Fair readiness <b>0%</b></p>
+ <p id="journal-daily" role="status"></p>
+ <p id="journal-tracks" role="status"></p>
+ <p id="journal-skills" role="status"></p>
+ <p id="journal-next-upgrade" role="status">Explore → earn family coins → buy an upgrade → explore further</p>
+ <p><small>Journal: at most 3 jobs tracked. Show on map: open Orbit and the tracker points the way. The Harvest Fair is the season arc — stops, jobs and friends met raise the pennants.</small></p>
+</aside>
+<div id="route-hud" aria-label="Route editor">
+ <span id="route-stats">0 waypoints — add one more point to solve the path</span>
+ <button type="button" id="route-loop">Loop</button>
+ <button type="button" id="route-clear">Clear</button>
+</div>
 <script type="module" src="./babylon-ui.js"></script><script type="module" src="./babylon-preview/main.js"></script></body></html>

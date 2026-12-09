@@ -237,3 +237,68 @@ export function mountWildlifeStage(scene,{baseHeight=.28,baseX=0,baseZ=0,detailD
  }
  return Object.freeze({update,dispose,getActor(kind){return animals.get(kind)?.root??null;},get metadata(){return metadata;},get updates(){return updates;}});
 }
+
+/**
+ * Phase 2 herd mount: one articulated rig per placement (8 animals —
+ * 3 deer, 2 turkey, 3 rabbit, data/wildlife.json), driven by
+ * wildlife-brain states. Animation throttles beyond ~30 m (10 Hz far,
+ * 30 Hz near); animals are parked (not simulated) beyond cullDistance.
+ * groundAt(x,z) is the Phase 1 analytic DEM sampler in metres.
+ */
+export function mountWildlifeHerd(scene,{placements=[],groundAt=null,detailDistance=42,cullDistance=400}={}) {
+ if(!scene)throw new TypeError('Babylon scene is required');
+ const materials=createMaterials(scene);
+ const actors=[];
+ for(const [i,def] of placements.entries()){
+  const kind=def.kind;
+  const actor=kind==='deer'?createDeer(scene,materials)
+   :kind==='turkey'?createTurkey(scene,materials):createRabbit(scene,materials);
+  actor.root.name='wildlife-herd-'+kind+'-'+i;
+  actor.root.metadata={...(actor.root.metadata||{}),placementId:def.id||('animal-'+i)};
+  const y=typeof groundAt==='function'?groundAt(def.home[0],def.home[1]):0;
+  actor.root.position.set(def.home[0],y,def.home[1]);
+  actor.root.rotation.y=def.heading||0;
+  actors.push({def,actor,lastAnimatedMs:0});
+ }
+ let disposed=false,updates=0;
+ function update(statesById={},time=0,observerPosition={x:0,z:0}) {
+  if(disposed)return 0;
+  let visibleActors=0;
+  for(const entry of actors){
+   const {def,actor}=entry;
+   const state=statesById[def.id];
+   const x=state?.x??def.home[0],z=state?.z??def.home[1];
+   const distance=Math.hypot(x-observerPosition.x,z-observerPosition.z);
+   const visible=state!==undefined&&state!==null&&distance<=cullDistance;
+   actor.root.setEnabled(visible);
+   if(!visible)continue;
+   const nowMs=typeof time==='number'?time*1000:0;
+   const groundY=typeof groundAt==='function'?groundAt(x,z):0;
+   actor.root.position.set(x,groundY+(state?.bob||0),z);
+   actor.root.rotation.y=state?.rotationY??def.heading??0;
+   if(shouldAnimateHerd(distance,nowMs,entry.lastAnimatedMs)){
+    entry.lastAnimatedMs=nowMs;
+    actor.update(state||{},time);
+   }
+   visibleActors++;
+  }
+  updates++;
+  return visibleActors;
+ }
+ function shouldAnimateHerd(distance,nowMs,lastMs){
+  const interval=distance>30?100:33;
+  return nowMs-lastMs>=interval;
+ }
+ function dispose(){
+  if(disposed)return;
+  disposed=true;
+  for(const {actor} of actors)actor.root.dispose(false,false);
+  for(const material of Object.values(materials))material.dispose(false,false);
+ }
+ return Object.freeze({
+  update,dispose,
+  get metadata(){return Object.freeze({actorCount:actors.length,species:['deer','turkey','rabbit'],detailDistance,cullDistance,surveyAuthority:false});},
+  get updates(){return updates;},
+  getActor(id){return actors.find(e=>e.def.id===id)?.actor.root??null;},
+ });
+}

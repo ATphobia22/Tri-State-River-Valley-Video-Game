@@ -1,4 +1,5 @@
 import {LEGACY_SHARED_SAVE_KEY} from './save-storage.mjs';
+import {validateReturn, returnSummary, DAILY_MINIGAME_CAP} from './minigame-handoff.mjs';
 
 /**
  * Shared progression for Babylon WebGL2. This module deliberately delegates all
@@ -277,6 +278,13 @@ export function createActivitySession({core,skills,world,storage=null,clock=Date
  function movementSpeedMultiplier(){
   return save.progression.equipped.movement==='trail-boots'?1.15:1;
  }
+ /** Phase 2: award family coins (quest / daily / minigame return) into
+  * the canonical session save. */
+ function addCoins(coins,xp=0){
+  if(!Number.isFinite(coins)||coins<=0)return {result:'invalid'};
+  commit(core.gainReward(save,Math.floor(coins),Math.floor(xp)||0));
+  return {result:'awarded',coins:Math.floor(coins),total:save.coins};
+ }
  function snapshot(now=clock()){
   const timestamp=finiteTime(now)?now:0;
   return {
@@ -288,11 +296,34 @@ export function createActivitySession({core,skills,world,storage=null,clock=Date
  function wildlife(now=clock(),position={x:0,z:0}){
   return skills.sampleWildlife(now,position,{x:ACTIVITY_SITES.hunt.x,z:ACTIVITY_SITES.hunt.z},hunting);
  }
+ const MINIGAME_EARNINGS_KEY='river-family-minigame-earnings-v1';
+ function loadMinigameEarnings(){
+  try{return JSON.parse(storage?.getItem(MINIGAME_EARNINGS_KEY)||'{}')||{};}catch{return {};}
+ }
+ function saveMinigameEarnings(map){
+  try{storage?.setItem(MINIGAME_EARNINGS_KEY,JSON.stringify(map));}catch{/* earnings are best-effort */}
+ }
+ /** Minigame handoff return (Phase 2): validate, cap at the daily
+  * minigame cap, award coins, and report the result for the journal.
+  * Hunting has no hub minigame, so no hunt return is accepted here. */
+ function recordMinigameReturn(raw,dayKey){
+  const key=typeof dayKey==='string'&&dayKey?dayKey:new Date().toISOString().slice(0,10);
+  const earnings=loadMinigameEarnings();
+  const earnedToday=Math.max(0,Math.floor(earnings[key]||0));
+  const validated=validateReturn(raw,{earnedToday,cap:DAILY_MINIGAME_CAP});
+  if(validated.result!=='ok')return {...validated,summary:returnSummary(validated)};
+  if(validated.coinsEarned>0){
+   commit(core.gainReward(save,validated.coinsEarned,0));
+   earnings[key]=earnedToday+validated.coinsEarned;
+   saveMinigameEarnings(earnings);
+  }
+  return {...validated,summary:returnSummary(validated),earnedToday:earnings[key]||earnedToday};
+ }
  return Object.freeze({
   key,slot,discover,castFish,reelFish,farm,waterFarm,cook,trackAnimal,shootAnimal,
   setTime,setEnvironment,visitRegion,buildHomestead,setPet,setMuted,setMode,commandScout,
-  shopCatalog,purchaseShopItem,equipShopItem,movementSpeedMultiplier,
+  shopCatalog,purchaseShopItem,equipShopItem,movementSpeedMultiplier,addCoins,
   snapshot,wildlife,canUse:canUseActivity,recipes:()=>core.RECIPES,
-  species:()=>skills.SPECIES
+  species:()=>skills.SPECIES,recordMinigameReturn,minigameDailyCap:DAILY_MINIGAME_CAP
  });
 }

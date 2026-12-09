@@ -194,12 +194,15 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,onIntera
   qa.simulationDeltaSeconds=dt;
   qa.rendererDeltaMilliseconds=rendererDeltaMilliseconds;
   qa.wallElapsedMilliseconds=wallElapsedMilliseconds;
-  const dx=Number(keys.has('d')||keys.has('arrowright')||keys.has('right'))-
+  // Phase 2 external control (Drive / Route modes): the gameplay systems
+  // own the adventure position, so this loop must not add its own WASD
+  // displacement on top. Walk/Orbit keep the capsule path.
+  const dx=externalControl?0:Number(keys.has('d')||keys.has('arrowright')||keys.has('right'))-
            Number(keys.has('a')||keys.has('arrowleft')||keys.has('left'));
-  const dz=Number(keys.has('s')||keys.has('arrowdown')||keys.has('back'))-
+  const dz=externalControl?0:Number(keys.has('s')||keys.has('arrowdown')||keys.has('back'))-
            Number(keys.has('w')||keys.has('arrowup')||keys.has('forward'));
   const before=game.snapshot().position;
-  const sprint=keys.has('shift')||keys.has('sprint');
+  const sprint=!externalControl&&(keys.has('shift')||keys.has('sprint'));
   let snapshot,jumpState=jumpController.step(dt),jumpHeight=jumpState.height;
   if(physicsCharacterController){
    const magnitude=Math.hypot(dx,dz);
@@ -301,6 +304,14 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,onIntera
   player.setEnabled(false);
   return true;
  }
+ // Phase 2: Drive/Route modes take external ownership of the adventure
+ // position (gameplay-systems.mjs). Walk/Orbit resume the capsule path.
+ let externalControl=false;
+ function setExternalControl(on){
+  externalControl=!!on;
+  qa.externalControl=externalControl;
+  return externalControl;
+ }
  function stop(){
   const finalPosition=game.snapshot().position;
   // Do not overwrite a newer externally supplied save when this session has no unsaved movement.
@@ -319,7 +330,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,onIntera
   jumpButton?.removeEventListener('click',requestJump);
  }
  window.addEventListener('pagehide',stop,{once:true});
- return Object.freeze({snapshot:game.snapshot,stop,attachHeroVisual,attachPhysicsController,
+ return Object.freeze({snapshot:game.snapshot,stop,attachHeroVisual,attachPhysicsController,setExternalControl,
   setWorldObstacles:game.setWorldObstacles,addWorldObstacles:game.addWorldObstacles,
   getWorldObstacles:game.getWorldObstacles,setPosition,setPositionNearestWalkable,setTime,setSaveSlot,scout});
 }

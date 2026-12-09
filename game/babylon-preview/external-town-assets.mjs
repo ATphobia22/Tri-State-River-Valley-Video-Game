@@ -83,7 +83,7 @@ export function mountExternalTownAssets(scene,{
   try{
    const base=new URL(baseUrl);
    // The manifest and six allowlisted GLBs are bundled by Vite as local assets. This
-   // avoids relying on an un-copied source-tree path in the packaged Pages preview.
+   // avoids relying on an un-copied source-tree path in the packaged Pages game.
    const manifestUrl=resolveManifestPath(manifestPath,base.href);
    if(manifestUrl.origin!==base.origin)throw new Error('external town-art manifest must remain same-origin');
    const manifest=importedManifest;

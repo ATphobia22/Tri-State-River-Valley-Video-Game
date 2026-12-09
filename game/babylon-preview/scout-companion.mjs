@@ -81,5 +81,23 @@ export function createScoutCompanion(scene,{followDistance=3.2,followSpeed=9}={}
   if(disposed)return;disposed=true;root.dispose(false,true);
   Object.values(mats).forEach(material=>material.dispose());
  }
- return Object.freeze({root,parts,update,dispose});
+ /** Drive the figure from a scout-brain pose (Phase 2): position + heading
+  * from the brain, legs/tail/head from its pace and action. */
+ function applyBrainPose(pose,dt=0.016){
+  if(disposed||!pose)return;
+  root.position.set(pose.x,pose.y??root.position.y,pose.z);
+  root.rotation.y=pose.heading||0;
+  const pace=pose.pace||0;
+  phase+=Math.min(dt,.1)*(pace>0.5?10:2.2);
+  const sitting=pose.action==='sit'||pose.action==='stay';
+  const gait=sitting?0:Math.sin(phase)*.48;
+  parts.legs.forEach((leg,index)=>{
+   leg.rotation.x=sitting?(index>1?.95:-.12):Math.sin(phase+(index%2)*Math.PI+(index>1?Math.PI:0))*.48;
+  });
+  parts.tail.rotation.x=Math.sin(phase*1.6)*.12;
+  parts.tail.rotation.z=Math.sin(phase*2.1)*(pace>0.5?.36:.22);
+  parts.head.rotation.x=Math.sin(phase*.55)*.025+(sitting?-.12:gait*.1);
+  root.rotation.x=sitting?-.38:0;
+ }
+ return Object.freeze({root,parts,update,dispose,applyBrainPose});
 }
