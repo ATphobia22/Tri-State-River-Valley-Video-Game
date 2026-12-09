@@ -22,7 +22,7 @@ async function setup(coins=0,storage=memory()){
 test('cooking is presented as The Gathering and Tuckers Sporting Goods is an activity destination',async()=>{
  const {ACTIVITY_SITES,TUCKERS_SHOP_SITE}=await load;
  assert.equal(ACTIVITY_SITES.cook.title,'The Gathering');
- assert.equal(ACTIVITY_SITES.scout.title,\"Scout's Trail\");
+ assert.equal(ACTIVITY_SITES.scout.title,"Scout's Trail");
  assert.equal(TUCKERS_SHOP_SITE.title,'Tuckers Sporting Goods');
  assert.ok(Math.hypot(TUCKERS_SHOP_SITE.x-ACTIVITY_SITES.cook.x,TUCKERS_SHOP_SITE.z-ACTIVITY_SITES.cook.z)<=ACTIVITY_SITES.cook.radius,'storefront must be inside The Gathering area');
 });
@@ -37,9 +37,11 @@ test('canonical family saves validate and preserve progression, owned gear, skil
  };
  const validated=core.validateSave(save);
  assert.deepEqual(validated.progression,{
-  skills:{fishing:2,tracking:1,gardening:3,cooking:1},
+  // scout is a canonical skill and equipment slot (core PROGRESSION_SKILLS);
+  // the validator keeps a seeded 0 / null rather than dropping the slot.
+  skills:{fishing:2,tracking:1,gardening:3,cooking:1,scout:0},
   ownedEquipment:['river-rod','trail-boots'],
-  equipped:{fishing:'river-rod',tracking:null,farming:null,movement:'trail-boots'},
+  equipped:{fishing:'river-rod',tracking:null,farming:null,movement:'trail-boots',scout:null},
   items:{pantryPack:2},
   scout:{command:'follow',commands:{sit:0,stay:0,fetch:0,track:0}},
   legacy:{

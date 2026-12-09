@@ -13,7 +13,7 @@ function announceSettings(open){window.dispatchEvent(new CustomEvent('river-sett
 settings?.addEventListener('close',()=>announceSettings(false));
 function start(){started=true;document.body.classList.add("is-playing");menu.hidden=true;$("menu-resume").hidden=false;$("babylon-world").focus({preventScroll:true});}
 function openMenu(){menu.hidden=false;document.body.classList.remove("is-playing");$("menu-start").textContent=started?"Return to Valley":"Explore the Valley";$("menu-resume").hidden=!started;requestAnimationFrame(()=>$(started?"menu-resume":"menu-start")?.focus());}
-function togglePanel(){if(!panel)return;panel.classList.remove("collapsed");const toggle=$("panel-toggle");toggle?.setAttribute("aria-expanded","true");if(toggle)toggle.textContent="Hide adventure panel";panel.scrollIntoView?.({block:"nearest"});}
+function togglePanel(){if(!panel)return;panel.classList.remove("collapsed");const toggle=$("panel-toggle");toggle?.setAttribute("aria-expanded","true");toggle?.setAttribute("aria-label","Close adventure panel");panel.scrollIntoView?.({block:"nearest"});}
 $("menu-start")?.addEventListener("click",start);
 $("menu-resume")?.addEventListener("click",start);
 $("open-menu")?.addEventListener("click",openMenu);
@@ -37,7 +37,9 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"){if(settings
 for(const dialog of [settings,controls,library])dialog?.addEventListener("click",event=>{if(event.target===dialog)closeDialog(dialog);});
 try{const savedQuality=localStorage.getItem("river-valley-quality");if(["low","medium","high","ultra","cinematic"].includes(savedQuality))$("quality").value=savedQuality;}catch{}
 $("quality")?.addEventListener("change",event=>{try{localStorage.setItem("river-valley-quality",event.target.value);}catch{}});
-if(window.matchMedia("(max-width: 760px)").matches){panel?.classList.add("collapsed");const toggle=$("panel-toggle");if(toggle){toggle.setAttribute("aria-expanded","false");toggle.textContent="Show adventure panel";}}
+// Headless by default on every screen (2026-12-09): the adventure panel
+// starts collapsed and the gear toggle re-opens it.
+panel?.classList.add("collapsed");const toggle=$("panel-toggle");if(toggle){toggle.setAttribute("aria-expanded","false");toggle.setAttribute("aria-label","Open adventure panel");}
 requestAnimationFrame(()=>$("menu-start")?.focus());
 window.__RIVER_UI_READY__ = true;
 })();

@@ -37,10 +37,12 @@ function setPanelCollapsed(collapsed){
  if(!controlPanel||!panelToggle)return;
  controlPanel.classList.toggle('collapsed',collapsed);
  panelToggle.setAttribute('aria-expanded',String(!collapsed));
- panelToggle.textContent=collapsed?'Show adventure panel':'Hide adventure panel';
+ panelToggle.setAttribute('aria-label',collapsed?'Open adventure panel':'Close adventure panel');
 }
 const togglePanel=()=>setPanelCollapsed(!controlPanel?.classList.contains('collapsed'));
-if(window.matchMedia?.('(max-width: 600px)').matches)setPanelCollapsed(true);
+// Headless by default on every screen (2026-12-09): the game opens on the
+// world, not on the settings drawer. The gear toggle re-opens it.
+setPanelCollapsed(true);
 panelToggle?.addEventListener('click',togglePanel);
 const rendererPreference=new URLSearchParams(window.location.search).get('renderer');
 // Loading screen (Row 35): determinate steps, fed by the world loader

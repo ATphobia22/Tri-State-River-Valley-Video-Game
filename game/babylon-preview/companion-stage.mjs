@@ -100,7 +100,7 @@ export function mountCompanionStage(scene,{heightAtLocal=()=>0}={}){
   for(const mesh of meshes)mesh.dispose(false,false);
   for(const mat of [bodyMaterial,creamMaterial,darkMaterial,eyeMaterial])mat.dispose(false,false);
  }
- return Object.freeze({root,meshes:Object.freeze(meshes),setEnabled,setCommand,update,
+ return Object.freeze({root,meshes:Object.freeze(meshes),setEnabled,setCommand,update,dispose,
   get metadata(){return Object.freeze({state:'loaded',species:'domestic-dog',name:'Scout',
    meshCount:meshes.length,animated:true,followDistanceMeters:2.15,command,gameArt:true,surveyAuthority:false});}});
 }

@@ -26,7 +26,7 @@ test('River Explorer source rig is normalized to the playable three-unit charact
  assert.match(source,/groundOffset/);
 });
 
-test('mobile Babylon controls are collapsible and default closed at phone widths',()=>{
+test('Babylon controls are collapsible and default closed on every screen (headless by default)',()=>{
  const html=fs.readFileSync(path.join(ROOT,'babylon-preview.html'),'utf8');
  const main=fs.readFileSync(path.join(ROOT,'babylon-preview/main.js'),'utf8');
  const playable=fs.readFileSync(path.join(ROOT,'babylon-preview/playable.mjs'),'utf8');
@@ -36,7 +36,12 @@ test('mobile Babylon controls are collapsible and default closed at phone widths
  assert.ok(html.includes('max-width:95vw;z-index:5}#actions button'));
  assert.ok(html.includes('max-height:calc(100vh - 110px);overflow-y:auto'));
  assert.ok(html.includes('@media(max-width:600px)'));
- assert.ok(main.includes("matchMedia?.('(max-width: 600px)')"));
+ // Headless by default (2026-12-09): the drawer starts collapsed on every
+ // screen — not only under 600px — behind the gear toggle.
+ assert.ok(html.includes('class="adventure-drawer collapsed"'), 'drawer must ship collapsed');
+ assert.ok(html.includes('aria-expanded="false"'), 'gear toggle must ship closed');
+ assert.ok(html.includes('aria-label="Open adventure panel"'), 'gear toggle must label its action');
+ assert.ok(main.includes('setPanelCollapsed(true)'), 'main must collapse the drawer on load');
  assert.ok(main.includes("panelToggle?.addEventListener('click',togglePanel)"));
  assert.ok(playable.includes('qa.activeMovementKeys=[...keys]'));
 });

@@ -88,7 +88,11 @@ test('wildlife shares the deterministic original 3-species movement and site act
  assert.equal(Object.keys(session.wildlife(4200,{x:0,z:49})).length,3);
  assert.equal(session.canUse('fish',{x:0,z:49}),false);
  assert.equal(session.canUse('fish',{x:-38,z:49}),true);
- assert.equal(session.canUse('cook',{x:0,z:-50}),true);
+ // The Gathering moved to (0,-90) in the 2.0.0 town layout; (0,-50) is now
+ // the Valley Farm, so cook must be gated there and farm must open there.
+ assert.equal(session.canUse('cook',{x:0,z:-90}),true);
+ assert.equal(session.canUse('cook',{x:0,z:-50}),false);
+ assert.equal(session.canUse('farm',{x:0,z:-50}),true);
  assert.equal(session.canUse('hunt',{x:0,z:49}),false);
 });
 

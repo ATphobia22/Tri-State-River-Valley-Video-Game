@@ -112,7 +112,11 @@ test('Babylon town interiors use local CC0 PBR maps, distinct room dressing and 
  assert.match(geo,/interiorManager/);
  assert.match(geo,/townInteriors\?\.dispose/);
  assert.match(main,/getInteriorManager:\(\)=>geography\?\.interiorManager/);
- assert.match(main,/adventure\.setWorldObstacles\(info\.externalTownAssets\?\.assets\|\|\[\]\)/);
+ // 2.0.0 wiring: main.js reads the external town assets into `assets` and
+ // registers them together with the Tuckers storefront footprints, so both
+ // the imported buildings and the shop block the player.
+ assert.match(main,/const assets=geographyInfo\?\.externalTownAssets\?\.assets\|\|\[\];/);
+ assert.match(main,/adventure\.setWorldObstacles\(\[\.\.\.assets,\.\.\.storefront\]\)/);
  assert.match(playable,/setWorldObstacles:game\.setWorldObstacles/);
  assert.match(playable,/qa\.interiorId=transition\.interiorId/);
 });

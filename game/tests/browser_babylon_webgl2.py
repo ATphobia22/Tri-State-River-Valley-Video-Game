@@ -85,8 +85,14 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 errors = []
                 page.on("pageerror", lambda err: errors.append(str(err)))
                 page.goto(url, wait_until="networkidle", timeout=60000)
+                # Startup window is 60 s, not 30 s: the full 2.0.0 town (4,429
+                # buildings, tiled terrain, GLBs) needs ~33 s to reach its
+                # first three presented frames under this suite's
+                # Vulkan/SwiftShader launch args (15 s with default ANGLE
+                # args). Real devices start far faster; the wait still fails
+                # the run if the world never builds.
                 try:
-                    page.wait_for_function("document.getElementById('status').textContent.includes('WebGL2') && window.__RIVER_BABYLON_QA__?.frames >= 3 && window.__RIVER_BABYLON_QA__?.activeMeshes > 0", timeout=30000)
+                    page.wait_for_function("document.getElementById('status').textContent.includes('WebGL2') && window.__RIVER_BABYLON_QA__?.frames >= 3 && window.__RIVER_BABYLON_QA__?.activeMeshes > 0", timeout=60000)
                 except Exception:
                     print(json.dumps({"startup_failure": name, "errors": errors,
                         "status": page.locator("#status").inner_text(),
@@ -119,14 +125,16 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert page.locator("#main-menu").is_visible()
                 click_pointer(page, "#menu-resume")
                 assert page.locator("#main-menu").is_hidden()
-                if name == "mobile":
-                    panel_toggle = page.locator("#panel-toggle")
-                    assert panel_toggle.get_attribute("aria-expanded") == "false"
-                    click_pointer(page, "#panel-toggle")
-                    assert panel_toggle.get_attribute("aria-expanded") == "true"
-                    assert page.locator("#panel-content").is_visible()
-                    click_pointer(page, "#panel-toggle")
-                    assert panel_toggle.get_attribute("aria-expanded") == "false"
+                # Headless by default on every screen (2026-12-09): the
+                # adventure panel starts collapsed and the gear toggle opens
+                # and closes it. This holds on desktop as well as mobile.
+                panel_toggle = page.locator("#panel-toggle")
+                assert panel_toggle.get_attribute("aria-expanded") == "false"
+                click_pointer(page, "#panel-toggle")
+                assert panel_toggle.get_attribute("aria-expanded") == "true"
+                assert page.locator("#panel-content").is_visible()
+                click_pointer(page, "#panel-toggle")
+                assert panel_toggle.get_attribute("aria-expanded") == "false"
 
                 page.wait_for_function(
                     "window.__RIVER_BABYLON_QA__?.physics?.enabled === true && typeof window.__RIVER_BABYLON_QA__?.runPhysicsAcceptance === 'function'",
@@ -416,14 +424,13 @@ with Server(("127.0.0.1", 0), Handler) as server:
                                 "fishing-cast", "fishing-reel", "farm-action", "cook-action", "hunting-track", "jump-button"]:
                     assert page.locator("#" + control).count() == 1, control
                 assert not errors, errors
+                # Headless by default on every screen (2026-12-09): the panel
+                # starts collapsed and the gear toggle opens it.
                 panel = page.locator("#control-panel")
-                if name == "mobile":
-                    assert panel.evaluate("node => node.classList.contains('collapsed')")
-                    assert page.locator("#panel-content").is_hidden()
-                    click_pointer(page, "#panel-toggle")
-                    assert page.locator("#panel-content").is_visible()
-                else:
-                    assert not panel.evaluate("node => node.classList.contains('collapsed')")
+                assert panel.evaluate("node => node.classList.contains('collapsed')")
+                assert page.locator("#panel-content").is_hidden()
+                click_pointer(page, "#panel-toggle")
+                assert page.locator("#panel-content").is_visible()
                 click_pointer(page, "#open-settings")
                 assert page.locator("#settings-dialog").evaluate("(dialog) => dialog.open")
                 for setting, expected_resolution in (("low", 65), ("high", 193), ("cinematic", 257)):
@@ -658,7 +665,11 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert page.locator("#main-menu").is_visible()
                 # The initial-load test covers the real pointer path; activate the restored
                 # menu through its DOM event to avoid stale scroll-container state.
+                # The panel is headless on every screen after a reload, so
+                # open it through the shared helper before asserting any
+                # in-drawer control is visible.
                 start_or_resume_gameplay(page, click_pointer)
+                ensure_adventure_controls_open(page)
                 page.wait_for_function("""() => {
                   const button=document.getElementById('fishing-cast');
                   return button?.isConnected && !button.disabled &&
@@ -669,12 +680,6 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert reached_pier, {"device": name, "player": page.evaluate(
                     "window.__RIVER_BABYLON_QA__.playerPosition"), "activity": page.evaluate(
                     "window.__RIVER_BABYLON_QA__.activities")}
-                if name == "mobile":
-                    # The phone layout intentionally collapses the entire controls panel on reload.
-                    click_pointer(page, "#panel-toggle")
-                    assert page.locator("#panel-content").is_visible()
-
-                ensure_adventure_controls_open(page)
                 click_pointer(page, "#fishing-cast")
                 assert "cast" in page.locator("#activity-result").inner_text().lower()
                 assert "fishing" in page.locator("#activity-cue").inner_text().lower()
