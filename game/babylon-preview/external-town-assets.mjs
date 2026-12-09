@@ -2,6 +2,7 @@
  * All external payloads are fetched same-origin and SHA-256 verified before Babylon decodes them.
  */
 import {SceneLoader,TransformNode,Vector3} from '@babylonjs/core';
+import {createAssetStatus, loadAssetContainer} from './asset-containers.mjs';
 import '@babylonjs/loaders/glTF';
 import {createAssetTransport} from './asset-transport.mjs';
 import {localMeters,validPoint} from './geo-scene.mjs';
@@ -76,6 +77,7 @@ export function mountExternalTownAssets(scene,{
   throw new TypeError('scene, local origin, browser base URL and fetch are required');
  let disposed=false;
  const imported=[];
+ const handles=[];
  const roots=[];
  const rootBySlug=new Map();
  let metadata=Object.freeze({state:'loading',count:0,footprintObjectIds:[],errors:[]});
@@ -90,6 +92,7 @@ export function mountExternalTownAssets(scene,{
    if(manifest.schemaVersion!==1||manifest.license!=='CC0-1.0'||!Array.isArray(manifest.models))
     throw new Error('external town-art manifest does not match the supported schema');
    const transport=createAssetTransport({origin:base.origin,fetchImpl,maxBytes:12*1024*1024});
+   const status=createAssetStatus();
    const usedIds=new Set((excludeObjectIds||[]).map(String)),loaded=[],errors=[];
    for(const slug of ALLOWED_MODELS){
     if(disposed||signal?.aborted)throw new Error('external town-art load cancelled');
@@ -114,9 +117,15 @@ export function mountExternalTownAssets(scene,{
      const verified=await transport.fetchVerified(url.href,{sha256:file.sha256,expectedBytes:file.bytes,kind:'glb',signal});
      if(disposed||signal?.aborted)throw new Error('external town-art load cancelled');
      const blobUrl=URL.createObjectURL(new Blob([verified.bytes],{type:'model/gltf-binary'}));
-     let result;
-     try{result=await SceneLoader.ImportMeshAsync(null,'',blobUrl,scene,undefined,'.glb');}
-     finally{URL.revokeObjectURL(blobUrl);}
+     let handle=null;
+     try{
+      // AssetContainer load (Row 12): timeout + 1 retry, per-asset
+      // status; the container is added to the scene only on entry.
+      handle=await loadAssetContainer({scene,url:blobUrl,id:slug,status,timeoutMs:20000,retries:1,
+       loadContainer:(u,s)=>SceneLoader.LoadAssetContainerAsync(null,'',u,s,undefined,'.glb')});
+      if(!handle)throw new Error('external GLB container failed to load: '+slug);
+     }finally{URL.revokeObjectURL(blobUrl);}
+     const result=handle.addToScene();
      const renderable=(result.meshes||[]).filter(mesh=>
       typeof mesh.getTotalVertices==='function'&&mesh.getTotalVertices()>0);
      if(!renderable.length){disposeImported(result);throw new Error('GLB has no renderable mesh');}
@@ -137,7 +146,7 @@ export function mountExternalTownAssets(scene,{
       mesh.metadata={...(mesh.metadata||{}),gameArt:true,detailTier:'LOD4-external-exterior',assetId:slug};
      }
      if(placement.sourceId!==null)usedIds.add(String(placement.sourceId));
-     imported.push(result);roots.push(root);rootBySlug.set(slug,root);
+     imported.push(result);handles.push(handle);roots.push(root);rootBySlug.set(slug,root);
      loaded.push({slug,sourceFootprintId:placement.sourceId,scale:placement.scale,
       centerX:placement.centerX,centerZ:placement.centerZ,yaw:placement.yaw,
       width:placement.width,depth:placement.depth,dimensionsMeters:Object.freeze([...asset.dimensionsMeters]),
@@ -147,7 +156,8 @@ export function mountExternalTownAssets(scene,{
    if(disposed)throw new Error('external town-art load cancelled');
    metadata=Object.freeze({state:loaded.length?'loaded':'unavailable',count:loaded.length,
     footprintObjectIds:Object.freeze(loaded.map(item=>item.sourceFootprintId).filter(value=>value!==null)),
-    assets:Object.freeze(loaded),errors:Object.freeze(errors),materialsAvailable:manifest.materials?.length||0});
+    assets:Object.freeze(loaded),errors:Object.freeze(errors),materialsAvailable:manifest.materials?.length||0,
+    assetStatus:Object.freeze(status.summary())});
    return metadata;
   }catch(error){
    if(signal?.aborted||disposed)throw error;
@@ -163,7 +173,9 @@ export function mountExternalTownAssets(scene,{
    for(const skeleton of result.skeletons||[])try{skeleton.dispose();}catch{}
   }
   for(const root of roots)try{root.dispose(false,true);}catch{}
-  roots.length=0;rootBySlug.clear();imported.length=0;
+  // AssetContainer handles: dispose on exit (Row 12 load/unload cycle).
+  for(const handle of handles)try{handle.dispose();}catch{}
+  roots.length=0;rootBySlug.clear();imported.length=0;handles.length=0;
  }
  function setExteriorVisible(slug,visible){
   const root=rootBySlug.get(slug);if(!root)return false;

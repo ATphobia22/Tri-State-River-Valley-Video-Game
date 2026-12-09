@@ -1,0 +1,79 @@
+{
+  "generatedAt": "2026-12-09T19:03:50.336Z",
+  "tool": "@gltf-transform/cli (MIT)",
+  "note": "Optimized copies only — verified originals in assets/models are untouched. Adoption requires re-verification + new SHA manifests.",
+  "assets": [
+    {
+      "file": "barn.glb",
+      "ok": true,
+      "beforeBytes": 6888,
+      "afterBytes": 2012,
+      "ratio": "29%",
+      "compression": "draco",
+      "ktx2": "ktx2 skipped (encoder unavailable locally)"
+    },
+    {
+      "file": "courthouse.glb",
+      "ok": true,
+      "beforeBytes": 142196,
+      "afterBytes": 11804,
+      "ratio": "8%",
+      "compression": "draco",
+      "ktx2": "ktx2 skipped (encoder unavailable locally)"
+    },
+    {
+      "file": "fishing_pier.glb",
+      "ok": true,
+      "beforeBytes": 5720,
+      "afterBytes": 2996,
+      "ratio": "52%",
+      "compression": "draco",
+      "ktx2": "ktx2 skipped (encoder unavailable locally)"
+    },
+    {
+      "file": "oak_cottage.glb",
+      "ok": true,
+      "beforeBytes": 3612,
+      "afterBytes": 3472,
+      "ratio": "96%",
+      "compression": "draco",
+      "ktx2": "ktx2 skipped (encoder unavailable locally)"
+    },
+    {
+      "file": "river_explorer_lod1.glb",
+      "ok": true,
+      "beforeBytes": 571428,
+      "afterBytes": 203864,
+      "ratio": "36%",
+      "compression": "meshopt",
+      "ktx2": "ktx2 skipped (encoder unavailable locally)"
+    },
+    {
+      "file": "river_explorer_lod2.glb",
+      "ok": true,
+      "beforeBytes": 327568,
+      "afterBytes": 116840,
+      "ratio": "36%",
+      "compression": "meshopt",
+      "ktx2": "ktx2 skipped (encoder unavailable locally)"
+    },
+    {
+      "file": "river_explorer_rigged.glb",
+      "ok": true,
+      "beforeBytes": 1627076,
+      "afterBytes": 540676,
+      "ratio": "33%",
+      "compression": "meshopt",
+      "ktx2": "ktx2 skipped (encoder unavailable locally)"
+    },
+    {
+      "file": "riverboat.glb",
+      "ok": true,
+      "beforeBytes": 8140,
+      "afterBytes": 2124,
+      "ratio": "26%",
+      "compression": "draco",
+      "ktx2": "ktx2 skipped (encoder unavailable locally)"
+    }
+  ]
+}

@@ -14,9 +14,11 @@ test('Babylon opt-in entrypoint selects WebGPU or WebGL2 before constructing the
   assert.match(app, /from '@babylonjs\/core\/scene\.js'/);
   assert.doesNotMatch(app, /getContext\('webgl2'/);
   assert.ok(app.indexOf('await createProductionEngine(canvas') < app.indexOf('new Scene(engine)'));
-  assert.match(bootstrap, /WebGPUEngineClass\.IsSupportedAsync/);
+  assert.match(bootstrap, /WebGPUEngineClass\.IsSupportedAsync\?\.\(\)/);
   assert.match(bootstrap, /disableWebGL1Support:\s*true/);
-  assert.match(bootstrap, /engine\.webGLVersion!==2/);
+  assert.match(bootstrap, /NoWebGLError/);
+  assert.match(bootstrap, /probeWebGL\('webgl2'/);
+  assert.match(app, /preferWebGPU:rendererPreference==='webgpu'/);
 });
 test('quality presets have explicit bounded graphics costs', () => {
   const presets = require('../babylon-preview/quality.cjs');

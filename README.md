@@ -1,12 +1,12 @@
 # River Valley — A Family Adventure
 
-[**Play now (Babylon.js production)**](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/) · [Offline ZIP](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/downloads/River_Valley_Babylon_Offline.zip) · [Game guide](game/README.md) · [Release 1.17.0 notes](game/docs/PRODUCTION_RELEASE_1.17.0.md)
+[**Play now (Babylon.js production)**](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/) · [Offline ZIP](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/downloads/River_Valley_Babylon_Offline.zip) · [Game guide](game/README.md) · [Release 2.0.0 notes](game/docs/PRODUCTION_RELEASE_2.0.0.md)
 
 Family-friendly 3D browser adventure inspired by **Mount Vernon, Posey County, Indiana** and the Ohio–Wabash River Valley. Play as River Explorer with Scout; fish, farm, gather at The Gathering, shop at Tuckers Sporting Goods, train Scout on the trail, hunt, and explore downtown and river landmarks. Shared family coins, skills and equipment persist across minigames in each save slot. Progress saves locally in the browser.
 
 | | |
 | --- | --- |
-| **Version** | **1.17.0** (`game/package.json`) |
+| **Version** | **2.0.0** (`game/package.json`) |
 | **Runtime** | **Babylon.js 9.37.2** only |
 | **Graphics** | WebGPU preferred → WebGL2 fallback (WebGL1 disabled) |
 | **Physics** | Havok V2 when WASM SIMD is available |

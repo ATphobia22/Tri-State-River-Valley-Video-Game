@@ -33,20 +33,21 @@ import {
   PBRMaterial, Color3, DynamicTexture, Texture,
 } from '@babylonjs/core';
 import shingleUrl from './data/cc0/shingle.jpg?url';
-import {ROOF_SKINS} from './mv-data.mjs';
 import {buildWallTemplateGeometry, buildGableTemplateGeometry, buildFlatCapTemplateGeometry} from './mv-geometry.mjs';
-
-const WALL_PALETTE = [
-  [0.78, 0.62, 0.52], [0.85, 0.78, 0.66], [0.66, 0.6, 0.55], [0.8, 0.79, 0.76],
-  [0.74, 0.55, 0.47], [0.83, 0.76, 0.66], [0.72, 0.48, 0.42], [0.88, 0.82, 0.7],
-  [0.58, 0.66, 0.58], [0.82, 0.68, 0.44],
-];
+import {
+  wallColorFor, roofColorFor,
+  buildShellBuffers, createTileLodManager,
+} from './tile-buffers.mjs';
+import {createTileStreamer} from './tile-streamer.mjs';
+import {registerProceduralTexture} from './procedural-textures.mjs';
 const SQUARE = Object.freeze({x: 0.6, z: 0.7}); // courthouse square, repo frame
 const NEAR_SQUARE_M = 600;
 
-function makeFacadeAtlas(scene, variant) {
-  const tex = new DynamicTexture(`mv-facade-atlas-${variant}`, {width: 512, height: 512}, scene, true);
-  const ctx = tex.getContext();
+// Facade atlas paint function, kept separate from the texture so a WebGL
+// context loss can repaint it (Row 34): Babylon recreates URL textures
+// itself, but DynamicTextures built from a canvas come back black unless
+// the app repaints them. Registered once per mount below.
+function paintFacadeAtlas(ctx, variant) {
   ctx.clearRect(0, 0, 512, 512);
   if (variant === 0) {
     // Brick courses.
@@ -83,6 +84,11 @@ function makeFacadeAtlas(scene, variant) {
       ctx.fillRect(x, y, 34, 3);
     }
   }
+}
+
+function makeFacadeAtlas(scene, variant) {
+  const tex = new DynamicTexture(`mv-facade-atlas-${variant}`, {width: 512, height: 512}, scene, true);
+  paintFacadeAtlas(tex.getContext(), variant);
   tex.update();
   tex.wrapU = Texture.WRAP_ADDRESSMODE;
   tex.wrapV = Texture.WRAP_ADDRESSMODE;
@@ -136,11 +142,20 @@ export function mountMvBuildings(scene, pack) {
   const disposables = [];
   const instanceRegistry = [];
   const buildingCenters = new Map();
+  const detailMeshesByTile = new Map();
+  const shellMeshesByTile = new Map();
   let instanceCount = 0;
   let drawCalls = 0;
+  const tileKey = (tx, ty) => `${tx},${ty}`;
 
   // --- materials (frozen after setup) ---
   const atlases = [makeFacadeAtlas(scene, 0), makeFacadeAtlas(scene, 1)];
+  atlases.forEach((atlas, i) => {
+    registerProceduralTexture(`mv-facade-atlas-${i}`, () => {
+      paintFacadeAtlas(atlas.getContext(), i);
+      atlas.update();
+    });
+  });
   const wallMaterials = atlases.map((atlas, i) => {
     const m = new PBRMaterial(`mv-wall-facade-${i}`, scene);
     m.albedoTexture = atlas;
@@ -154,22 +169,19 @@ export function mountMvBuildings(scene, pack) {
   const shingleBump = new Texture(shingleUrl, scene, false, false, Texture.TRILINEAR_SAMPLINGMODE);
   shingleBump.wrapU = Texture.WRAP_ADDRESSMODE;
   shingleBump.wrapV = Texture.WRAP_ADDRESSMODE;
-  const roofMaterials = [
-    new PBRMaterial('mv-roof-asphalt-shingle', scene),
-    new PBRMaterial('mv-roof-standing-seam-metal', scene),
-    new PBRMaterial('mv-roof-barrel-tile', scene),
-  ];
-  roofMaterials[0].albedoColor = new Color3(0.42, 0.4, 0.38);
-  roofMaterials[0].bumpTexture = shingleBump;
-  roofMaterials[0].roughness = 0.88;
-  roofMaterials[0].metallic = 0.02;
-  roofMaterials[1].albedoColor = new Color3(0.5, 0.54, 0.56);
-  roofMaterials[1].roughness = 0.54;
-  roofMaterials[1].metallic = 0.32;
-  roofMaterials[2].albedoColor = new Color3(0.58, 0.4, 0.32);
-  roofMaterials[2].roughness = 0.85;
-  roofMaterials[2].metallic = 0.02;
-  for (const m of roofMaterials) { m.backFaceCulling = false; m.freeze(); }
+  // Row 19: ONE roof material for all three skins. The skin tint travels
+  // as a per-instance colour (INSTANCESCOLOR) instead of a material per
+  // skin, collapsing up to 3 roof meshes per (tile, archetype) into 1.
+  // The shingle bump stays (low contrast); metal/tile lose their distinct
+  // roughness/metallic — the shared values below are the asphalt ones,
+  // the most common skin. The three skin colours live in tile-buffers.
+  const roofMaterial = new PBRMaterial('mv-roof-merged', scene);
+  roofMaterial.albedoColor = new Color3(1, 1, 1);
+  roofMaterial.bumpTexture = shingleBump;
+  roofMaterial.roughness = 0.88;
+  roofMaterial.metallic = 0.02;
+  roofMaterial.backFaceCulling = false;
+  roofMaterial.freeze();
   const flatMaterial = new PBRMaterial('mv-roof-membrane', scene);
   flatMaterial.albedoColor = new Color3(0.34, 0.36, 0.33);
   flatMaterial.roughness = 0.9;
@@ -184,7 +196,7 @@ export function mountMvBuildings(scene, pack) {
   trimMaterial.freeze();
   disposables.push(() => {
     wallMaterials.forEach((m) => m.dispose());
-    roofMaterials.forEach((m) => m.dispose());
+    roofMaterial.dispose();
     flatMaterial.dispose();
     trimMaterial.dispose();
     atlases.forEach((t) => t.dispose());
@@ -210,10 +222,7 @@ export function mountMvBuildings(scene, pack) {
     return {positions, indices, uvs, colors};
   })();
 
-  const wallColour = (index) => {
-    const pal = WALL_PALETTE[index % WALL_PALETTE.length];
-    return [pal[0] + (1 - pal[0]) * 0.38, pal[1] + (1 - pal[1]) * 0.38, pal[2] + (1 - pal[2]) * 0.38, 1];
-  };
+  const wallColour = (index) => wallColorFor(index);
 
   let wallMeshes = 0;
   let roofMeshes = 0;
@@ -221,6 +230,7 @@ export function mountMvBuildings(scene, pack) {
   let dressingMeshes = 0;
   for (const tile of tilesData.tiles) {
     const [tx, ty] = tile.tile;
+    const detailStartIndex = meshes.length;
     const byArchetype = new Map();
     for (const b of tile.buildings) {
       if (!byArchetype.has(b.archetype)) byArchetype.set(b.archetype, []);
@@ -256,28 +266,31 @@ export function mountMvBuildings(scene, pack) {
       wallMeshes++;
       instanceCount += list.length;
 
-      // Roofs, split by skin (gable) or flat cap + parapet.
-      const gables = [[], [], []];
+      // Roofs: ONE merged mesh per (tile, archetype) for all gable skins —
+      // the skin tint is a per-instance colour (roofColorFor), not a
+      // material split. Flat roofs keep their cap + parapet mesh.
+      const gables = [];
       const flats = [];
       for (const b of list) {
-        if (b.roofH > 0 && b.roofSkin !== null) gables[b.roofSkin].push(b);
+        if (b.roofH > 0 && b.roofSkin !== null) gables.push(b);
         else flats.push(b);
       }
-      for (let skin = 0; skin < 3; skin++) {
-        if (!gables[skin].length) continue;
-        const roofMesh = buildTemplateMesh(scene, `mv-roofs-${tx}-${ty}-${archetype}-${ROOF_SKINS[skin]}`, gableGeo, roofMaterials[skin]);
+      if (gables.length) {
+        const roofMesh = buildTemplateMesh(scene, `mv-roofs-${tx}-${ty}-${archetype}`, gableGeo, roofMaterial);
         const mats = [];
-        for (const b of gables[skin]) {
+        const cols = [];
+        for (const b of gables) {
           const ridgeLen = Math.max(b.longM, b.shortM);
           const span = Math.min(b.longM, b.shortM);
           mats.push(composeMatrix(b.cx, b.yTop - 0.06, b.cz, -b.angle, ridgeLen + 0.48, b.roofH, span + 0.48));
+          cols.push(roofColorFor(b));
         }
-        setInstances(roofMesh, mats, null, instanceRegistry, gables[skin].map((b) => b.i));
-        roofMesh.metadata = {gameArt: true, layer: 'buildings', tile: [tx, ty], archetype, roofSkin: ROOF_SKINS[skin], buildingCount: gables[skin].length, surveyAuthority: false};
+        setInstances(roofMesh, mats, cols, instanceRegistry, gables.map((b) => b.i));
+        roofMesh.metadata = {gameArt: true, layer: 'buildings', tile: [tx, ty], archetype, roof: 'gable-merged-skins', buildingCount: gables.length, surveyAuthority: false};
         meshes.push(roofMesh);
         disposables.push(() => roofMesh.dispose());
         roofMeshes++;
-        instanceCount += gables[skin].length;
+        instanceCount += gables.length;
       }
       if (flats.length) {
         const flatGeo = buildFlatCapTemplateGeometry(arch.templateRing);
@@ -322,24 +335,133 @@ export function mountMvBuildings(scene, pack) {
         awningBis.push(b.i);
       }
     }
-    const dressing = [
-      ['mv-chimneys', chimneys, chimneyBis, trimMaterial],
-      ['mv-ridge-caps', ridges, ridgeBis, trimMaterial],
-      ['mv-fascia', fascias, fasciaBis, trimMaterial],
-      ['mv-awnings', awnings, awningBis, trimMaterial],
-    ];
-    for (const [name, list, bis, material] of dressing) {
-      if (!list.length) continue;
-      const mesh = buildTemplateMesh(scene, `${name}-${tx}-${ty}`, boxGeo, material);
-      setInstances(mesh, list, null, instanceRegistry, bis);
-      mesh.metadata = {gameArt: true, layer: 'buildings', tile: [tx, ty], detail: name, surveyAuthority: false};
+    // Dressing (Row 19): chimneys, ridge caps, fascia and awnings all use
+    // the same box template and the same trim material, so they merge into
+    // ONE thin-instance mesh per tile instead of four.
+    const dressing = [];
+    const dressingBis = [];
+    dressing.push(...chimneys); dressingBis.push(...chimneyBis);
+    dressing.push(...ridges); dressingBis.push(...ridgeBis);
+    dressing.push(...fascias); dressingBis.push(...fasciaBis);
+    dressing.push(...awnings); dressingBis.push(...awningBis);
+    if (dressing.length) {
+      const mesh = buildTemplateMesh(scene, `mv-dressing-${tx}-${ty}`, boxGeo, trimMaterial);
+      setInstances(mesh, dressing, null, instanceRegistry, dressingBis);
+      mesh.metadata = {gameArt: true, layer: 'buildings', tile: [tx, ty], detail: 'dressing-merged', surveyAuthority: false};
       meshes.push(mesh);
       disposables.push(() => mesh.dispose());
       dressingMeshes++;
-      instanceCount += list.length;
+      instanceCount += dressing.length;
     }
+    detailMeshesByTile.set(tileKey(tx, ty), meshes.slice(detailStartIndex));
   }
   drawCalls = wallMeshes + roofMeshes + flatMeshes + dressingMeshes;
+
+  // --- Per-tile LOD shells (Row 13): far tiles render as merged
+  // windowless shells — one thin-instance box per building for walls and
+  // one for the roof cap (~14 tris/building vs ~42 detailed). Buffers are
+  // built in the tile-builder worker (tile-streamer.mjs, main-thread
+  // fallback); the detailed meshes stay visible until the shells are
+  // ready, so a slow worker never blocks the first frame. Orbit mode
+  // forces every tile to shell.
+  const shellMaterial = new PBRMaterial('mv-shell', scene);
+  shellMaterial.albedoColor = new Color3(1, 1, 1);
+  shellMaterial.roughness = 0.92;
+  shellMaterial.metallic = 0.01;
+  shellMaterial.backFaceCulling = false;
+  shellMaterial.freeze();
+  disposables.push(() => shellMaterial.dispose());
+  const hiddenBuildings = new Set();
+  const lodTiles = tilesData.tiles
+    .filter((t) => t.buildings.length)
+    .map((t) => {
+      const xs = t.buildings.map((b) => b.cx);
+      const zs = t.buildings.map((b) => b.cz);
+      return {
+        id: tileKey(...t.tile), tile: t.tile,
+        xMin: Math.min(...xs), xMax: Math.max(...xs),
+        zMin: Math.min(...zs), zMax: Math.max(...zs),
+        buildings: t.buildings,
+      };
+    });
+  const lodManager = createTileLodManager({tiles: lodTiles, detailM: 800, shellM: 1000, maxSwapsPerFrame: 2});
+  const streamer = createTileStreamer({
+    // Direct new-Worker(new-URL(...)) so Vite emits the worker chunk
+    // (a bare URL passed as workerUrl is never emitted and 404s).
+    createWorker: () => new Worker(new URL('./tile-builder.worker.mjs', import.meta.url), {type: 'module'}),
+  });
+  disposables.push(() => streamer.dispose());
+  let shellMeshes = 0;
+  let shellsReadyFlag = false;
+  let shellRebuildToken = 0;
+
+  // Set thin-instance buffers that are already Float32Arrays (worker or
+  // main-thread shell buffers) — setInstances() takes Matrix objects, so
+  // shells need this direct path.
+  function setInstanceBuffers(mesh, matrixBuf, colorBuf) {
+    mesh.thinInstanceSetBuffer('matrix', matrixBuf, 16);
+    if (colorBuf) mesh.thinInstanceSetBuffer('color', colorBuf, 4);
+    mesh.refreshBoundingInfo();
+    mesh.freezeWorldMatrix();
+    mesh.doNotSyncBoundingInfo = true;
+    return mesh;
+  }
+
+  // Build (or rebuild) every tile's shell buffers in the worker and apply
+  // them to the shell meshes, creating the meshes on the first pass.
+  // hideNear() re-runs this so hidden GLB footprints stay hidden in
+  // shells too. Guarded by a token so overlapping rebuilds cannot apply
+  // stale buffers.
+  async function rebuildShells() {
+    const token = ++shellRebuildToken;
+    for (const t of lodTiles) {
+      const buffers = await streamer.buildTile(t.id, t.buildings, {hidden: hiddenBuildings});
+      if (token !== shellRebuildToken) return;
+      let pair = shellMeshesByTile.get(t.id);
+      if (!pair) {
+        const wallMesh = buildTemplateMesh(scene, `mv-shell-walls-${t.id}`, boxGeo, shellMaterial);
+        const roofMesh = buildTemplateMesh(scene, `mv-shell-roofs-${t.id}`, boxGeo, shellMaterial);
+        wallMesh.metadata = {gameArt: true, layer: 'buildings', tile: t.tile, lod: 'shell', part: 'walls', surveyAuthority: false};
+        roofMesh.metadata = {gameArt: true, layer: 'buildings', tile: t.tile, lod: 'shell', part: 'roofs', surveyAuthority: false};
+        const level = lodManager.level(t.id);
+        wallMesh.setEnabled(level === 'shell');
+        roofMesh.setEnabled(level === 'shell');
+        if (level === 'shell') {
+          for (const m of detailMeshesByTile.get(t.id) || []) m.setEnabled(false);
+        }
+        meshes.push(wallMesh, roofMesh);
+        disposables.push(() => { wallMesh.dispose(); roofMesh.dispose(); });
+        shellMeshes += 2;
+        pair = [wallMesh, roofMesh];
+        shellMeshesByTile.set(t.id, pair);
+      }
+      setInstanceBuffers(pair[0], buffers.wallMatrices, buffers.wallColors);
+      setInstanceBuffers(pair[1], buffers.roofMatrices, buffers.roofColors);
+    }
+    shellsReadyFlag = true;
+  }
+  const shellsReady = rebuildShells().catch(() => { /* shells are optional; detail stays visible */ });
+
+  function setLodRadii(detailM, shellM) {
+    lodManager.setRadii(detailM, shellM);
+  }
+
+  // Apply the LOD manager's bounded swaps: for each swapped tile, hide
+  // the detailed meshes and show the shell meshes, or the reverse.
+  // No-op until the shells exist. Returns the swap list for diagnostics.
+  function updateLod(heroX, heroZ, {orbit = false} = {}) {
+    if (!shellsReadyFlag) return {swaps: [], pending: true};
+    const {swaps} = lodManager.update(heroX, heroZ, {orbit});
+    for (const {id, level} of swaps) {
+      const detail = detailMeshesByTile.get(id) || [];
+      const shells = shellMeshesByTile.get(id) || [];
+      const showDetail = level === 'detail';
+      for (const m of detail) m.setEnabled(showDetail);
+      for (const m of shells) m.setEnabled(!showDetail);
+    }
+    return {swaps, pending: false};
+  }
+
   const metadata = Object.freeze({
     state: 'loaded',
     source: 'IGIO Building Footprints 2016-2020 + OGC 3D City Platform LOD1 (v57 pack)',
@@ -351,6 +473,7 @@ export function mountMvBuildings(scene, pack) {
     roofMeshes,
     flatCapMeshes: flatMeshes,
     dressingMeshes,
+    shellMeshes: lodTiles.length * 2, // planned total once shellsReady resolves; live count in lodSnapshot()
     drawCalls,
     thinInstanceCount: instanceCount,
     surveyAuthority: false,
@@ -370,6 +493,7 @@ export function mountMvBuildings(scene, pack) {
       }
     }
     if (!hidden.size) return {hiddenBuildings: 0, hiddenInstances: 0};
+    for (const bi of hidden) hiddenBuildings.add(bi);
     let hiddenInstances = 0;
     const zero = Matrix.Zero();
     for (const entry of instanceRegistry) {
@@ -388,12 +512,27 @@ export function mountMvBuildings(scene, pack) {
         entry.mesh.refreshBoundingInfo();
       }
     }
+    // Shells were built from the same building records: rebuild them with
+    // the updated hidden set so the GLB footprints stay hidden there too.
+    if (shellsReadyFlag) rebuildShells().catch(() => {});
     return {hiddenBuildings: hidden.size, hiddenInstances};
   }
   return Object.freeze({
     meshes,
     metadata,
     hideNear,
+    updateLod,
+    setLodRadii,
+    shellsReady,
+    lodSnapshot() {
+      return Object.freeze({
+        ready: shellsReadyFlag,
+        shellMeshes,
+        detailDrawCalls: drawCalls,
+        ...lodManager.snapshot(),
+        streamer: streamer.snapshot(),
+      });
+    },
     dispose() { disposables.forEach((fn) => { try { fn(); } catch { /* already disposed */ } }); },
   });
 }

@@ -4,12 +4,16 @@ on:
     branches: [main]
     paths:
       - 'game/babylon-preview/**'
-      - 'game/tools/build_pages.py'
+      - 'game/babylon-preview.html'
+      - 'game/babylon-ui.js'
+      - 'game/public/**'
+      - 'game/tools/**'
       - 'game/package.json'
       - 'game/package-lock.json'
       - 'game/manifest.webmanifest'
       - 'game/assets/**'
       - 'game/tests/**'
+      - 'CHANGELOG.md'
       - '.github/workflows/deploy-pages.yml'
   pull_request:
     branches: [main]

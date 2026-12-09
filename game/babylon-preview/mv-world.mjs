@@ -36,18 +36,79 @@ async function fetchJson(url, signal) {
   return response.json();
 }
 
-export async function loadMvPack(signal) {
-  const [data, platform, tilesData, provenance] = await Promise.all([
-    fetchJson(dataUrl, signal),
-    fetchJson(platformUrl, signal),
-    fetchJson(tilesUrl, signal),
-    fetchJson(provenanceUrl, signal),
-  ]);
-  const gridResponse = await fetch(gridUrl, {signal, credentials: 'same-origin', cache: 'force-cache'});
-  if (!gridResponse.ok) throw new Error('MV DEM grid request failed: HTTP ' + gridResponse.status);
-  const gridBytes = await gridResponse.arrayBuffer();
+// Per-asset failure isolation (Row 35): every fetch gets a timeout and
+// ONE retry; a single bad tile must never kill the scene. The caller
+// gets a per-asset status map and honest progress (terrain → buildings
+// → roads → hero → ready) for the loading screen.
+async function fetchWithRetry(fn, {retries = 1, timeoutMs = 15000, signal} = {}) {
+  let lastError;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const controller = new AbortController();
+    const onAbort = () => controller.abort();
+    if (signal) signal.addEventListener('abort', onAbort, {once: true});
+    const timer = setTimeout(() => controller.abort(new Error('request timed out')), timeoutMs);
+    try {
+      return await fn(controller.signal);
+    } catch (error) {
+      lastError = error;
+      if (signal?.aborted) throw error;
+    } finally {
+      clearTimeout(timer);
+      if (signal) signal.removeEventListener('abort', onAbort);
+    }
+  }
+  throw lastError;
+}
+
+const PACK_ASSETS = Object.freeze([
+  {id: 'data', url: dataUrl, kind: 'json'},
+  {id: 'platform', url: platformUrl, kind: 'json'},
+  {id: 'tiles', url: tilesUrl, kind: 'json'},
+  {id: 'provenance', url: provenanceUrl, kind: 'json'},
+  {id: 'grid', url: gridUrl, kind: 'bytes'},
+]);
+
+export async function loadMvPack(signal, {onProgress} = {}) {
+  const status = {};
+  const results = {};
+  const report = (id, state, detail) => {
+    status[id] = {state, ...(detail ? {detail} : {})};
+    if (typeof onProgress === 'function') {
+      const done = Object.values(status).filter((s) => s.state === 'loaded').length;
+      onProgress({asset: id, state, done, total: PACK_ASSETS.length, status: {...status}});
+    }
+  };
+  for (const asset of PACK_ASSETS) {
+    report(asset.id, 'loading');
+    try {
+      const value = await fetchWithRetry(
+        (s) => asset.kind === 'json' ? fetchJson(asset.url, s) : fetch(asset.url, {signal: s, credentials: 'same-origin', cache: 'force-cache'}).then((r) => {
+          if (!r.ok) throw new Error('MV DEM grid request failed: HTTP ' + r.status);
+          return r.arrayBuffer();
+        }),
+        {signal},
+      );
+      results[asset.id] = value;
+      report(asset.id, 'loaded');
+    } catch (error) {
+      report(asset.id, 'failed', String(error?.message || error));
+      // The DEM grid and the tile data are load-bearing: without them
+      // there is no town to stand in. The metadata files are not —
+      // provenance can degrade to its baked-in credit string.
+      if (asset.id === 'grid' || asset.id === 'tiles' || asset.id === 'data') throw error;
+      results[asset.id] = asset.id === 'provenance' ? {credit: 'USGS 3DEP / USDA NAIP; © OpenStreetMap contributors'} : {};
+    }
+  }
+  // PACK_ASSETS ids are data/platform/tiles/provenance/grid — the tiles
+  // JSON lands in results.tiles, not results.tilesData. (Phase 3 fix:
+  // the old destructure read results.tilesData, which is undefined, so
+  // mountMvTerrain threw on tilesData.demTileIndex, mountMvWorld
+  // rejected, and the game silently ran with NO real MV world — no DEM
+  // terrain, no 4,429 buildings, no OSM roads — while the loading
+  // screen and qa reported success.)
+  const {data, platform, tiles: tilesData, provenance} = results;
   const validation = validateMvPack(data, platform);
-  const grid = decodeMvGrid(gridBytes, data.grid);
+  const grid = decodeMvGrid(results.grid, data.grid);
   const sampler = createGroundSampler(grid);
   return Object.freeze({
     data,
@@ -57,17 +118,18 @@ export async function loadMvPack(signal) {
     grid,
     sampler,
     validation,
+    assetStatus: status,
     groundY: sampler.groundY,
     groundFt: sampler.groundFt,
   });
 }
 
-export async function mountMvWorld(scene, {signal} = {}) {
+export async function mountMvWorld(scene, {signal, onProgress, lowDetail = false} = {}) {
   if (!scene) throw new TypeError('scene is required');
   if (signal?.aborted) throw new Error('MV world load aborted');
-  const pack = await loadMvPack(signal);
+  const pack = await loadMvPack(signal, {onProgress});
   if (signal?.aborted || scene.isDisposed === true) throw new Error('MV world load cancelled');
-  const terrain = mountMvTerrain(scene, pack);
+  const terrain = mountMvTerrain(scene, pack, {lowDetail});
   const buildings = mountMvBuildings(scene, pack);
   const roads = mountMvRoads(scene, pack);
   if (signal?.aborted || scene.isDisposed === true) {

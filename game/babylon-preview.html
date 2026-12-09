@@ -1,6 +1,14 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tri-State River Valley — Explore the Ohio River Valley</title>
+<meta name="description" content="An open-world family adventure in Mount Vernon, Indiana — explore the Ohio River Valley, earn family coins, and raise the Harvest Fair pennants.">
+<meta property="og:title" content="Tri-State River Valley — Explore the Ohio River Valley">
+<meta property="og:description" content="An open-world family adventure in Mount Vernon, Indiana — explore the valley, earn family coins, and raise the Harvest Fair pennants.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="./og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="theme-color" content="#0e2a24">
 <link rel="stylesheet" href="./babylon-ui.css"><style>#babylon-world:focus-visible{outline:2px solid #e9b86e;outline-offset:-2px}aside.collapsed #panel-content{display:none}aside{max-height:calc(100vh - 110px);overflow-y:auto}#actions{max-width:95vw;z-index:5}#actions button{min-width:42px;min-height:42px}@media(max-width:600px){aside{max-height:38vh}#actions{max-width:calc(100vw - 16px)}}
 :root{--game-font-scale:1}
 body{font-size:calc(1rem * var(--game-font-scale))}
@@ -21,6 +29,17 @@ body[data-game-mode="drive"] #game-drive-pad{display:flex}
 #game-mode-bar button{min-height:44px;border-radius:10px;border:1px solid #b9ceae;background:rgba(6,12,16,.78);color:#fff;padding:8px 10px;touch-action:none}
 #game-mode-bar button.active{background:#e8c766;color:#14100a}
 #game-mode-bar button:disabled{opacity:.45}
+#loading-screen{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0e2a24;color:#f5f3df;text-align:center;padding:24px}
+#loading-screen[hidden]{display:none}
+#loading-bar-wrap{width:min(80vw,420px);height:12px;border:1px solid #e8c766;border-radius:6px;overflow:hidden}
+#loading-bar{display:block;height:100%;width:0%;background:#e8c766}
+#loading-screen button{min-height:48px;border-radius:10px;border:1px solid #e8c766;background:#14100a;color:#fff;padding:10px 16px}
+#graphics-restart-overlay{position:fixed;inset:0;z-index:21;display:flex;align-items:center;justify-content:center;background:rgba(6,12,16,.85);color:#fff;font-size:18px;text-align:center;padding:24px}
+#graphics-restart-overlay[hidden]{display:none}
+#map-fallback{position:fixed;inset:0;z-index:10;overflow-y:auto;background:#0e2a24;color:#f5f3df;padding:24px}
+#map-fallback[hidden]{display:none}
+#map-fallback a{color:#e8c766}
+#map-fallback .map-quests button{min-height:44px;border-radius:8px;border:1px solid #e8c766;background:#14100a;color:#fff;padding:8px 12px;margin-right:8px}
 #dialogue-box{position:fixed;left:50%;bottom:190px;transform:translateX(-50%);z-index:9;width:min(92vw,560px);background:rgba(6,12,16,.92);color:#fff;border:1px solid #e8c766;border-radius:12px;padding:14px 16px}
 #dialogue-box #dlg-bond{color:#e8c766;font-size:13px}
 #dialogue-choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
@@ -33,6 +52,9 @@ body[data-game-mode="drive"] #game-drive-pad{display:flex}
 body[data-game-mode="route"] #route-hud{display:block}
 body.high-contrast #game-hud>div,body.high-contrast #dialogue-box,body.high-contrast #journal-panel{border-width:3px;background:#000;color:#fff}
 @media(max-width:600px){#game-hud{top:56px}#game-mode-bar{max-width:94vw;bottom:150px}#game-actions{bottom:12px}}</style></head><body>
+<div id="loading-screen" role="status" aria-live="polite"><h2>Loading the valley…</h2><div id="loading-bar-wrap"><span id="loading-bar"></span></div><p id="loading-label">Starting the engine…</p><button type="button" id="loading-low-detail">Play with low detail</button></div>
+<div id="graphics-restart-overlay" hidden>Graphics restarted — reloading…</div>
+<div id="map-fallback" hidden></div>
 <canvas id="babylon-world" tabindex="0" aria-label="Tri-State River Valley 3D game world"></canvas>
 <header id="game-topbar" class="game-topbar">
  <a class="brand-lockup" href="#main-menu" aria-label="Tri-State River Valley home"><span class="brand-mark">RV</span><span><strong>TRI-STATE</strong><small>RIVER VALLEY</small></span></a>
@@ -45,12 +67,12 @@ body.high-contrast #game-hud>div,body.high-contrast #dialogue-box,body.high-cont
   <div class="menu-emblem">RV</div><h1 id="menu-title">TRI-STATE<br><span>RIVER VALLEY</span></h1>
   <p class="menu-subtitle">Your valley. Your adventures. Your story.</p>
   <div class="menu-actions"><button id="menu-start" class="primary-action" type="button"><span>Explore the Valley</span><span aria-hidden="true">↗</span></button><button id="menu-resume" class="secondary-action" type="button" hidden>Resume Adventure</button><button id="menu-settings" class="text-action" type="button">Settings</button><button id="menu-controls" class="text-action" type="button">How to Play</button><button id="menu-library" class="text-action" type="button">World &amp; Art Library</button></div>
-  <div class="menu-footer"><span>WEBGPU · WEBGL2</span><span>AN OPEN-WORLD FAMILY ADVENTURE</span><span>VERSION 1.17.0</span></div>
+  <div class="menu-footer"><span>WEBGL2 · WEBGPU</span><span>AN OPEN-WORLD FAMILY ADVENTURE</span><span>VERSION 2.0.0</span></div>
  </div>
 </section>
 <dialog id="settings-dialog" class="ui-dialog" aria-labelledby="settings-title"><form method="dialog" class="dialog-card">
  <div class="dialog-heading"><div><span class="eyebrow-small">PERSONALIZE YOUR EXPERIENCE</span><h2 id="settings-title">Settings</h2></div><button class="close-button" value="cancel" aria-label="Close settings">×</button></div>
- <section class="settings-section"><h3>Graphics</h3><p>Choose the visual quality that best suits your device.</p><label class="setting-row" for="quality"><span><strong>Graphics quality</strong><small>Adjust terrain detail, shadows and rendering scale</small></span><select id="quality"><option value="low">Performance</option><option value="medium" selected>Balanced</option><option value="high">High detail</option><option value="ultra">Ultra</option><option value="cinematic">Cinematic</option></select></label><p class="settings-note">WebGPU is preferred when available. WebGL2 is used as the compatibility fallback.</p></section>
+ <section class="settings-section"><h3>Graphics</h3><p>Choose the visual quality that best suits your device.</p><label class="setting-row" for="quality"><span><strong>Graphics quality</strong><small>Adjust terrain detail, shadows and rendering scale</small></span><select id="quality"><option value="low">Performance</option><option value="medium" selected>Balanced</option><option value="high">High detail</option><option value="ultra">Ultra</option><option value="cinematic">Cinematic</option></select></label><p class="settings-note">WebGL2 is the primary renderer. WebGPU is available as an opt-in (?renderer=webgpu). On devices without WebGL2, the game drops to its lowest detail on WebGL1, or to a playable 2D map.</p><p class="settings-note" id="settings-version">Version 2.0.0</p></section>
  <section class="settings-section"><h3>World presentation</h3><p>Toggle world layers from the Adventure panel while exploring.</p><button type="button" class="secondary-action compact" id="settings-world-layers">Open world layers</button></section>
  <section class="settings-section"><h3>Gameplay &amp; accessibility</h3><p>These settings are saved separately from your adventure, so a new game never wipes them.</p>
  <label class="setting-row" for="setting-game-speed"><span><strong>Game speed</strong><small>Slow the whole game to half speed, or play at full speed</small></span><select id="setting-game-speed"><option value="0.5">0.5× — slower</option><option value="1" selected>1× — full speed</option></select></label>
@@ -60,6 +82,7 @@ body.high-contrast #game-hud>div,body.high-contrast #dialogue-box,body.high-cont
  <label class="setting-row" for="setting-haptics"><span><strong>Touch haptics</strong><small>Small vibrations on footsteps, bumps and rewards (where the device supports it)</small></span><input id="setting-haptics" type="checkbox" checked></label>
  <p class="settings-note">Quest markers always use shape + colour + label together — never colour alone. Quest-complete and dog-bark cues are shown on screen as well as played as sound. You can pause any time, and practice never fails: timed jobs return tomorrow instead of failing.</p></section>
  <section class="settings-section"><h3>Sound &amp; intro</h3><p>Your own soundtrack and introduction video can be selected locally in the Adventure panel. They are not uploaded.</p><button type="button" class="secondary-action compact" id="settings-media">Open local media</button></section>
+ <section class="settings-section"><h3>Offline play</h3><p>The full game also ships as a downloadable offline package — the same town, jobs and shop, no connection needed.</p><a class="secondary-action compact" id="offline-download" href="./downloads/River_Valley_Babylon_Offline.zip">Download the town for offline play</a><p class="settings-note">Saves live on this device. Clearing downloaded data removes the offline package from the browser cache; your saves stay put.</p><button type="button" class="secondary-action compact" id="clear-downloaded-data">Clear downloaded data</button></section>
  <div class="dialog-footer"><button class="primary-action compact" value="cancel">Save &amp; close</button></div>
 </form></dialog>
 <dialog id="controls-dialog" class="ui-dialog" aria-labelledby="controls-title"><form method="dialog" class="dialog-card">
@@ -89,6 +112,7 @@ body.high-contrast #game-hud>div,body.high-contrast #dialogue-box,body.high-cont
  </div><p class="library-note">Publisher: ambientCG · License: CC0 1.0. Materials are shipped locally; no runtime texture CDN is required.</p></section>
  <section class="library-section"><h3>World environments</h3><div class="environment-list"><span>01</span><div><strong>Ohio River corridor</strong><small>Water, shoreline, riverbank vegetation</small></div><span>02</span><div><strong>Posey County terrain</strong><small>Heightfield, rolling land and seasonal presentation</small></div><span>03</span><div><strong>Downtown Mount Vernon</strong><small>Buildings, streets, sidewalks, signs and civic square</small></div><span>04</span><div><strong>Courthouse &amp; interiors</strong><small>Landmark, enterable spaces and furnishings</small></div><span>05</span><div><strong>Woodland &amp; wildlife</strong><small>Oak, sycamore, cottonwood, deer, turkey and rabbit</small></div></div></section>
  <section class="library-section"><h3>Integrated project-original models</h3><p>Courthouse, barn, cottage, fishing pier, riverboat and River Explorer are present in the repository. The live scene decides which assets appear in each region.</p></section>
+ <section class="library-section"><h3>About this town</h3><p>Mount Vernon, Indiana, is a real town — its streets, river and courthouse square are built from real map and elevation data — but the game compresses its distances so a walk across town takes minutes, not hours. Landmarks sit where they belong, just closer together. Quest directions always name a real landmark, and every distance in the game is an honest, playable one.</p><p class="library-note">© OpenStreetMap contributors (ODbL-1.0) · USGS 3DEP · USDA NAIP</p></section>
  <section class="library-section"><h3>Catalogued external art sources</h3><p>These are discovery candidates, not all installed assets. Each pack must pass exact license, file-integrity, material, rig and runtime checks before it is shipped.</p><div class="source-chips"><a href="https://kenney.nl/assets/city-kit-suburban" target="_blank" rel="noopener noreferrer">Kenney City Kit</a><a href="https://quaternius.com/packs/ultimateanimatedanimals.html" target="_blank" rel="noopener noreferrer">Quaternius Animated Animals</a><a href="https://polyhaven.com/" target="_blank" rel="noopener noreferrer">Poly Haven</a><a href="https://ambientcg.com/" target="_blank" rel="noopener noreferrer">ambientCG</a></div></section>
  <div class="dialog-footer"><button class="primary-action compact" value="cancel">Close library</button></div>
 </form></dialog>
@@ -105,7 +129,7 @@ body.high-contrast #game-hud>div,body.high-contrast #dialogue-box,body.high-cont
 <div id="tuckers-shop-prompt" hidden role="status" aria-live="polite">Press E to enter Tuckers Sporting Goods</div>
 <aside id="control-panel" class="adventure-drawer"><button id="panel-toggle" type="button" aria-expanded="true" aria-controls="panel-content">Hide adventure panel</button><div class="drawer-heading"><span class="eyebrow-small">YOUR ADVENTURE</span><strong>Valley Journal</strong></div><div id="panel-content"><strong class="drawer-runtime-title">River Valley · Adventure systems</strong>
 <p id="status" role="status">Initializing Babylon.js WebGL2 runtime...</p>
-<small>Approximate source-derived terrain and building art; no survey authority is claimed.</small><p id="hero-status" role="status">Loading verified project-original River Explorer…</p><p id="adventure-status" role="status">Loading gameplay...</p><small>Local 3D terrain and buildings are artistic reconstructions; no 3D Tiles pack is mounted.</small>
+<small>Approximate source-derived terrain and building art; no survey authority is claimed.</small><small>© OpenStreetMap contributors (ODbL-1.0) · USGS 3DEP · USDA NAIP</small><small>Mount Vernon is a real town — the game compresses its distances so a walk across town takes minutes, not hours. Landmarks sit where they belong, just closer together.</small><p id="hero-status" role="status">Loading verified project-original River Explorer…</p><p id="adventure-status" role="status">Loading gameplay...</p><small>Local 3D terrain and buildings are artistic reconstructions; no 3D Tiles pack is mounted.</small>
 <details id="media-panel"><summary>My local soundtrack and intro</summary>
 <label>Choose your MP3 soundtrack <input id="soundtrack-input" type="file" accept=".mp3,.m4a,.wav,.ogg,audio/*" multiple></label>
 <label>Track <select id="soundtrack-tracks" disabled aria-label="Local soundtrack tracks"></select></label>
@@ -185,6 +209,7 @@ body.high-contrast #game-hud>div,body.high-contrast #dialogue-box,body.high-cont
  <button type="button" id="game-jump" aria-label="Jump or handbrake">Jump</button>
  <button type="button" id="game-interact" aria-label="Interact">Interact</button>
  <button type="button" id="game-mode" aria-label="Cycle Walk, Drive, Orbit, Route">Mode</button>
+ <button type="button" id="share-button" aria-label="Share a photo of the valley">Share photo</button>
  <button type="button" id="game-pet" aria-label="Pet Scout">Pet Scout</button>
  <button type="button" data-scout-btn="come" aria-label="Scout, come">Scout: Come</button>
  <button type="button" data-scout-btn="sit" aria-label="Scout, sit">Scout: Sit</button>
@@ -215,6 +240,7 @@ body.high-contrast #game-hud>div,body.high-contrast #dialogue-box,body.high-cont
 <aside id="journal-panel" hidden aria-label="Valley journal">
  <h2>Valley Journal</h2>
  <p id="journal-fair" role="status">Harvest Fair readiness <b>0%</b></p>
+ <p id="journal-family" role="status">Family goal: visit all 8 landmarks together — 0 of 8 so far.</p>
  <p id="journal-daily" role="status"></p>
  <p id="journal-tracks" role="status"></p>
  <p id="journal-skills" role="status"></p>

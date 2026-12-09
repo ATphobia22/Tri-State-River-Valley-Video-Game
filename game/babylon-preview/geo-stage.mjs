@@ -51,7 +51,7 @@ function appendChunked(chunks,sourcePositions,sourceIndices,vertexLimit=50000){
  chunk.items++;
 }
 
-export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
+export function mountGeographicStage(scene,{getTerrainResolution=()=>129,onProgress=null,lowDetail=false}={}) {
  const origin=anchors.courthouse.centerWGS84;
  const meshes=[],streetMeshes=[],buildingMeshes=[];
  const layerNames=['terrain','buildings','river','vegetation','courthouse','street-context','tiles','interiors'];
@@ -210,7 +210,7 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
  const courthouseReady=loadVerifiedCourthouse({scene,signal:controller.signal})
   .then(asset=>{courthouse=asset;applyLayerVisibility();return asset;})
   .catch(error=>{courthouseError=String(error?.message||error);return null;});
- const terrainReady=mountMvWorld(scene,{signal:controller.signal})
+ const terrainReady=mountMvWorld(scene,{signal:controller.signal,onProgress,lowDetail})
   .then(stage=>{terrain=stage;applyLayerVisibility();return stage;}).catch(error=>{terrainError=String(error?.message||error);return null;});
  function addLines(name,source,color,y){
   if(!source.length)return;
@@ -454,6 +454,14 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
  return Object.freeze({
   ready,setEnvironment,
   get courthouse(){return courthouse;},get terrain(){return terrain;},
+  // Surface the MV-world failure instead of swallowing it: main.js
+  // reports it on qa and on the loading screen (Row 35 honesty).
+  get terrainError(){return terrainError;},
+  // The tile LOD manager lives on the MV-world buildings handle; main.js
+  // drives it via geography.buildings.updateLod on a 500 ms cadence.
+  // (Phase 3 wiring fix: this getter was missing, so updateLod never ran
+  // and every tile stayed in full detail — the LOD shells never activated.)
+  get buildings(){return terrain?.buildings;},
   setTerrainResolution(value){const result=terrain?.setResolution(value)??0;regional.setLod(value);vegetation?.setDensity(densityForResolution(value));return result;},
   get vegetation(){return vegetation;},get interiors(){return interiors;},get townInteriors(){return townInteriors;},
   get interiorManager(){return Object.freeze({

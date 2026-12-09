@@ -108,7 +108,7 @@ test('Babylon pointer and quality changes restore keyboard focus to the canvas',
  const root=path.resolve(__dirname,'..');
  const main=fs.readFileSync(path.join(root,'babylon-preview/main.js'),'utf8');
  assert.match(main,/canvas\.addEventListener\('pointerdown',\(\)=>canvas\.focus\(\{preventScroll:true\}\)\)/);
- assert.match(main,/quality\.addEventListener\('change',\(\)=>\{applyQuality\(quality\.value\);canvas\.focus\(\{preventScroll:true\}\);\}\)/);
+ assert.match(main,/quality\.addEventListener\('change',\(\)=>\{[\s\S]*?canvas\.focus\(\{preventScroll:true\}\);[\s\S]*?\}\)/);
 });
 
 test('collision-safe downtown dogleg reaches the river pier without teleporting',async()=>{

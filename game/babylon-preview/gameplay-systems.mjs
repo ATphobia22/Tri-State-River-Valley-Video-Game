@@ -36,6 +36,19 @@ import {validateReturn, returnSummary} from './minigame-handoff.mjs';
 import {mountWildlifeHerd} from './wildlife-stage.mjs';
 import {createScoutCompanion} from './scout-companion.mjs';
 import {TUCKERS_SHOP_SITE} from './shared-activities.mjs';
+import {gameBus} from './event-bus.mjs';
+import {createFixedStepper} from './frame-supervisor.mjs';
+import {FLAGS} from './flags.mjs';
+// Gameplay content is bundled statically: the Phase 2 runtime fetch via
+// new URL('./data/', import.meta.url) resolved to dist/assets/data/ in
+// the Vite build, which Vite never emits, so all five JSONs 404'd in the
+// shipped site and installGameplaySystems threw. Static imports are
+// inlined by Vite and load in the browser and in Node tests alike.
+import questsData from './data/quests.json';
+import dialoguesData from './data/dialogues.json';
+import wildlifeData from './data/wildlife.json';
+import shopData from './data/shop.json';
+import scoutData from './data/scout.json';
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -48,12 +61,6 @@ const TALK_RADIUS_M = 9.5;
 const EVENING_HOUR = 18.5;
 const MORNING_HOUR = 7;
 
-async function loadJson(url) {
-  const res = await fetch(url, {credentials: 'same-origin', cache: 'force-cache'});
-  if (!res.ok) throw new Error('gameplay data request failed: HTTP ' + res.status + ' for ' + url);
-  return res.json();
-}
-
 export async function installGameplaySystems({
   scene, adventure, geography, environmentCoordinator = null,
   getEnvironmentCoordinator = null, qa = null,
@@ -61,21 +68,44 @@ export async function installGameplaySystems({
 } = {}) {
   if (!scene || !adventure) throw new TypeError('scene and adventure are required');
   const store = storage || (typeof window !== 'undefined' ? window.localStorage : null);
-  const base = new URL('./data/', import.meta.url);
-  const [questsData, dialoguesData, wildlifeData, shopData, scoutData] = await Promise.all([
-    loadJson(new URL('quests.json', base)),
-    loadJson(new URL('dialogues.json', base)),
-    loadJson(new URL('wildlife.json', base)),
-    loadJson(new URL('shop.json', base)),
-    loadJson(new URL('scout.json', base)),
-  ]);
+  // Content arrives as static imports (see the header note) — no fetch.
   const toRepo = (p) => { const [x, z] = mvToRepo(p.x, p.z); return {x, z}; };
   const groundY = (x, z) => geography?.terrain?.heightAtLocal?.(x, z) ?? 0;
   const groundFt = (x, z) => geography?.terrain?.groundHeightFt?.(x, z) ?? 0;
 
   // --- saves -------------------------------------------------------------
   let familySave = readSave(store);
-  const questSystem = createQuestSystem({questsData, dialoguesData});
+  const envCoordinator = () => (typeof getEnvironmentCoordinator === 'function' ? getEnvironmentCoordinator() : null) || environmentCoordinator;
+  // --- clock + weather ---------------------------------------------------
+  // Declared BEFORE persist: persist() snapshots the clock, so the clock
+  // must exist before any persist call can run (Phase 2 wart, fixed).
+  const clock = createDayClock({
+    mode: 'live',
+    hour: familySave.clock?.hour ?? 8.2,
+    day: familySave.clock?.day ?? 1,
+    onDayRollover: (day) => { showToast('Day ' + day + ' in the valley — three new small things to do.'); },
+    onWeatherChange: (kind, prev) => {
+      if (kind === 'rain') showToast('Rain moving over the valley — the fish will bite. (+10 coins on rain catches)');
+      else if (kind === 'mist') showToast('Mist on the river.');
+      else if (kind === 'cloudy') showToast('Clouds building over the valley.');
+      else if (kind === 'storm') showToast('A storm is rolling in — take cover.');
+      else showToast('The sky clears.');
+      envCoordinator()?.setState?.({weather: kind});
+      gameBus.emit('time-changed', {weather: kind, prev});
+    },
+  });
+  clock.onPhaseChange((phase) => { if (qa) qa.gameplayPhase = phase; });
+  // Quest targets are stored in the v57 frame in quests.json (same frame
+  // as dialogues.json spots); the actor walks the repo frame, so every
+  // target is converted at load. Without this the completion radii sit
+  // ~500 m south of the real site (Phase 2 bug, fixed here).
+  const questsRepo = {
+    ...questsData,
+    quests: (questsData.quests || []).map((q) => q.target
+      ? {...q, target: {...q.target, ...toRepo(q.target)}}
+      : q),
+  };
+  const questSystem = createQuestSystem({questsData: questsRepo, dialoguesData});
   questSystem.restore({
     questState: familySave.quests, npcBond: familySave.npcBond,
     skillXp: familySave.skills, metCast: familySave.metCast,
@@ -99,6 +129,7 @@ export async function installGameplaySystems({
     };
     const result = writeSave(store, familySave);
     if (result.ok) { lastSaveAt = Date.now(); showToast('Saved ✓'); }
+    gameBus.emit('save-written', {reason, ok: result.ok});
     return result;
   }
   function awardCoins(n, {reason = 'coins'} = {}) {
@@ -106,6 +137,7 @@ export async function installGameplaySystems({
     coinsAwardedToday += n;
     if (sharedActivities?.addCoins) sharedActivities.addCoins(n, 0);
     familySave.inventory = {...familySave.inventory, coins: (familySave.inventory?.coins || 0) + n};
+    gameBus.emit('coins-changed', {coins: familySave.inventory.coins, delta: n, reason});
     if (shouldAutosave('coins', {coinsDelta: n, lastSaveAt})) persist(reason);
     return n;
   }
@@ -114,24 +146,6 @@ export async function installGameplaySystems({
     if (r?.leveledUp) showToast(skill[0].toUpperCase() + skill.slice(1) + ' level ' + r.level + '!');
     return r;
   }
-
-  const envCoordinator = () => (typeof getEnvironmentCoordinator === 'function' ? getEnvironmentCoordinator() : null) || environmentCoordinator;
-  // --- clock + weather ---------------------------------------------------
-  const clock = createDayClock({
-    mode: 'live',
-    hour: familySave.clock?.hour ?? 8.2,
-    day: familySave.clock?.day ?? 1,
-    onDayRollover: (day) => { showToast('Day ' + day + ' in the valley — three new small things to do.'); },
-    onWeatherChange: (kind, prev) => {
-      if (kind === 'rain') showToast('Rain moving over the valley — the fish will bite. (+10 coins on rain catches)');
-      else if (kind === 'mist') showToast('Mist on the river.');
-      else if (kind === 'cloudy') showToast('Clouds building over the valley.');
-      else if (kind === 'storm') showToast('A storm is rolling in — take cover.');
-      else showToast('The sky clears.');
-      envCoordinator()?.setState?.({weather: kind});
-    },
-  });
-  clock.onPhaseChange((phase) => { if (qa) qa.gameplayPhase = phase; });
 
   // --- cast figures (positions only; the figure meshes live in the
   //     existing cast stage — here we track where each figure stands) ----
@@ -504,13 +518,26 @@ export async function installGameplaySystems({
   function refreshJournal() {
     const fair = updateFair(adventure.snapshot().discovered?.length || 0);
     const fairEl = $('journal-fair');
-    if (fairEl) fairEl.innerHTML = 'Harvest Fair readiness <b>' + fair.pct + '%</b> — ' + fair.enabled + ' of 28 pennants up on the square.';
+    if (fairEl) {
+      fairEl.innerHTML = FLAGS.harvestFair
+        ? 'Harvest Fair readiness <b>' + fair.pct + '%</b> — ' + fair.enabled + ' of 28 pennants up on the square.'
+        : 'Harvest Fair pennants are resting this season.';
+    }
     const dailyEl = $('journal-daily');
     if (dailyEl && questSystem.dailyState) {
-      dailyEl.innerHTML = questSystem.dailyState.items.map((id) => {
-        const def = questsData.dailyPool.find((d) => d.id === id);
-        return (questSystem.dailyState.done[id] ? '✓ ' : '○ ') + (def ? def.label : id) + ' (+' + (def ? def.coins : 15) + ')';
-      }).join('<br>');
+      dailyEl.innerHTML = FLAGS.dailyBoard
+        ? questSystem.dailyState.items.map((id) => {
+            const def = questsData.dailyPool.find((d) => d.id === id);
+            return (questSystem.dailyState.done[id] ? '✓ ' : '○ ') + (def ? def.label : id) + ' (+' + (def ? def.coins : 15) + ')';
+          }).join('<br>')
+        : 'The daily board is resting today.';
+    }
+    const familyEl = $('journal-family');
+    if (familyEl) {
+      const visited = adventure.snapshot().discovered?.length || 0;
+      familyEl.textContent = FLAGS.familyGoals
+        ? 'Family goal: visit all 8 landmarks together — ' + visited + ' of 8 so far.'
+        : 'Family goals are resting this season.';
     }
     const tracksEl = $('journal-tracks');
     if (tracksEl) {
@@ -578,7 +605,7 @@ export async function installGameplaySystems({
 
   // --- per-frame tick -------------------------------------------------------
   let lastTick = performance.now();
-  let aiAccum = 0;
+  const simStepper = createFixedStepper({rateHz: 30, maxStepsPerFrame: 4, step: () => {}});
   const envTick = {_hour: -99, _weather: null};
   const observer = scene.onBeforeRenderObservable.add(() => {
     const nowMs = performance.now();
@@ -672,6 +699,7 @@ export async function installGameplaySystems({
     const actor = actorPos();
     questSystem.questTick(actor);
     for (const ev of questSystem.drainEvents()) {
+      gameBus.emit('quest-updated', ev);
       if (ev.type === 'quest-return') showToast(ev.title + ': done out here — head back to ' + ev.figure + '.');
       else if (ev.type === 'daily-done') { awardCoins(ev.coins, {reason: 'daily'}); if (ev.bonus) awardCoins(ev.bonusCoins, {reason: 'daily-bonus'}); }
       else if (ev.type === 'daily-all-done') showToast('All three done — Harvest Fair spirits rising (+25 coins)');
@@ -706,23 +734,30 @@ export async function installGameplaySystems({
         f.pos.z += dz / d * step;
       }
     }
-    // Wildlife AI at 5-10 Hz (accumulated), animation throttled in the herd stage.
-    aiAccum += scaledDt;
-    if (aiAccum >= 0.12) {
-      const aiDt = aiAccum;
-      aiAccum = 0;
+    // Wildlife AI on a FIXED 30 Hz stepper (Row 19): a 100 ms SwiftShader
+    // frame must not take one giant AI step. The clock itself reads wall
+    // time (live mode mirrors the real clock), so it stays render-rate
+    // independent by construction; driving and Scout stay per-frame with
+    // dt clamped to 50 ms (their steppers are dt-based and stable).
+    const {steps: aiSteps} = simStepper.advance(scaledDt);
+    if (aiSteps > 0) {
+      const aiDt = 1 / 30;
       const near = selectNearbyAnimals(animals, actor, {min: 10, max: 15});
       const states = {};
+      for (let s = 0; s < aiSteps; s++) {
+        for (const a of near) {
+          const speedMs = mode === 'drive' ? Math.abs(vehicle.speed) : Math.hypot(pawn.vx, pawn.vz);
+          const {events} = wildlifeTick(a, {dt: aiDt, t: nowMs / 1000, actor, mode, speedMs, herd: animals});
+          for (const ev of events) {
+            if (ev.type === 'spooked') showToast(a.kind === 'deer' ? 'The deer spooked and bounded off!' : a.kind === 'turkey' ? 'The turkey scattered into the brush!' : 'The rabbit bolted!');
+          }
+          if (a.kind === 'deer' && Math.hypot(a.x + a.fleeX - actor.x, a.z + a.fleeZ - actor.z) < 30) {
+            const r = questSystem.markDaily('deer', questSystem.todayKey());
+            if (r) awardCoins(r.coins, {reason: 'daily'});
+          }
+        }
+      }
       for (const a of near) {
-        const speedMs = mode === 'drive' ? Math.abs(vehicle.speed) : Math.hypot(pawn.vx, pawn.vz);
-        const {events} = wildlifeTick(a, {dt: aiDt, t: nowMs / 1000, actor, mode, speedMs, herd: animals});
-        for (const ev of events) {
-          if (ev.type === 'spooked') showToast(a.kind === 'deer' ? 'The deer spooked and bounded off!' : a.kind === 'turkey' ? 'The turkey scattered into the brush!' : 'The rabbit bolted!');
-        }
-        if (a.kind === 'deer' && Math.hypot(a.x + a.fleeX - actor.x, a.z + a.fleeZ - actor.z) < 30) {
-          const r = questSystem.markDaily('deer', questSystem.todayKey());
-          if (r) awardCoins(r.coins, {reason: 'daily'});
-        }
         states[a.id] = {
           x: a.x + a.fleeX, z: a.z + a.fleeZ,
           rotationY: a.heading,
@@ -915,8 +950,17 @@ export async function installGameplaySystems({
       persist('minigame-return');
     } catch { /* a bad return link never blocks the game */ }
   }
-  // Autosave on visibilitychange / pagehide.
-  const onHide = () => { if (shouldAutosave('visibilitychange')) persist('visibilitychange'); };
+  // Autosave on visibilitychange / pagehide; pause the clock while hidden
+  // (Row 36: pause render loop + clock + audio on visibilitychange — the
+  // render-loop pause lives in main.js, the clock pause here).
+  const onHide = () => {
+    if (document.hidden) {
+      clock.setPaused(true);
+      if (shouldAutosave('visibilitychange')) persist('visibilitychange');
+    } else {
+      clock.setPaused(false);
+    }
+  };
   document.addEventListener('visibilitychange', onHide);
   window.addEventListener('pagehide', onHide);
   window.addEventListener('focus', () => {

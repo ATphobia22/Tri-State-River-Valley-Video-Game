@@ -106,7 +106,9 @@ export function buildWallTemplateGeometry(ring, refScaleM) {
     for (let i = 0; i < 4; i++) {
       positions.push(corners[i][0], corners[i][1], corners[i][2]);
       uvs.push(uv[i][0], uv[i][1]);
-      colors.push(col[0], col[1], col[2], 1);
+      // `col` is one RGB triple, or one per corner (baked AO gradient).
+      const c = Array.isArray(col[0]) ? col[i] : col;
+      colors.push(c[0], c[1], c[2], 1);
     }
     indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
   };
@@ -126,7 +128,9 @@ export function buildWallTemplateGeometry(ring, refScaleM) {
     pushQuad(
       [[p0[0], 0.08, p0[1]], [p1[0], 0.08, p1[1]], [p1[0], 1, p1[1]], [p0[0], 1, p0[1]]],
       [[u1, 0.072], [u2, 0.072], [u2, 1], [u1, 1]],
-      [1, 1, 1],
+      // Baked AO (Row 16, no SSAO2): the wall base is 20% darker than the
+      // eave, so the town reads grounded without a shadow-map pass.
+      [[0.8, 0.8, 0.8], [0.8, 0.8, 0.8], [1, 1, 1], [1, 1, 1]],
     );
   }
   return {positions, indices, uvs, colors};

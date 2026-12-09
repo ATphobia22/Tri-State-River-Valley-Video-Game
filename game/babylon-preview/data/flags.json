@@ -1,0 +1,1 @@
+{"dailyBoard":true,"familyGoals":true,"harvestFair":true,"newQuestChain":false,"note":"Feature flags for the Mount Vernon game (Row 22). A flag flip is a one-line data edit — no code deploy or rollback needed. Flags are read at install time; unknown flags are ignored.","offlineDownload":true,"shareEnabled":true,"version":1,"winterEvent":false}

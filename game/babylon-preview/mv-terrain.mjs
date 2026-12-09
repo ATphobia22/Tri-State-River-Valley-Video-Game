@@ -15,7 +15,12 @@ import naipTile00Url from './data/naip-tile-0-0.jpg?url';
 import naipTile10Url from './data/naip-tile-1-0.jpg?url';
 import naipTile01Url from './data/naip-tile-0-1.jpg?url';
 import naipTile11Url from './data/naip-tile-1-1.jpg?url';
+import naipTile00LowUrl from './data/naip-tile-0-0-low.jpg?url';
+import naipTile10LowUrl from './data/naip-tile-1-0-low.jpg?url';
+import naipTile01LowUrl from './data/naip-tile-0-1-low.jpg?url';
+import naipTile11LowUrl from './data/naip-tile-1-1-low.jpg?url';
 import grassNorUrl from './data/cc0/grass-nor.jpg?url';
+import {createTextureBudget} from './texture-stream.mjs';
 import {
   DEG_PER_M_LON,
   DEG_PER_M_LAT,
@@ -30,6 +35,13 @@ const NAIP_TILE_URLS = Object.freeze({
   '1,0': naipTile10Url,
   '0,1': naipTile01Url,
   '1,1': naipTile11Url,
+});
+
+const NAIP_TILE_URLS_LOW = Object.freeze({
+  '0,0': naipTile00LowUrl,
+  '1,0': naipTile10LowUrl,
+  '0,1': naipTile01LowUrl,
+  '1,1': naipTile11LowUrl,
 });
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -51,7 +63,7 @@ function repoFromLonLat(lon, lat) {
   ];
 }
 
-export function mountMvTerrain(scene, pack) {
+export function mountMvTerrain(scene, pack, {lowDetail = false} = {}) {
   if (!scene || !pack?.grid || !pack?.sampler) throw new TypeError('scene and loaded MV pack are required');
   const {grid, sampler, tilesData} = pack;
   const meshes = [];
@@ -62,10 +74,76 @@ export function mountMvTerrain(scene, pack) {
   const toY = (ft) => (ft - courthouseFt) * FT_TO_M;
   const poolY = toY(WATER_POOL_FT) + 0.05;
 
+  // Texture residency budget (Row 38): NAIP tiles are ~4.5 MB each
+  // (1024x832x4x1.33 mips), low tier ~1.1 MB. A tile that would push the
+  // budget over falls back to its 512x416 low URL instead of failing.
+  const textureBudget = createTextureBudget({maxBytes: 80 * 1024 * 1024});
+  const naipUrls = {...NAIP_TILE_URLS};
+  for (const key of Object.keys(NAIP_TILE_URLS)) {
+    const ok = textureBudget.register(`naip-${key}`, 1024, 832);
+    if (!ok) naipUrls[key] = NAIP_TILE_URLS_LOW[key];
+    if (lowDetail) naipUrls[key] = NAIP_TILE_URLS_LOW[key];
+  }
+  textureBudget.register('grass-normal', 1024, 1024);
+  textureBudget.register('water-bump', 1024, 1024);
+
   const grassNor = new Texture(grassNorUrl, scene, false, false, Texture.TRILINEAR_SAMPLINGMODE);
   grassNor.wrapU = Texture.WRAP_ADDRESSMODE;
   grassNor.wrapV = Texture.WRAP_ADDRESSMODE;
   disposables.push(() => grassNor.dispose());
+  // Separate bump instance for the water: its uOffset scrolls every
+  // frame in updateWater, and sharing the terrain's texture would scroll
+  // the ground bump too.
+  const waterBump = new Texture(grassNorUrl, scene, false, false, Texture.TRILINEAR_SAMPLINGMODE);
+  waterBump.wrapU = Texture.WRAP_ADDRESSMODE;
+  waterBump.wrapV = Texture.WRAP_ADDRESSMODE;
+  waterBump.uScale = 8;
+  waterBump.vScale = 8;
+  disposables.push(() => waterBump.dispose());
+
+  // Water tiers (Row 17): 'low' is the PBR quad + scrolling bump
+  // (no reflection pass); 'high' is WaterMaterial with a small render
+  // list (terrain tiles only), loaded on demand from @babylonjs/materials
+  // so the main chunk never pays for it. One shared record per tile.
+  let waterTier = 'low';
+  let waterMaterialClass = null;
+  const waterRecords = [];
+  function applyWaterTier(tier) {
+    waterTier = tier;
+    for (const rec of waterRecords) {
+      if (tier === 'high' && waterMaterialClass && !rec.highMaterial) {
+        const wm = new waterMaterialClass(`mv-water-high-${rec.tx}-${rec.ty}`, scene);
+        wm.bumpTexture = waterBump;
+        wm.waterColor = new Color3(0.13, 0.28, 0.3);
+        wm.waterColor2 = new Color3(0.2, 0.42, 0.44);
+        wm.alpha = 0.92;
+        wm.waveHeight = 0.12;
+        wm.waveLength = 0.12;
+        wm.windForce = 6;
+        for (const tm of tileMeshes) wm.addToRenderList(tm);
+        rec.highMaterial = wm;
+        disposables.push(() => wm.dispose());
+      }
+      rec.mesh.material = tier === 'high' && rec.highMaterial ? rec.highMaterial : rec.lowMaterial;
+    }
+  }
+  async function setWaterTier(tier) {
+    if (tier === 'high' && !waterMaterialClass) {
+      try {
+        ({WaterMaterial: waterMaterialClass} = await import('@babylonjs/materials/water/waterMaterial.js'));
+      } catch {
+        return {tier: waterTier, highAvailable: false};
+      }
+    }
+    applyWaterTier(tier);
+    return {tier: waterTier, highAvailable: !!waterMaterialClass};
+  }
+  // Scroll the low-tier water bump slowly; high tier scrolls its own
+  // bump via the same texture. dt is seconds.
+  function updateWater(dt) {
+    waterBump.uOffset = (waterBump.uOffset + dt * 0.008) % 1;
+    waterBump.vOffset = (waterBump.vOffset + dt * 0.005) % 1;
+  }
 
   let totalTris = 0;
   let waterCells = 0;
@@ -124,7 +202,7 @@ export function mountMvTerrain(scene, pack) {
     }
     totalTris += cols * rows * 2;
     const material = new PBRMaterial(`mv-terrain-${tx}-${ty}`, scene);
-    material.albedoTexture = new Texture(NAIP_TILE_URLS[`${tx},${ty}`], scene, false, false, Texture.TRILINEAR_SAMPLINGMODE);
+    material.albedoTexture = new Texture(naipUrls[`${tx},${ty}`], scene, false, false, Texture.TRILINEAR_SAMPLINGMODE);
     material.albedoTexture.wrapU = Texture.CLAMP_ADDRESSMODE;
     material.albedoTexture.wrapV = Texture.CLAMP_ADDRESSMODE;
     material.bumpTexture = grassNor;
@@ -190,6 +268,7 @@ export function mountMvTerrain(scene, pack) {
       waterMaterial.alpha = 0.92;
       waterMaterial.roughness = 0.18;
       waterMaterial.metallic = 0.05;
+      waterMaterial.bumpTexture = waterBump;
       waterMaterial.backFaceCulling = false;
       const water = new Mesh(`mv-water-tile-${tx}-${ty}`, scene);
       const wData = new VertexData();
@@ -211,7 +290,8 @@ export function mountMvTerrain(scene, pack) {
         surveyAuthority: false,
       };
       water.freezeWorldMatrix();
-      waterMaterial.freeze();
+      // NOT frozen: updateWater scrolls the bump texture every frame.
+      waterRecords.push({tx, ty, mesh: water, lowMaterial: waterMaterial, highMaterial: null});
       meshes.push(water);
       waterMeshes.push(water);
       disposables.push(() => { water.dispose(); waterMaterial.dispose(); });
@@ -255,6 +335,10 @@ export function mountMvTerrain(scene, pack) {
     metadata,
     heightAtLocal: sampler.groundY,
     setResolution() { return 200; },
+    setWaterTier,
+    updateWater,
+    getWaterTier() { return waterTier; },
+    textureBudgetSnapshot() { return textureBudget.snapshot(); },
     dispose() { disposables.forEach((fn) => { try { fn(); } catch { /* already disposed */ } }); },
   });
 }

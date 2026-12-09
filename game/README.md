@@ -8,7 +8,7 @@
 
 [**Courthouse mesh and character source gate**](docs/POSEY_COURTHOUSE_AND_CHARACTER_SOURCE_GATE_20261123.md) · [**Cinematic photorealism and look development**](docs/CINEMATIC_ART_LOOKDEV_20261123.md) · [**COLMAP/OpenMVS/Nerfstudio reconstruction worker**](docs/COURTHOUSE_PHOTOGRAMMETRY_PIPELINE_20261123.md) · [**Nerfstudio profile and COLMAP DB audit**](docs/NERFSTUDIO_COLMAP_DATABASE_AUDIT_20261123.md) · [**2025 Posey aerial source audit**](docs/MOUNT_VERNON_2025_LEAFON.md) · [**Play the game**](https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/) · [Repository overview](../README.md) · [Offline HTML download](River_Valley_Family_Adventure_OFFLINE.html) · [**Mount Vernon map links**](docs/MOUNT_VERNON_47620_MAP_LINKS.md) · [GitHub Actions](../.github/workflows/game-ci.yml)
 
-**Version 1.17.0** · Babylon.js 9.37.2 production runtime · WebGPU preference with WebGL2 fallback · IndexedDB/localStorage browser saves · Offline ZIP · No account or server required.
+**Version 2.0.0** · Babylon.js 9.37.2 production runtime · WebGL2 primary with WebGPU opt-in, WebGL1 low tier, 2D map fallback · IndexedDB/localStorage browser saves · Offline ZIP · No account or server required.
 
 This `game/` directory contains the **playable family adventure**. It is separate from the Tri-State Systems Manager digital twin. The official geographical references are used to orient the fictional game; game terrain, fictional towns, models, river effects and heights are not survey or regulatory products.
 
@@ -139,6 +139,7 @@ The hosted-game smoke test verifies that no service worker is registered, no leg
 
 | Release | Changes | Implementation record |
 | --- | --- | --- |
+| **v2.0.0** | Full game: research application end to end — 11-rung quality ladder with governor, per-tile building LOD shells, merged roof/dressing meshes, tamed CSM shadows, water tiers, WebGL2-primary engine with WebGL1 low tier and playable 2D map fallback, self-hosted Draco/meshopt/KTX2 decoders, determinate loading screen, quest-target frame fix, share + Family goals, versioned saves with migration | [Production release 2.0.0](docs/PRODUCTION_RELEASE_2.0.0.md) |
 | **v1.17.0** | Rename Camp Cooking to The Gathering; add a walk-up Tuckers Sporting Goods storefront and UI shop; add a shared family wallet, persistent equipment, skills and pantry items with real minigame effects | [Production release 1.17.0](docs/PRODUCTION_RELEASE_1.17.0.md) |
 | **v1.16.1** | Correct hidden Resume menu action under flex styles; strengthen desktop/mobile WebGL2 browser acceptance with decodable local PCM audio fixture; synchronize npm package and lockfile version metadata | [Production release 1.16.1](docs/PRODUCTION_RELEASE_1.16.1.md) |
 | **v1.11.0** | Rebuilt sculpted mesh, curved eyewear, new hair/boots/backpack geometry, eight embedded original microtextures, neutral studio lighting and four-view inspection | [River model rebuild](docs/RIVER_MODEL_REBUILD_v1.11.0.md) |

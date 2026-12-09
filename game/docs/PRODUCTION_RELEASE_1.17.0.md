@@ -1,5 +1,9 @@
 # Production release 1.17.0 — 2026-12-08
 
+> **Status: SUPERSEDED by 2.0.0** (2026-12-09, the full game).
+> This document is kept as history; the live release is
+> `PRODUCTION_RELEASE_2.0.0.md`.
+
 ## Release scope
 
 Feature release for the Babylon.js production game. This release turns the former Camp Cooking activity into **The Gathering**, adds the walk-up **Tuckers Sporting Goods** shop, and introduces a persistent family progression system shared by every minigame.

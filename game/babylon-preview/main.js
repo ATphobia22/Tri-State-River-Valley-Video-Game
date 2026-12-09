@@ -4,24 +4,30 @@ import {Vector3} from '@babylonjs/core/Maths/math.vector.js';
 import {Color4} from '@babylonjs/core/Maths/math.color.js';
 import {HemisphericLight} from '@babylonjs/core/Lights/hemisphericLight.js';
 import {DirectionalLight} from '@babylonjs/core/Lights/directionalLight.js';
-import {ShadowGenerator} from '@babylonjs/core/Lights/Shadows/shadowGenerator.js';
-import {createProductionEngine} from './engine-bootstrap.mjs';
-import {resolve} from './quality.mjs';
+import {CascadedShadowGenerator} from '@babylonjs/core/Lights/Shadows/cascadedShadowGenerator.js';
+import {createProductionEngine, NoWebGLError} from './engine-bootstrap.mjs';
+import {resolve, resolveRung, rungForPreset, initialRungForRenderer, PRESET_RUNGS} from './quality.mjs';
 import {installPlayable} from './playable.mjs';
 import {loadVerifiedHero} from './verified-hero.mjs';
 import {installLocalMedia} from './local-media.mjs';
-import {installSharedActivities} from './activities-ui.mjs';
 import {createBabylonHud} from './hud.mjs';
-import {createFrameSupervisor} from './frame-supervisor.mjs';
+import {createFrameSupervisor, createQualityGovernor} from './frame-supervisor.mjs';
 import {EngineInstrumentation} from '@babylonjs/core/Instrumentation/engineInstrumentation.js';
 import {SceneInstrumentation} from '@babylonjs/core/Instrumentation/sceneInstrumentation.js';
 import {createBabylonPerformanceProfiler} from './performance-profiler.mjs';
-import {mountGeographicStage} from './geo-stage.mjs';
 import {createPhysicsRuntime} from './physics-runtime.mjs';
 import {createCinematicLighting} from './cinematic-lighting.mjs';
 import {installEnvironmentCoordinator} from './environment-coordinator.mjs';
-import {installGameplaySystems} from './gameplay-systems.mjs';
 import {detectBrowserCapabilities,chooseComputeProfile} from './runtime-capabilities.mjs';
+import {configureLocalDecoders} from './decoders.mjs';
+import {rebuildProceduralTextures} from './procedural-textures.mjs';
+import {createBlobShadows} from './blob-shadows.mjs';
+import {createLoadingScreen} from './loading-screen.mjs';
+import {shareMoment, captureCanvasBlob, shareSupport} from './share.mjs';
+import {renderMapFallback} from './map-fallback.mjs';
+import {FLAGS} from './flags.mjs';
+import {gameBus} from './event-bus.mjs';
+import {ABOUT_TOWN_NOTE, OSM_ATTRIBUTION} from './landmarks.mjs';
 const canvas=document.getElementById('babylon-world');
 const status=document.getElementById('status');
 const quality=document.getElementById('quality');
@@ -37,12 +43,65 @@ const togglePanel=()=>setPanelCollapsed(!controlPanel?.classList.contains('colla
 if(window.matchMedia?.('(max-width: 600px)').matches)setPanelCollapsed(true);
 panelToggle?.addEventListener('click',togglePanel);
 const rendererPreference=new URLSearchParams(window.location.search).get('renderer');
-const {engine,backend:renderBackend}=await createProductionEngine(canvas,{
- preferWebGPU:rendererPreference!=='webgl2'
+// Loading screen (Row 35): determinate steps, fed by the world loader
+// below; the "Play with low detail" button drops to the lowest rung.
+const loadingScreen=createLoadingScreen({
+  root:document.getElementById('loading-screen'),
+  bar:document.getElementById('loading-bar'),
+  label:document.getElementById('loading-label'),
+  lowDetailButton:document.getElementById('loading-low-detail'),
+  onLowDetail:()=>{ quality.value='low'; applyQualityByRung(9); },
 });
-const backendLabel=renderBackend==='webgpu'?'WebGPU':'WebGL2';
+loadingScreen.show('Starting the engine…');
+let toastTimer=null;
+function showToast(msg){
+  const el=document.getElementById('game-toast');
+  if(!el)return;
+  el.textContent=msg;
+  el.style.display='block';
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{el.style.display='none';},4000);
+}
+// Self-hosted decoders (Row 12) before any GLB loads: Draco, meshopt and
+// KTX2 all resolve to local Vite assets, never a CDN.
+configureLocalDecoders();
+let engine, renderBackend, engineWarning=null;
+try {
+  ({engine, backend:renderBackend, warning:engineWarning}=await createProductionEngine(canvas,{
+    // WebGL2 is primary; WebGPU is opt-in via ?renderer=webgpu (Row 33).
+    preferWebGPU:rendererPreference==='webgpu',
+  }));
+} catch (error) {
+  if (error instanceof NoWebGLError || error?.code === 'NO_WEBGL') {
+    // Playable 2D map fallback (Row 33): same quests/shop/minigame
+    // links as HTML inside this page — never a separate offline.html.
+    loadingScreen.hide();
+    canvas.style.display='none';
+    const fallback=document.getElementById('map-fallback');
+    fallback.hidden=false;
+    const questsData=await fetch('./data/quests.json',{credentials:'same-origin',cache:'force-cache'})
+      .then((r)=>r.json()).catch(()=>({quests:[]}));
+    renderMapFallback(fallback,{
+      quests:questsData.quests||[],
+      shopUrl:'./babylon-preview.html?activity=shop',
+      minigames:[
+        {href:'./babylon-preview.html?activity=fish',label:'Fishing'},
+        {href:'./babylon-preview.html?activity=cook',label:'Cooking'},
+        {href:'./babylon-preview.html?activity=scout',label:'Scout training'},
+      ],
+      onQuest:(id)=>{ const q=(questsData.quests||[]).find((x)=>x.id===id); if(q) alert(q.title+' — '+q.direction); },
+    });
+    status.textContent='2D map mode — this device has no WebGL. The town, jobs and shop are all here.';
+    throw error;
+  }
+  throw error;
+}
+const backendLabel=renderBackend==='webgpu'?'WebGPU':renderBackend==='webgl1'?'WebGL1 (low)':'WebGL2';
 const scene=new Scene(engine);
 scene.clearColor=new Color4(.49,.66,.71,1);
+// Delayed texture loading (Row 15): textures stream in on demand
+// instead of blocking the first frame.
+scene.useDelayedTextureLoading=true;
 const camera=new ArcRotateCamera('valley-camera',Math.PI/3,1.15,65,new Vector3(0,0,0),scene);
 camera.attachControl(canvas,true);
 camera.lowerRadiusLimit=12;camera.upperRadiusLimit=140;
@@ -50,8 +109,14 @@ const ambient=new HemisphericLight('ambient',new Vector3(0,1,0),scene);
 ambient.intensity=.75;
 const sun=new DirectionalLight('sun',new Vector3(-.5,-1,-.35),scene);
 sun.position=new Vector3(50,90,35);sun.intensity=2;
-let shadows=new ShadowGenerator(1024,sun);
+// Tamed CSM shadows (Row 16): 1 directional sun + hemisphere, no SSAO2.
+// autoCalcDepthBounds is off; shadowMaxZ is tight on the town; the
+// shadow map re-renders on a rung-driven cadence (0 = frozen).
+let shadows=new CascadedShadowGenerator(1024,sun);
 shadows.usePercentageCloserFiltering=true;
+shadows.autoCalcDepthBounds=false;
+shadows.shadowMaxZ=900;
+shadows.numCascades=2;
 const cinematicLighting=createCinematicLighting(scene,{sun,ambient});
 const staticShadowCasters=new Set();
 const physicsAbort=new AbortController();
@@ -60,31 +125,88 @@ let sharedActivities=null,playerPhysicsAttached=false,adventure=null;
 let sceneHasRendered=false,playerPhysicsAttachAttempts=0,playerPhysicsAttachScheduled=false;
 let geographicState='loading';
 let geography=null,qa=null;
-function applyQuality(name){
- const p=resolve(name);
- cinematicLighting.setQuality(p.name);
+let currentRung=6;
+let blobShadows=null;
+function applyQualityByRung(rung){
+ const p=resolveRung(rung);
+ currentRung=rung;
+ cinematicLighting.setQuality(p.preset);
  engine.setHardwareScalingLevel(p.hardwareScaling);
- if(shadows.getShadowMap()?.getSize().width!==p.shadowMap){
-  shadows.dispose();
-  shadows=new ShadowGenerator(p.shadowMap,sun);
-  shadows.usePercentageCloserFiltering=true;
- }
- const shadowMap=shadows.getShadowMap();
- for(const caster of staticShadowCasters){
-  const renderList=shadowMap?.renderList;
-  if(!Array.isArray(renderList)||!renderList.includes(caster))shadows.addShadowCaster(caster,false);
+ if(p.shadowCascades===0){
+  // Shadows off on the cheapest rungs: blob shadows carry the grounding.
+  if(shadows){shadows.dispose();shadows=null;}
+  blobShadows?.setEnabled(true);
+ } else {
+  if(!shadows){
+   shadows=new CascadedShadowGenerator(p.shadowMap,sun);
+   shadows.usePercentageCloserFiltering=true;
+   shadows.autoCalcDepthBounds=false;
+   shadows.shadowMaxZ=900;
+  }
+  if(shadows.getShadowMap()?.getSize().width!==p.shadowMap){
+   shadows.dispose();
+   shadows=new CascadedShadowGenerator(p.shadowMap,sun);
+   shadows.usePercentageCloserFiltering=true;
+   shadows.autoCalcDepthBounds=false;
+   shadows.shadowMaxZ=900;
+  }
+  shadows.numCascades=p.shadowCascades;
+  // shadowRefreshFrames: 1 = every frame, 0 = frozen. The map's
+  // refreshRate re-renders shadows only every N frames.
+  shadows.getShadowMap().refreshRate=p.shadowRefreshFrames===0?0:Math.max(1,p.shadowRefreshFrames);
+  const shadowMap=shadows.getShadowMap();
+  for(const caster of staticShadowCasters){
+   const renderList=shadowMap?.renderList;
+   if(!Array.isArray(renderList)||!renderList.includes(caster))shadows.addShadowCaster(caster,false);
+  }
+  blobShadows?.setEnabled(false);
  }
  const terrainResolution=geography?.setTerrainResolution(p.terrainResolution);
  if(terrainResolution&&physicsRuntime?.enabled){physicsRuntime.replaceTerrain(geography?.terrain?.mesh);qa.physics=physicsRuntime.snapshot();}
  if(qa&&terrainResolution){qa.terrainResolution=terrainResolution;qa.meshCount=scene.meshes.length;qa.vegetation=geography?.vegetation?.metadata??qa.vegetation??null;}
  const terrainState=geography?.terrain?.metadata?.state||'loading';
- status.textContent='Babylon.js '+backendLabel+' · '+p.name+
+ const waterTier=p.waterTier;
+ if(geography?.terrain?.setWaterTier)void geography.terrain.setWaterTier(waterTier);
+ if(geography?.buildings?.setLodRadii)geography.buildings.setLodRadii(p.lodDetailM,p.lodDetailM+200);
+ if(qa){qa.qualityRung=rung;qa.qualityPreset=p.preset;qa.waterTier=waterTier;}
+ status.textContent='Babylon.js '+backendLabel+' · '+p.preset+
   ' · terrain '+terrainState+' · relative game elevations · registered tiles: 0';
+ gameBus.emit('quality-changed',{rung,preset:p.preset});
  return p;
 }
+function applyQuality(name){
+ const rung=rungForPreset(name);
+ return applyQualityByRung(rung);
+}
 canvas.addEventListener('pointerdown',()=>canvas.focus({preventScroll:true}));
-quality.addEventListener('change',()=>{applyQuality(quality.value);canvas.focus({preventScroll:true});});
-applyQuality(quality.value);
+quality.addEventListener('change',()=>{
+  const rung=rungForPreset(quality.value);
+  qualityGovernor.setRung(rung);
+  applyQualityByRung(rung);
+  canvas.focus({preventScroll:true});
+});
+// Initial rung from the GPU string (Row 19): a SwiftShader / weak-GPU
+// device starts at the cheap end of the ladder instead of dropping
+// through every rung on its first seconds in town.
+const initialRung=initialRungForRenderer(engine.getGlInfo?.().renderer||'',{
+  preset:quality.value,
+  hardwareConcurrency:navigator.hardwareConcurrency,
+  deviceMemory:navigator.deviceMemory,
+});
+if(engineWarning){
+  status.textContent=backendLabel+' · '+engineWarning;
+  applyQualityByRung(10);
+} else {
+  applyQualityByRung(initialRung);
+}
+const qualityGovernor=createQualityGovernor({
+  initialRung,
+  onRungChange:(rung)=>{
+    const steppedDown=rung>currentRung;
+    applyQualityByRung(rung);
+    if(steppedDown&&rung>=8)showToast('Detail lowered to keep the valley smooth.');
+  },
+});
 const browserCapabilities=detectBrowserCapabilities({
  webgl2:renderBackend==='webgl2',
  webAssembly:typeof WebAssembly!=='undefined',
@@ -253,7 +375,16 @@ void createPhysicsRuntime(scene,{signal:physicsAbort.signal}).then(runtime=>{
  qa.physics={state:'fallback',enabled:false,backend:'deterministic-gameplay-collision',
   reason:String(error?.message||error)};
 });
-geography=mountGeographicStage(scene,{getTerrainResolution:()=>resolve(quality.value).terrainResolution});
+// The geographic stage (terrain + buildings + roads) loads as its own
+// chunk after the first frame, so the initial bundle stays small
+// (Row 19 bundle split); the loading screen reports its progress.
+loadingScreen.mark('terrain','Loading the town — terrain…');
+const {mountGeographicStage}=await import('./geo-stage.mjs');
+const geographyProgress=(p)=>{
+  const step=p.asset==='grid'||p.asset==='data'?'terrain':p.asset==='tiles'?'buildings':'roads';
+  loadingScreen.mark(step,'Loading the town — '+step+' ('+p.done+'/'+p.total+')…');
+};
+geography=mountGeographicStage(scene,{getTerrainResolution:()=>resolve(quality.value).terrainResolution,onProgress:geographyProgress,lowDetail:loadingScreen.lowDetail});
 const layerControls=[...document.querySelectorAll('[data-world-layer]')];
 const layerVisibility=new Map(layerControls.map(control=>[control.dataset.worldLayer,true]));
 const layerStatus=document.getElementById('world-layer-status');
@@ -273,12 +404,23 @@ void geography.ready.then(info=>{
  geographicState=info.state==='source-plotted'?'source-plotted':'unavailable';
  qa.terrainResolution=geography.setTerrainResolution(resolve(quality.value).terrainResolution);
  qa.geography=info;
+ // The MV world (real DEM terrain + buildings + roads) loads on its own
+ // promise inside the stage: a failure there resolves ready as
+ // 'source-plotted' with terrainError set instead of rejecting. Say so
+ // plainly on qa and the loading screen — never silently play without
+ // the real town (Phase 3 fix for the tilesData naming bug).
+ if(geography.terrainError){
+  qa.terrainError=geography.terrainError;
+  loadingScreen.fail('terrain','The real town could not load: '+geography.terrainError);
+  showToast('The real town failed to load — playing with the overview map only.');
+ }
  refreshWorldCollisionObstacles();
  qa.vegetation=geography.vegetation?.metadata??info.vegetation??null;
  for(const [id,visible] of layerVisibility)geography.setLayerVisible(id,visible);
  qa.worldLayers=Object.fromEntries(layerVisibility);
  for(const mesh of geography.courthouse?.meshes||[])staticShadowCasters.add(mesh);
  qa.meshCount=scene.meshes.length;
+ loadingScreen.mark('buildings','Town built — '+scene.meshes.length+' meshes…');
  applyQuality(quality.value);
  if(!environmentCoordinator){
   environmentCoordinator=installEnvironmentCoordinator({
@@ -291,6 +433,7 @@ void geography.ready.then(info=>{
  geographicState='unavailable';
  qa.geography={state:'unavailable',error:String(error?.message||error)};
  qa.vegetation=null;
+ loadingScreen.fail('terrain','The town could not load: '+String(error?.message||error));
  applyQuality(quality.value);
 });
 adventure=installPlayable({
@@ -308,6 +451,8 @@ const lightingObserver=scene.onBeforeRenderObservable.add(()=>{
  qa.lighting=cinematicLighting.update(qa.hour??16);
  hud.update(qa);
 });
+loadingScreen.mark('hero','Loading the hero…');
+const {installSharedActivities}=await import('./activities-ui.mjs');
 sharedActivities=await installSharedActivities({scene,adventure,qa});
 refreshWorldCollisionObstacles();
 // Phase 2 gameplay systems: quests, dialogue, Scout, wildlife, day clock
@@ -317,11 +462,13 @@ refreshWorldCollisionObstacles();
 // world down with it, so it installs best-effort and reports on qa.
 let gameplaySystems=null;
 try{
+ const {installGameplaySystems}=await import('./gameplay-systems.mjs');
  gameplaySystems=await installGameplaySystems({
   scene,adventure,geography,environmentCoordinator,
   getEnvironmentCoordinator:()=>environmentCoordinator,qa,sharedActivities,hud
  });
  qa.gameplaySystemsState='installed';
+ loadingScreen.mark('ready');
 }catch(error){
  qa.gameplaySystemsState='error';
  qa.gameplaySystemsError=String(error?.message||error);
@@ -348,11 +495,44 @@ void loadVerifiedHero({scene,qa,signal:heroAbort.signal}).then(controller=>{
 });
 qa.meshCount=scene.meshes.length;
 window.__RIVER_BABYLON_QA__=qa;
+let lastFrameAt=performance.now();
 const renderSupervisor=createFrameSupervisor({
  render:()=>scene.render(),
  onFrame:()=>{
   qa.frames++;
   qa.activeMeshes=scene.getActiveMeshes().length;
+  // Triangle count is expensive to walk every frame; refresh it from the
+  // first stable frame and every 30 frames after (perf probes read it,
+  // PERF.md reports it). The mesh breakdown is a one-off at frame 60.
+  if(qa.frames===3||qa.frames%30===0){
+    // getActiveMeshes() returns a SmartArray (has .data/.length, no
+    // Symbol.iterator) — a for...of over it throws and trips the frame
+    // supervisor's backoff. Index over .data instead.
+    let tris=0;
+    const active=scene.getActiveMeshes();
+    for(let i=0;i<active.length;i++){
+      const m=active.data[i];
+      try{ if(m&&m.getTotalIndices)tris+=m.getTotalIndices()/3; }catch{ /* mesh disposed mid-walk */ }
+    }
+    qa.triangles=Math.round(tris);
+  }
+  if(qa.frames===60){
+    const counts=Object.create(null);
+    const active=scene.getActiveMeshes();
+    for(let i=0;i<active.length;i++){
+      const m=active.data[i];
+      const key=(m&&m.name||'unnamed').split(/[-_/]/)[0]||'unnamed';
+      counts[key]=(counts[key]||0)+1;
+    }
+    qa.meshBreakdown=counts;
+  }
+  const nowMs=performance.now();
+  const dtSeconds=Math.max(0.001,Math.min(0.5,(nowMs-lastFrameAt)/1000));
+  lastFrameAt=nowMs;
+  qualityGovernor.sample(dtSeconds);
+  if(qa)qa.governor=qualityGovernor.snapshot;
+  if(qa.frames===3)loadingScreen.mark('ready');
+  if(qa.frames===5)loadingScreen.hide();
  },
  onError:({message,failureCount,retryFrames})=>{
   qa.renderState='degraded';
@@ -368,4 +548,121 @@ const renderSupervisor=createFrameSupervisor({
 });
 engine.runRenderLoop(()=>renderSupervisor.tick());
 window.addEventListener('resize',()=>engine.resize());
+// --- Robustness wiring (Rows 34, 36, 38) ---------------------------------
+// Blob shadows for the hero and Scout at night / on shadowless rungs.
+blobShadows=createBlobShadows(scene);
+qa.blobShadows=true;
+// Context loss: never set doNotHandleContextLost. Babylon recreates
+// URL textures itself; procedural textures are repainted from the
+// registry; the quality rung and tile LOD state are re-applied.
+engine.onContextLostObservable.add(()=>{
+  const overlay=document.getElementById('graphics-restart-overlay');
+  if(overlay)overlay.hidden=false;
+  status.textContent='Graphics restarted — reloading…';
+});
+engine.onContextRestoredObservable.add(()=>{
+  rebuildProceduralTextures();
+  applyQualityByRung(currentRung);
+  if(geography?.buildings?.updateLod){
+    const pos=adventure?.snapshot?.().position||{x:30,z:0};
+    geography.buildings.updateLod(pos.x,pos.z,{orbit:adventure?.snapshot?.().mode==='orbit'});
+  }
+  const overlay=document.getElementById('graphics-restart-overlay');
+  if(overlay)overlay.hidden=true;
+  status.textContent='Graphics restored — '+resolveRung(currentRung).preset;
+});
+// Low memory is a webglcontextlost on the canvas: drop to the lowest
+// rung and shell every tile, then tell the player plainly (Row 38).
+canvas.addEventListener('webglcontextlost',(event)=>{
+  event.preventDefault();
+  qualityGovernor.setRung(10);
+  applyQualityByRung(10);
+  if(geography?.buildings?.updateLod){
+    const pos=adventure?.snapshot?.().position||{x:30,z:0};
+    geography.buildings.updateLod(pos.x,pos.z,{orbit:true});
+  }
+  showToast('Low memory — reduced detail so the valley keeps running.');
+},{passive:false});
+// Visibility: pause the render loop + clock + audio while hidden; the
+// gameplay systems pause the day clock themselves on the same event.
+let renderPaused=false;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){
+    engine.stopRenderLoop();
+    renderPaused=true;
+  } else if(renderPaused){
+    engine.runRenderLoop(()=>renderSupervisor.tick());
+    renderPaused=false;
+  }
+});
+// Settings dialog pauses the render loop while it is open (Row 20 race):
+// the #quality select must not fight a shader-compiling render loop
+// for the main thread. babylon-ui.js announces open/close.
+let settingsPaused=false;
+window.addEventListener('river-settings-open',(event)=>{
+  if(event.detail?.open){
+    engine.stopRenderLoop();
+    settingsPaused=true;
+  } else if(settingsPaused){
+    engine.runRenderLoop(()=>renderSupervisor.tick());
+    settingsPaused=false;
+  }
+});
+// Tile LOD + water, on a 500 ms cadence (not every frame).
+let lodTimer=0;
+scene.onBeforeRenderObservable.add(()=>{
+  const nowMs=performance.now();
+  if(nowMs-lodTimer<500)return;
+  lodTimer=nowMs;
+  if(qa)qa.lodTicks=(qa.lodTicks||0)+1;
+  if(!geography?.buildings?.updateLod||!adventure){
+    if(qa)qa.lodBlocked={noUpdateLod:!geography?.buildings?.updateLod,noAdventure:!adventure,
+      hasGeography:!!geography,hasBuildings:!!geography?.buildings,hasTerrain:!!geography?.terrain,
+      terrainState:geography?.terrain?.metadata?.state||null,
+      terrainError:geography?.terrainError||null};
+    return;
+  }
+  const snap=adventure.snapshot();
+  const pos=snap.position||{x:30,z:0};
+  const result=geography.buildings.updateLod(pos.x,pos.z,{orbit:snap.mode==='orbit'});
+  if(qa){qa.lod=geography.buildings.lodSnapshot?.()||null;qa.lodBlocked=null;}
+  if(geography?.terrain?.updateWater)geography.terrain.updateWater(0.5);
+  // Blob shadows track the hero + Scout; enabled at night or when the
+  // rung has no shadow map. Night = cinematic lighting phase 'night'.
+  const isNight=(qa.lighting?.phase==='night')||(qa.hour??16)>=21||(qa.hour??16)<5;
+  if(blobShadows){
+    blobShadows.setEnabled(isNight||!shadows);
+    blobShadows.track('hero',{sizeM:2.2});
+    blobShadows.update('hero',pos.x,(geography?.terrain?.heightAtLocal?.(pos.x,pos.z)??0)+0.06,pos.z);
+  }
+});
+// --- Share + Family (Row 32) ---------------------------------------------
+const shareBtn=document.getElementById('share-button');
+if(shareBtn&&FLAGS.shareEnabled){
+  shareBtn.addEventListener('click',async()=>{
+    // Hide the HUD, render one clean frame, capture the canvas in the
+    // same task (Row 32: never preserveDrawingBuffer).
+    try { hud.texture.rootContainer.isVisible=false; } catch {}
+    scene.render();
+    const blob=await captureCanvasBlob(canvas);
+    try { hud.texture.rootContainer.isVisible=true; } catch {}
+    const result=await shareMoment({canvas,blob,title:'River Valley — Mount Vernon',text:'A walk through Mount Vernon, Indiana — family coins, the Harvest Fair, and the Ohio River.',url:window.location.href});
+    showToast(result==='shared'?'Shared!':result==='downloaded'?'Photo saved — share it from your files.':result==='cancelled'?'Share cancelled.':'Sharing is not available here — the photo was copied to your clipboard.');
+  });
+} else if(shareBtn){ shareBtn.style.display='none'; }
+// Version in Settings (Row 22): the build emits public/version.json.
+fetch('./version.json',{credentials:'same-origin',cache:'force-cache'})
+  .then((r)=>r.ok?r.json():null)
+  .then((v)=>{
+    if(!v)return;
+    const el=document.getElementById('settings-version');
+    if(el)el.textContent='Version '+v.version+(v.gitSha?' · '+String(v.gitSha).slice(0,7):'')+(v.builtAt?' · built '+String(v.builtAt).slice(0,10):'');
+    if(qa)qa.version=v;
+  }).catch(()=>{});
+// Family screen: shared goals + badge (Row 32) — visit all 8 landmarks
+// as a family. The goals live on the HUD's family panel; the count comes
+// from the adventure snapshot's discovered landmarks.
+gameBus.on('quest-updated',(ev)=>{
+  if(ev.type==='quest-complete'&&qa)qa.familyGoals={landmarksVisited:adventure?.snapshot?.().discovered?.length||0,landmarksTotal:8};
+});
 window.addEventListener('pagehide',()=>{panelToggle?.removeEventListener('click',togglePanel);heroAbort.abort();physicsAbort.abort();performanceProfiler?.dispose();physicsRuntime?.dispose();media?.dispose();void sharedActivities?.dispose();gameplaySystems?.dispose();hud.dispose();environmentCoordinator?.dispose();scene.onBeforeRenderObservable.remove(lightingObserver);geography.dispose();engine.stopRenderLoop();scene.dispose();engine.dispose();},{once:true});
