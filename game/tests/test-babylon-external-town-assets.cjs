@@ -21,13 +21,17 @@ test('external Mount Vernon buildings use the local CC0 import manifest and veri
  assert.ok(pathPolicy.includes('assets/external/imported/grab3d/'));
  assert.doesNotMatch(source,/https:\/\/grab3d\.com\/dl|https:\/\/ambientcg\.com\/get/);
 });
-test('Babylon geographic stage excludes substituted footprints and preserves fallback massing',()=>{
+test('Babylon geographic stage uses MV thin-instance buildings as the fallback massing',()=>{
  const source=fs.readFileSync(path.join(root,'babylon-preview','geo-stage.mjs'),'utf8');
  assert.match(source,/mountExternalTownAssets/);
  assert.match(source,/externalTownAssets/);
- assert.match(source,/footprintObjectIds/);
+ assert.match(source,/hideNear/);
+ assert.match(source,/mvHiddenBuildings/);
  assert.match(source,/externalStage\?\.dispose/);
- assert.match(source,/buildingMasses/);
+ assert.match(source,/mountMvWorld/);
+ assert.match(source,/buildings\?\.hideNear/);
+ assert.match(source,/mvBuildings/);
+ assert.doesNotMatch(source,/buildingMasses/);
 });
 test('external asset tier remains separate from courthouse and project-original models',()=>{
  const source=fs.readFileSync(path.join(root,'babylon-preview','external-town-assets.mjs'),'utf8');

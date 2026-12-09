@@ -99,19 +99,20 @@ test('geometry budgets cap output and malformed budgets are rejected',async()=>{
  assert.throws(()=>buildRoadSurfaceGeometry(roads,origin,0),/budget/);
 });
 
-test('Babylon geography stage mounts local CC0 asphalt and concrete road corridors instead of centerline-only streets',()=>{
+test('Babylon geography stage mounts MV draped road ribbons at true OSM class widths instead of GeoJSON corridors',()=>{
  const stage=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/geo-stage.mjs'),'utf8');
- assert.match(stage,/buildRoadSurfaceGeometry/);
- assert.match(stage,/Asphalt033_1K-JPG_Color\.jpg\?url/);
- assert.match(stage,/Asphalt033_1K-JPG_NormalGL\.jpg\?url/);
- assert.match(stage,/Asphalt033_1K-JPG_Roughness\.jpg\?url/);
- assert.match(stage,/Mount-Vernon-3D-asphalt-road/);
- assert.match(stage,/Mount-Vernon-3D-concrete-sidewalk/);
- assert.match(stage,/Mount-Vernon-3D-curb-and-gutter/);
- assert.match(stage,/Mount-Vernon-3D-road-markings/);
+ const world=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/mv-world.mjs'),'utf8');
+ const roads=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/mv-roads.mjs'),'utf8');
+ assert.match(stage,/mountMvWorld/);
+ assert.match(world,/mountMvRoads/);
+ assert.match(roads,/buildRibbonGeometry/);
+ assert.match(roads,/ROAD_WIDTHS_M/);
+ assert.match(roads,/makeAsphaltTexture/);
+ assert.match(roads,/mv-roads-class-/);
+ assert.match(roads,/mv-sidewalks-downtown/);
+ assert.match(roads,/mv-road-asphalt-marked/);
  assert.match(stage,/roadSurfaces:roadSurfaceMetadata/);
- assert.match(stage,/asphaltReadyTextureCount/);
- assert.match(stage,/sidewalkTextureReuse:true/);
+ assert.doesNotMatch(stage,/buildRoadSurfaceGeometry/);
+ assert.doesNotMatch(stage,/Mount-Vernon-3D-asphalt-road/);
  assert.doesNotMatch(stage,/addLines\('Mount-Vernon-street-centerline-context'/);
- assert.match(stage,/roadSurfaceMaterial\.dispose\(\)/);
 });

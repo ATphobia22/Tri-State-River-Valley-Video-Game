@@ -60,12 +60,14 @@ test('untagged roof variation is deterministic and stays within the local materi
  assert.ok(['asphalt-shingle','slate','metal','clay-tile','membrane'].includes(first.roof.material));
 });
 
-test('Babylon geographic stage mounts roofs into the existing buildings visibility layer',()=>{
+test('Babylon geographic stage mounts MV thin-instance roofs into the existing buildings visibility layer',()=>{
  const fs=require('node:fs');
  const stage=fs.readFileSync(require('node:path').resolve(__dirname,'../babylon-preview/geo-stage.mjs'),'utf8');
- assert.match(stage,/downtown-lod4-roof-/);
- assert.match(stage,/roofAssemblies:roofAssemblyCount/);
- assert.match(stage,/roofDrawBatches:/);
+ const buildings=fs.readFileSync(require('node:path').resolve(__dirname,'../babylon-preview/mv-buildings.mjs'),'utf8');
+ assert.match(buildings,/mv-roofs-/);
+ assert.match(buildings,/ROOF_SKINS/);
+ assert.match(stage,/mvBuildings/);
+ assert.match(stage,/mvRoofSkins/);
  assert.match(stage,/roofDetailMaterial\.dispose\(\)/);
  assert.match(stage,/LOD4/);
 });

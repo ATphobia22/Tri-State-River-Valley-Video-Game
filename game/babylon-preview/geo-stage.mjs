@@ -1,22 +1,22 @@
-/** Source-derived downtown context with relative-height terrain, a project-original landmark and LOD4 facade art.
- * The Indiana GIO aerial raster is draped over local terrain; building heights remain artistic estimates.
+/** Full-town Mount Vernon world on real data (MV_DATA + MV_PLATFORM packs):
+ * 200x200 DEM terrain with graded NAIP, all 4,429 platform-height buildings
+ * as per-tile thin instances, and 719 OSM roads at true class widths.
+ * The 1.6 km slice patch, the artistic LOD4 building masses and the
+ * GeoJSON road ribbons they replaced are gone; the courthouse GLB, its
+ * grounds/interiors, vegetation and regional layers are kept.
  */
 import {Mesh,VertexData,PBRMaterial,Texture,Color3,MeshBuilder,Vector3} from '@babylonjs/core';
-import aerialUrl from '../reference/mount-vernon/overhead.jpg?url';
+import {mountMvWorld} from './mv-world.mjs';
 import roadsUrl from '../reference/mount-vernon/roads.geojson?url';
 import buildingsUrl from '../reference/mount-vernon/buildings.geojson?url';
-import registration from '../reference/mount-vernon/registration.json';
 import anchors from '../reference/mount-vernon/landmark-anchors-receipt.json';
-import {buildingMasses} from './building-masses.mjs';
-import {aerialPlane,geographicLines} from './geo-scene.mjs';
-import {buildRoadSurfaceGeometry,ROAD_ART_PROVENANCE} from './road-surfaces.mjs';
+import {geographicLines} from './geo-scene.mjs';
 import {buildStreetFurnitureGeometry,STREET_FURNITURE_PROVENANCE} from './street-furniture.mjs';
 import {buildMobilityFurnitureGeometry,MOBILITY_FURNITURE_PROVENANCE} from './mobility-furniture.mjs';
 import {mountStreetSignText} from './street-sign-text.mjs';
 import {mountTrafficSignals} from './traffic-signals.mjs';
 import {buildRoadDetailsGeometry,ROAD_DETAILS_PROVENANCE} from './road-details.mjs';
 import {loadVerifiedCourthouse} from './landmark-asset.mjs';
-import {mountTerrainStage} from './terrain-stage.mjs';
 import {mountRegionalWorld} from './regional-world.mjs';
 import {mountVegetationStage} from './vegetation-stage.mjs';
 import {mountExternalTownAssets} from './external-town-assets.mjs';
@@ -24,8 +24,6 @@ import {mountCourthouseInterior} from './courthouse-interior.mjs';
 import {mountCourthouseGrounds} from './courthouse-grounds.mjs';
 import {mountTownInteriors} from './town-interiors.mjs';
 import {isGamePositionWalkable} from './gameplay.mjs';
-import leafon2025Url from '../reference/mount-vernon/leafon-2025-overlay.png?url';
-import leafon2025Receipt from '../reference/mount-vernon/leafon-2025-receipt.json';
 import {FACADE_PBR_PROFILES,FACADE_PBR_SOURCE,worldAlignedUvs} from './facade-materials.mjs';
 import bricksColorUrl from '../assets/external/imported/ambientcg/Bricks097/Bricks097_1K-JPG_Color.jpg?url';
 import bricksNormalUrl from '../assets/external/imported/ambientcg/Bricks097/Bricks097_1K-JPG_NormalGL.jpg?url';
@@ -54,15 +52,8 @@ function appendChunked(chunks,sourcePositions,sourceIndices,vertexLimit=50000){
 }
 
 export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
- const origin=anchors.courthouse.centerWGS84,geometry=aerialPlane(registration.bboxReturnedWGS84,origin);
- const ground=new Mesh('Mount-Vernon-2023-aerial-game-reference',scene),vertices=new VertexData();
- vertices.positions=geometry.positions;vertices.indices=geometry.indices;vertices.uvs=geometry.uvs;
- vertices.normals=[0,1,0,0,1,0,0,1,0,0,1,0];vertices.applyToMesh(ground);
- const aerialTexture=new Texture(aerialUrl,scene);
- const material=new PBRMaterial('aerial-reference-material',scene);
- material.albedoTexture=aerialTexture;material.unlit=true;material.backFaceCulling=false;ground.material=material;
- ground.position.y=-40;
- const meshes=[ground],streetMeshes=[],buildingMeshes=[];
+ const origin=anchors.courthouse.centerWGS84;
+ const meshes=[],streetMeshes=[],buildingMeshes=[];
  const layerNames=['terrain','buildings','river','vegetation','courthouse','street-context','tiles','interiors'];
  const layerVisibility=new Map(layerNames.map(layer=>[layer,true]));
  let terrain=null,terrainError=null,interiors=null,townInteriors=null;
@@ -219,9 +210,7 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
  const courthouseReady=loadVerifiedCourthouse({scene,signal:controller.signal})
   .then(asset=>{courthouse=asset;applyLayerVisibility();return asset;})
   .catch(error=>{courthouseError=String(error?.message||error);return null;});
- const terrainReady=mountTerrainStage(scene,{origin,textureBounds:registration.bboxReturnedWGS84,aerialTexture,
-  aerialOverlayUrl:leafon2025Url,aerialOverlayReceipt:leafon2025Receipt,
-  signal:controller.signal,extentMeters:1600,resolution:getTerrainResolution()})
+ const terrainReady=mountMvWorld(scene,{signal:controller.signal})
   .then(stage=>{terrain=stage;applyLayerVisibility();return stage;}).catch(error=>{terrainError=String(error?.message||error);return null;});
  function addLines(name,source,color,y){
   if(!source.length)return;
@@ -237,25 +226,30 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
  function collectLayerMeshes(layer){
   const selected=new Set();
   if(layer==='terrain'){
-   if(ground)selected.add(ground);
-   if(terrain?.mesh)selected.add(terrain.mesh);
-   if(terrain?.overlayMesh)selected.add(terrain.overlayMesh);
+   for(const mesh of terrain?.terrain?.tileMeshes||[])selected.add(mesh);
+   for(const mesh of terrain?.meshes||[]){
+    if(mesh.name.startsWith('mv-terrain-skirt')||mesh.name.startsWith('mv-far-ground'))selected.add(mesh);
+   }
   }
   if(layer==='buildings'){
-   for(const mesh of buildingMeshes)selected.add(mesh);
+   for(const mesh of terrain?.buildings?.meshes||[])selected.add(mesh);
    for(const mesh of regional.buildingProxyMeshes||[])selected.add(mesh);
    for(const mesh of externalStage?.meshes||[])selected.add(mesh);
   }
   if(layer==='river'){
    for(const mesh of regional.riverMeshList||[])selected.add(mesh);
    for(const mesh of regional.riverEnvironmentMeshes||[])selected.add(mesh);
+   for(const mesh of terrain?.terrain?.waterMeshes||[])selected.add(mesh);
   }
   if(layer==='vegetation')for(const mesh of vegetation?.meshes||[])selected.add(mesh);
   if(layer==='courthouse'){
    for(const mesh of courthouse?.meshes||[])selected.add(mesh);
    for(const mesh of courthouseGrounds?.meshes||[])selected.add(mesh);
   }
-  if(layer==='street-context')for(const mesh of streetMeshes)selected.add(mesh);
+  if(layer==='street-context'){
+   for(const mesh of streetMeshes)selected.add(mesh);
+   for(const mesh of terrain?.roads?.meshes||[])selected.add(mesh);
+  }
   if(layer==='tiles')for(const mesh of regional.tileMeshes||[])selected.add(mesh);
   if(layer==='interiors'){
    for(const mesh of interiors?.meshes||[])selected.add(mesh);
@@ -284,17 +278,6 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129}={}) {
   for(const [layer,visible] of layerVisibility)setLayerVisible(layer,visible);
  }
 
-function mountSurfaceBatches(prefix,batch,assignedMaterial,detailTier){
-  for(let i=0;i<(batch?.chunks?.length||0);i++){
-   const chunk=batch.chunks[i],mesh=new Mesh(prefix+'-'+i,scene),data=new VertexData();
-   data.positions=chunk.positions;data.indices=chunk.indices;data.uvs=chunk.uvs;data.normals=[];
-   VertexData.ComputeNormals(data.positions,data.indices,data.normals);data.applyToMesh(mesh);
-   mesh.material=assignedMaterial;mesh.isPickable=false;mesh.receiveShadows=true;
-   mesh.metadata={gameArt:true,layer:'street-context',detailTier,quadCount:chunk.items,
-    vertexCount:chunk.positions.length/3,provenance:ROAD_ART_PROVENANCE};
-   meshes.push(mesh);streetMeshes.push(mesh);
-  }
- }
  function mountFurnitureBatch(name,batch,assignedMaterial,detailTier){
   if(!batch?.indices?.length)return null;
   const mesh=new Mesh(name,scene),data=new VertexData();
@@ -352,19 +335,9 @@ function mountSurfaceBatches(prefix,batch,assignedMaterial,detailTier){
   }
   const roadLines=geographicLines(roads,origin,{radiusMeters:500,maxLines:250,maxVertices:9500});
   const buildingLines=geographicLines(buildings,origin,{radiusMeters:500,maxLines:500,maxVertices:14000});
-  const roadSurfaces=buildRoadSurfaceGeometry(roads,origin,terrain?.heightAtLocal??(()=>0),{
-   radiusMeters:500,maxFeatures:180,maxCenterlineVertices:4200,maxGeneratedVertices:90000,terrainDraped:Boolean(terrain)
-  });
-  const roadSurfaceMetadata=Object.freeze({
-   ...roadSurfaces.metadata,roadMaterial:'ambientCG Asphalt033',roadLicense:'CC0-1.0',
-   asphaltTextureCount:roadTextures.length,
-   asphaltReadyTextureCount:roadTextures.filter(texture=>texture.isReady()).length,
-   sidewalkMaterial:'ambientCG Concrete049',sidewalkTextureReuse:true
-  });
-  mountSurfaceBatches('Mount-Vernon-3D-asphalt-road',roadSurfaces.road,roadSurfaceMaterial,'3D-terrain-draped-asphalt');
-  mountSurfaceBatches('Mount-Vernon-3D-concrete-sidewalk',roadSurfaces.sidewalk,sidewalkMaterial,'3D-raised-sidewalk');
-  mountSurfaceBatches('Mount-Vernon-3D-curb-and-gutter',roadSurfaces.curb,curbMaterial,'3D-curb-and-gutter');
-  mountSurfaceBatches('Mount-Vernon-3D-road-markings',roadSurfaces.markings,roadMarkingMaterial,'3D-road-markings');
+  // Roads are the MV world ribbons (true OSM class widths); the old
+  // GeoJSON road-surface batches were removed with the 1.6 km slice.
+  const roadSurfaceMetadata=terrain?.roads?.metadata??Object.freeze({state:'unavailable',surveyAuthority:false});
   const streetFurniture=buildStreetFurnitureGeometry(roads,origin,terrain?.heightAtLocal??(()=>0),{
    radiusMeters:500,maxFeatures:180,maxStreetlights:48,maxHydrants:28,maxSigns:24,maxGeneratedVertices:24000
   });
@@ -439,45 +412,17 @@ function mountSurfaceBatches(prefix,batch,assignedMaterial,detailTier){
    heightAtLocal:terrain?.heightAtLocal??(()=>0),canStandAt:isGamePositionWalkable
   });
   applyLayerVisibility();
-  const masses=buildingMasses(buildings,origin,{
-   excludeObjectIds:[...(courthouse?[anchors.courthouse.footprintObjectID]:[]),...(externalTownAssets.footprintObjectIds||[])]
-  });
-  const facadeChunks=new Map(),windowChunks=[],detailChunks=[],doorChunks=[],roofChunks=new Map(),roofDetailChunks=[];
-  let windowCount=0,detailBoxCount=0,entryDoorCount=0,roofAssemblyCount=0,roofFeatureCount=0;
-  const roofStyleCounts=Object.create(null),roofFeatureTypes=Object.create(null);
-  for(const mass of masses){
-   let chunks=facadeChunks.get(mass.facadeStyle);
-   if(!chunks){chunks=[];facadeChunks.set(mass.facadeStyle,chunks);}
-   appendChunked(chunks,mass.positions,mass.indices);
-   appendChunked(windowChunks,mass.windows?.positions,mass.windows?.indices);
-   appendChunked(detailChunks,mass.detail?.positions,mass.detail?.indices);
-   appendChunked(doorChunks,mass.doors?.positions,mass.doors?.indices);
-   let roofGroup=roofChunks.get(mass.roof.material);
-   if(!roofGroup){roofGroup=[];roofChunks.set(mass.roof.material,roofGroup);}
-   appendChunked(roofGroup,mass.roof.positions,mass.roof.indices);
-   appendChunked(roofDetailChunks,mass.roof.details?.positions,mass.roof.details?.indices);
-   windowCount+=mass.windows?.indices?.length/6||0;
-   detailBoxCount+=mass.detail?.boxCount||0;
-   entryDoorCount+=mass.doors?.boxCount||0;
-   roofAssemblyCount++;
-   roofFeatureCount+=mass.roof.details?.boxCount||0;
-   roofStyleCounts[mass.roof.style]=(roofStyleCounts[mass.roof.style]||0)+1;
-   for(const [feature,count] of Object.entries(mass.roof.features||{}))
-    roofFeatureTypes[feature]=(roofFeatureTypes[feature]||0)+count;
-  }
-  for(const [style,chunks] of facadeChunks){
-   const profile=FACADE_PBR_PROFILES[style];
-   mountChunks('downtown-artistic-building-'+style,chunks,
-    facadeMaterials[style]||facadeMaterials['warm-brick'],'LOD4-exterior',
-    profile?{tileMeters:profile.tileMeters}:null);
-  }
-  mountChunks('downtown-window-detail-batch',windowChunks,glass,'LOD4-glazing');
-  mountChunks('downtown-lod4-facade-trim',detailChunks,trim,'LOD4-cornices-pilasters-frames');
-  mountChunks('downtown-lod4-entry-doors',doorChunks,doors,'LOD4-entry-doors');
-  for(const [kind,chunks] of roofChunks)
-   mountChunks('downtown-lod4-roof-'+kind,chunks,roofMaterials[kind]||roofMaterials['asphalt-shingle'],'LOD4-roof-'+kind);
-  mountChunks('downtown-lod4-roof-equipment',roofDetailChunks,roofDetailMaterial,'LOD4-roof-equipment');
-  applyLayerVisibility();
+  // Keep the MV extrusion from doubling up with the models that stand on
+  // the same footprint: the courthouse GLB at the origin, and the six CC0
+  // external-town GLBs at their chosen footprint centres.
+  const hidePoints = [[0, 0]];
+  for (const asset of externalTownAssets.assets || []) hidePoints.push([asset.centerX, asset.centerZ]);
+  const mvHidden = terrain?.buildings?.hideNear?.(hidePoints, 5) || {hiddenBuildings: 0, hiddenInstances: 0};
+  // Buildings are the MV world thin instances (all 4,429 platform-height
+  // footprints); the artistic LOD4 building masses were removed with the
+  // 1.6 km slice. The LOD4 facade material library above stays bound for
+  // the courthouse and art-library surfaces.
+  const mvBuildings=terrain?.buildings?.metadata??Object.freeze({state:'unavailable',buildingCount:0,surveyAuthority:false});
   const landmarkState=courthouse?Object.freeze({
    state:'loaded',
    asset:'courthouse.glb',
@@ -489,22 +434,20 @@ function mountSurfaceBatches(prefix,batch,assignedMaterial,detailTier){
    surveyAuthority:false
   }):Object.freeze({state:'fallback-extrusion',error:courthouseError||'asset-unavailable'});
   return Object.freeze({state:'source-plotted',roadSegments:roadLines.length,roadSurfaces:roadSurfaceMetadata,streetFurniture:streetFurnitureMetadata,streetSignText:streetSignTextStage?.metadata??null,trafficSignals:trafficSignalStage?.metadata??null,roadDetails:roadDetailsMetadata,buildingOutlines:buildingLines.length,
-   artisticBuildings:masses.length,estimatedFacadeWindows:windowCount,facadeDetailBoxes:detailBoxCount,
+   mvBuildings,mvBuildingCount:mvBuildings.buildingCount??0,mvBuildingDrawCalls:mvBuildings.drawCalls??0,
+   mvHouseLike:mvBuildings.houseLike??0,mvRoofSkins:mvBuildings.roofSkins??null,
+   mvHiddenBuildings:mvHidden.hiddenBuildings,mvHiddenInstances:mvHidden.hiddenInstances,
    facadeMaterials:facadeMaterialsMetadata,
-   entryDoors:entryDoorCount,facadeDrawBatches:[...facadeChunks.values()].reduce((sum,chunks)=>sum+chunks.length,0),
-   roofAssemblies:roofAssemblyCount,roofFeatures:roofFeatureCount,roofStyles:Object.freeze({...roofStyleCounts}),
-   roofFeatureTypes:Object.freeze({...roofFeatureTypes}),
-   roofDrawBatches:[...roofChunks.values()].reduce((sum,chunks)=>sum+chunks.length,0),
-   sourceImageryYear:2023,newestImageryYear:terrain?.metadata?.newestImageryYear??2023,
-   leafon2025Overlay:terrain?.metadata?.leafon2025Overlay??null,regionalWorld:regionalInfo,
+   sourceImageryYear:'NAIP (v57 pack; year not recorded in pack)',newestImageryYear:null,
+   leafon2025Overlay:null,regionalWorld:regionalInfo,
    vegetation:vegetation?.metadata??Object.freeze({state:'unavailable',treeCount:0,surveyAuthority:false}),courthouse:landmarkState,
    interiors:interiors?.metadata??Object.freeze({state:'unavailable',enterable:false,surveyAuthority:false}),
    courthouseGrounds:courthouseGrounds?.metadata??Object.freeze({state:'unavailable',surveyAuthority:false}),
    townInteriors:townInteriors?.metadata??Object.freeze({state:'unavailable',roomCount:0,enterableCount:0,surveyAuthority:false}),
    externalTownAssets,
    horizontalCRS:'EPSG:4326',verticalDatumVerified:false,registered3DTiles:0,
-   terrain:terrain?.metadata||Object.freeze({state:'unavailable',error:terrainError||'heightmap-unavailable',surveyAuthority:false,verticalDatumVerified:false}),
-   note:'Approximate game-art terrain, batched LOD4 facade geometry and a project-original landmark; no survey authority'});
+   terrain:terrain?.metadata||Object.freeze({state:'unavailable',error:terrainError||'mv-world-unavailable',surveyAuthority:false,verticalDatumVerified:false}),
+   note:'Full-town MV real-data world (200x200 DEM, 4,429 platform-height buildings, 719 OSM roads) with a project-original landmark; no survey authority'});
  });
  const environmentListener=event=>setEnvironment(event?.detail||{});
  if(typeof window!=='undefined')window.addEventListener('river-valley-environment-change',environmentListener);
@@ -526,7 +469,7 @@ function mountSurfaceBatches(prefix,batch,assignedMaterial,detailTier){
    externalStage?.dispose();
    for(const mesh of meshes)mesh.dispose();
    streetSignTextStage?.dispose();trafficSignalStage?.dispose();
-   terrain?.dispose();regional.dispose();vegetation?.dispose();interiors?.dispose();townInteriors?.dispose();courthouseGrounds?.dispose();courthouse?.dispose();material.dispose();aerialTexture.dispose();
+   terrain?.dispose();regional.dispose();vegetation?.dispose();interiors?.dispose();townInteriors?.dispose();courthouseGrounds?.dispose();courthouse?.dispose();
    for(const facade of Object.values(facadeMaterials))facade.dispose();
    facadeTextures.forEach(texture=>texture.dispose());
    for(const roof of Object.values(roofMaterials))roof.dispose();

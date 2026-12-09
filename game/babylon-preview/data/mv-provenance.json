@@ -1,0 +1,111 @@
+{
+  "generatedBy": "game/tools/build_mv_world_data.mjs",
+  "generatedAt": "2026-12-09T16:51:05.998Z",
+  "sources": [
+    {
+      "name": "MV_DATA pack (v57 artifact base64 data: payload)",
+      "contents": "IGIO Building Footprints of Indiana 2016-2020; OSM via Geofabrik Indiana 2026-11-18 (ODbL-1.0); Indiana 2020 DEM mosaic 200x200 grid",
+      "buildingsInFrame": 4429,
+      "buildingsTotal": 5736,
+      "roadsInFrameRecords": 719,
+      "roadsTotal": 1079,
+      "pois": 44,
+      "demFillPct": 8.4,
+      "demGridSha256": "db5d112e8ebc5da09ed121427a913c30af21fec8f716baf9a7dac0e6a8c5da07",
+      "sourcePackSha256": "98088756a9653d1f82b6bbbefd130f2189782a3e43ee829ad91a235fe84a5d48"
+    },
+    {
+      "name": "MV_PLATFORM pack (v57 artifact base64 data: payload)",
+      "contents": "OGC 3D City Platform Mount Vernon LOD1 CityJSON 1.1",
+      "sourceFile": "mount-vernon-lod1.city.json",
+      "sha256": "bd086720388806431e503dfd3b3db24ef0922309f79e8d769bd76a4b4ff3261a",
+      "matched": 3693,
+      "gameOnly": 736,
+      "platformOnly": 787,
+      "elevationClaim": "DEM_PROXY_NOT_CERTIFIED_LAG",
+      "regulatoryStatus": "NOT_REGULATORY",
+      "bfeFt": 369.1,
+      "sourcePackSha256": "dd74c2fa16c54ab8456720315086f309de8827d39c29feb6c38674d91e64d41e"
+    },
+    {
+      "name": "USDA NAIP aerial (graded, via v57 pack)",
+      "file": "naip-mount-vernon-rgb.jpg (2048x1664)",
+      "licence": "Public domain (USDA)",
+      "tiles": "2x2 at 1024x832 per tile + 512x416 low tier (game/tools/tile_mv_naip.py)"
+    },
+    {
+      "name": "CC0 detail textures (via v57 pack)",
+      "files": [
+        "cc0/grass-rgb.jpg",
+        "cc0/grass-nor.jpg",
+        "cc0/shingle.jpg"
+      ],
+      "licence": "CC0 1.0"
+    }
+  ],
+  "licencesAndCredits": {
+    "osm": "OpenStreetMap data (c) OpenStreetMap contributors, ODbL-1.0 — credit \"© OpenStreetMap contributors\" in-game and in credits",
+    "usgs": "USGS 3DEP DEM and USDA NAIP imagery are public domain — credit USGS / USDA",
+    "igio": "Indiana Geographic Information Office (IGIO) Building Footprints of Indiana 2016-2020",
+    "cc0": "Detail textures CC0 1.0"
+  },
+  "counts": {
+    "buildings": 4429,
+    "roads": 719,
+    "roadsValid": 719,
+    "roadsDistinct": 719,
+    "roadsMetaSays": 708,
+    "roadsDiscrepancy": "meta roadsIn=708 vs 719 records; all 719 verified valid/distinct/in-frame; 708 treated as stale prep count",
+    "pois": 44,
+    "platformMatched": 3693,
+    "platformGameOnly": 736,
+    "houseLike": 3081,
+    "flatRoof": 1348,
+    "roofSkins": {
+      "asphaltShingle": 1919,
+      "standingSeamMetal": 779,
+      "barrelTile": 383
+    },
+    "archetypes": {
+      "rect-small": 935,
+      "rect-med": 264,
+      "rect-large": 12,
+      "long-bar": 1109,
+      "bar-large": 26,
+      "l-shape": 880,
+      "stepped": 19,
+      "complex": 1130,
+      "civic": 54
+    },
+    "roadClasses": {
+      "residential": 172,
+      "tertiary": 40,
+      "unclassified": 33,
+      "service": 406,
+      "trunk": 14,
+      "primary": 4,
+      "footway": 25,
+      "track": 1,
+      "cycleway": 22,
+      "steps": 2
+    }
+  },
+  "discrepancies": [
+    "roads: source meta roadsIn=708 vs 719 records; all 719 verified valid, distinct and inside the DEM frame — 708 treated as a stale prep count; runtime uses 719.",
+    "buildings: 4,429 in-frame records of 5,736 total (1,307 outside the DEM frame); platform matched 3,693, game-only 736, platform-only 787.",
+    "platform: B-741062 and B-741099 skipped as invalid_geometry at platform ingest (self-intersecting ground faces), never repaired."
+  ],
+  "vertical": {
+    "v57Rule": "ftToY(ft)=(ft-342)*0.62, labelled visual exaggeration",
+    "shippedFrame": "true metres relative to courthouse ground (DEM 402.71 ft at the courthouse POI); pool Y (shipped) = (342.54-402.71)*0.3048+0.05 = -18.29 m; v57-frame pool Y ftToY(342.54)+0.05 = 0.39",
+    "reason": "the baked GLB terrain / river / courthouse layers, physics and interiors share the relative true-metre frame; rendering the terrain alone in 2x-exaggerated ftToY would split the world into two incoherent height frames. A whole-world reframe to absolute ftToY must re-base the GLB layers together (later phase).",
+    "elevationClaim": "DEM_PROXY_NOT_CERTIFIED_LAG",
+    "regulatoryStatus": "NOT_REGULATORY",
+    "bfeFt": 369.1
+  },
+  "rebuild": [
+    "node game/tools/build_mv_world_data.mjs",
+    "python3 game/tools/tile_mv_naip.py   # only if the NAIP source changes"
+  ],
+  "cesiumNote": "Deliberate adaptation: no Cesium CDN viewer is ported (remote scripts are forbidden in the Pages runtime). The ion-3dtiles-adapter stays dormant with no tileset mounted; the broken baked-tileset path (tileset JSON references 24 GLBs that do not exist) is dropped; the primitives fallback — this MV town — is the town."
+}

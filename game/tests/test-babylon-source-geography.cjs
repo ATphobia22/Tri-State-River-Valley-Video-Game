@@ -41,22 +41,29 @@ test('invalid extents and uncontrolled geographic budgets are rejected',async()=
  assert.throws(()=>aerialPlane([-87,38,-88,37],courthouse),/bounds/);
  assert.throws(()=>geographicLines({},courthouse,{maxVertices:50001}),/budget/);
 });
-test('Babylon stage imports recorded source image, roads and buildings; not random boxes',()=>{
+test('Babylon stage imports recorded source roads and buildings; not random boxes',()=>{
  const fs=require('node:fs');
  const stage=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/geo-stage.mjs'),'utf8');
+ const terrain=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/mv-terrain.mjs'),'utf8');
  const main=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/main.js'),'utf8');
- assert.match(stage,/overhead\.jpg\?url/);
  assert.match(stage,/roads\.geojson\?url/);
  assert.match(stage,/buildings\.geojson\?url/);
+ assert.match(stage,/mountMvWorld/);
+ assert.match(terrain,/naip-tile-0-0\.jpg\?url/);
+ assert.match(terrain,/naip-tile-1-1\.jpg\?url/);
+ assert.match(terrain,/grass-nor\.jpg\?url/);
  assert.match(main,/mountGeographicStage/);
  assert.doesNotMatch(main,/illustrative-block-/);
 });
 
-test('Babylon mounts the existing 3DEP heightmap as adaptive relative-height game terrain',()=>{
+test('Babylon mounts the full-town MV DEM as tiled relative-height game terrain',()=>{
  const fs=require('node:fs'),root=path.resolve(__dirname,'..');
  const stage=fs.readFileSync(path.join(root,'babylon-preview/geo-stage.mjs'),'utf8');
  const terrain=fs.readFileSync(path.join(root,'babylon-preview/terrain-stage.mjs'),'utf8');
+ const mvTerrain=fs.readFileSync(path.join(root,'babylon-preview/mv-terrain.mjs'),'utf8');
  const main=fs.readFileSync(path.join(root,'babylon-preview/main.js'),'utf8');
+ // The 257-heightmap terrain stage module stays (unit-tested directly); the
+ // geographic stage no longer mounts its 1.6 km slice — the MV world does.
  assert.match(terrain,/heightmap_257\.r16\?url/);
  assert.match(terrain,/unityHeightmapSha256/);
  assert.match(terrain,/surveyAuthority:false/);
@@ -65,8 +72,14 @@ test('Babylon mounts the existing 3DEP heightmap as adaptive relative-height gam
  assert.match(terrain,/imageryReady:true/);
  assert.match(terrain,/material\.unlit=true/);
  assert.match(terrain,/terrainMaterial:'unlit-aerial-alpha-overlay'/);
- assert.match(stage,/mountTerrainStage/);
+ assert.match(stage,/mountMvWorld/);
  assert.match(stage,/terrain\?\.heightAtLocal/);
+ assert.match(stage,/mvBuildings/);
+ assert.doesNotMatch(stage,/mountTerrainStage/);
+ assert.doesNotMatch(stage,/extentMeters:1600/);
+ assert.match(mvTerrain,/WATER_MASK_MAX_FT/);
+ assert.match(mvTerrain,/sceneryOnly: true/);
+ assert.match(mvTerrain,/no flood state anywhere/);
  assert.match(main,/setTerrainResolution/);
  assert.match(main,/terrainResolution/);
 });

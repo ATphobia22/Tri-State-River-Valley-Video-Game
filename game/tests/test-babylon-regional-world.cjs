@@ -110,19 +110,24 @@ test('Babylon regional world creates disposable continuous riverbank and foam ge
  assert.match(corridor,/maxBoundarySegments/);
 });
 
-test('Babylon local terrain composites the verified partial 2025 RGBA overlay over 2023 imagery',()=>{
- const stage=fs.readFileSync(path.join(root,'babylon-preview','terrain-stage.mjs'),'utf8');
+test('Babylon local terrain is the full-town MV DEM with graded NAIP (2025 overlay + 2023 imagery retired)',()=>{
  const geo=fs.readFileSync(path.join(root,'babylon-preview','geo-stage.mjs'),'utf8');
+ const terrain=fs.readFileSync(path.join(root,'babylon-preview','mv-terrain.mjs'),'utf8');
+ // The 2025 overlay reference files stay intact as archived reference data.
  const receipt=JSON.parse(fs.readFileSync(path.join(root,'reference','mount-vernon','leafon-2025-receipt.json'),'utf8'));
  const overlay=fs.readFileSync(path.join(root,'reference','mount-vernon','leafon-2025-overlay.png'));
  assert.equal(createHash('sha256').update(overlay).digest('hex'),receipt.sourceOverlaySHA256);
  assert.equal(receipt.sourceYear,2025);
  assert.equal(receipt.verticalDatumValidated,false);
  assert.ok(receipt.coveredFraction>.98&&receipt.coveredFraction<1);
- assert.match(stage,/loadLeafOnOverlay/);
- assert.match(stage,/PBRMATERIAL_ALPHABLEND/);
- assert.match(stage,/useAlphaFromAlbedoTexture/);
- assert.match(stage,/2025 opaque pixels over 2023 aerial fallback/);
- assert.match(geo,/leafon-2025-overlay\.png\?url/);
+ // The live terrain is the MV world: full 200x200 DEM, tiled NAIP albedo,
+ // no 2025-overlay compositing and no 2023 aerial ground plane.
+ assert.match(geo,/mountMvWorld/);
+ assert.match(geo,/leafon2025Overlay:null/);
+ assert.doesNotMatch(geo,/leafon-2025-overlay/);
+ assert.doesNotMatch(geo,/mountTerrainStage/);
+ assert.match(terrain,/naip-tile-0-0\.jpg\?url/);
+ assert.match(terrain,/terrainTint/);
+ assert.match(terrain,/70 m skirt ring/);
  assert.match(geo,/mountRegionalWorld/);
 });

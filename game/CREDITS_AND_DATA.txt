@@ -6,18 +6,51 @@ Player-uploaded source prototypes:
   Tri-State_Open_World___Mount_Vernon_47620__Physics___BIM___PTDT-V35___GTA___Sims___Farm_Sim_25_.html
 Gameplay data were extracted from the attached prototypes and preserved unmodified in `data/valley-data.json`.
 
-Provided dataset metadata claims Mount Vernon area geography, 4,429 derived
-building footprints, 719 road records, 44 POIs, and 200x200 terrain DEM.
-Footprints are marked DERIVED; DEM datum/units PENDING_EVIDENCE, 8.4% fill.
-Metadata lists 708 roads although there are 719 records.
+## Full-town MV world (Vite Babylon runtime, Phase 1, 2026-12-09)
 
-The user-supplied prototypes attributed road input to OpenStreetMap;
-© OpenStreetMap contributors, ODbL: https://www.openstreetmap.org/copyright
-The user-provided prototypes cite Indiana IGIO building footprints;
-verify redistribution and derivative-source terms before publishing publicly.
+The playable world is built from the MV_DATA + MV_PLATFORM packs decoded
+from the v57 artifact into real Vite assets under
+`game/babylon-preview/data/` (see `mv-provenance.json` for the full
+provenance record, source hashes and the per-suggestion status).
 
-Three.js library included from the user-provided prototype:
-Three.js authors, MIT License (see vendor/THREE_LICENSE.txt).
+- Buildings (4,429 footprints, heights clamped 3.6–30 m):
+  Indiana IGIO Building Footprints of Indiana 2016–2020, all marked
+  DERIVED (authority class 2). Heights cross-checked against the OGC 3D
+  City Platform Mount Vernon LOD1 CityJSON 1.1 (`mount-vernon-lod1.city.json`,
+  SHA-256 bd086720388806431e503dfd3b3db24ef0922309f79e8d769bd76a4b4ff3261a;
+  matched 3,693 / gameOnly 736 / platformOnly 787).
+  Elevation claim: DEM_PROXY_NOT_CERTIFIED_LAG — NOT a certified survey,
+  NOT_REGULATORY. BFE 369.1 ft is shown only as provenance metadata.
+  Verify IGIO redistribution and derivative-source terms before publishing
+  publicly.
+- Roads (719 records at true OSM class widths):
+  © OpenStreetMap contributors, ODbL-1.0:
+  https://www.openstreetmap.org/copyright
+  Source: OSM via Geofabrik Indiana 2026-11-18. (The pack metadata lists
+  roadsIn 708, but all 719 records were verified valid, distinct and inside
+  the DEM frame, so the runtime uses 719; the 708 figure is a stale prep
+  count, recorded in `mv-provenance.json`.)
+- Terrain DEM (200x200 grid, lon -87.94188..-87.83877, lat 37.89450..37.97759,
+  min 340.0 ft, step 0.01 ft, 8.4% fill): USGS 3DEP, public domain.
+  DEM min/max 342.54/497.78 ft. Shipped heights are true metres relative to
+  the courthouse ground (402.71 ft DEM); the v57 ftToY visual exaggeration
+  (ft-342)*0.62 is kept only as a labelled reference in the metadata.
+- Aerial imagery: USDA NAIP (graded, 2048x1664), public domain, tiled 2x2.
+- Detail textures (grass-rgb, grass-nor, shingle): CC0 1.0 (via the v57 pack).
+- The courthouse GLB and six external-town GLBs (corner-shop, bookstore,
+  pizzeria, cafe, suburban-family-house, market-hall) are CC0 1.0 imports;
+  see `game/babylon-preview/assets/external/imported/manifest.json`.
+
+In-game credit (MV world metadata): "© OpenStreetMap contributors (ODbL-1.0);
+USGS 3DEP + USDA NAIP (public domain); IGIO Building Footprints of Indiana
+2016–2020; OGC 3D City Platform LOD1".
+
+## Prototype lineage (not shipped)
+
+Three.js was included in the user-provided prototype:
+Three.js authors, MIT License (see vendor/THREE_LICENSE.txt in the prototype).
+The shipped Vite Babylon runtime contains ZERO Three.js: no Three.js imports
+or THREE. references in any shipped .js (enforced by build_pages.py).
 
 Other artistic objects (trees, badges, scenery, missions) are wholly synthetic
 scene geometry and original app design; game river shape is illustrative.

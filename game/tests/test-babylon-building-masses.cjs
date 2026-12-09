@@ -85,14 +85,16 @@ test('LOD4 facade pass adds bounded cornices, pilasters, framed glazing and entr
 test('LOD4 Babylon stage batches facade, glazing, trim and doors below 32-bit index limits',()=>{
  const fs=require('node:fs');
  const stage=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/geo-stage.mjs'),'utf8');
+ // The artistic LOD4 masses were replaced by the MV thin-instance buildings
+ // (phase 1); the chunking helper and the LOD4 material library stay bound.
  assert.match(stage,/appendChunked/);
  assert.match(stage,/vertexLimit=50000/);
  assert.match(stage,/downtown-lod4-architectural-trim/);
  assert.match(stage,/downtown-lod4-entry-wood/);
- assert.match(stage,/downtown-lod4-facade-trim/);
- assert.match(stage,/facadeDetailBoxes/);
- assert.match(stage,/entryDoors/);
- assert.match(stage,/roofFeatureTypes/);
+ assert.match(stage,/mountMvWorld/);
+ assert.match(stage,/mvBuildings/);
+ assert.match(stage,/mvBuildingDrawCalls/);
+ assert.match(stage,/mvRoofSkins/);
 });
 
 function rectangle(properties={},halfLon=.0002,halfLat=.00008){
