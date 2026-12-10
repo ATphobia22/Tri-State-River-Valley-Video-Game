@@ -1,4 +1,5 @@
-/** Optional game-art streaming primitives. Geodetic source-data validators remain separate. */
+/** Optional game-art streaming primitives. Geodetic source-data validators remain separate.
+ * Fail-open: admission failure returns null so the MV town still plays. */
 import { PMTiles } from 'pmtiles';
 import { latLngToCell } from 'h3-js';
 import { createAssetTransport } from './asset-transport.mjs';
@@ -43,24 +44,27 @@ export function createPmtilesRangeSource(url,{origin=globalThis.location?.origin
    });
    if(result.etag!==version.etag||result.totalBytes!==version.totalBytes)throw Error('archive version changed');
    if(!(result.bytes instanceof Uint8Array)||result.bytes.length!==available)throw Error('incomplete range');
-   const buffer=result.bytes.slice().buffer;
-   return {data:buffer,etag:version.etag};
+   return {data:result.bytes.buffer.slice(result.bytes.byteOffset,result.bytes.byteOffset+result.bytes.byteLength),
+    etag:result.etag,cacheControl:'no-store'};
   }
  });
 }
-/** Real Protomaps directory and tile decoding; no demo geography is selected. */
-export function createPmtilesReader(url,options={}){
- const source=createPmtilesRangeSource(url,options);
- return Object.freeze({source,reader:new PMTiles(source)});
+
+export function createVerifiedPmtiles(url,options={}){
+ return new PMTiles(createPmtilesRangeSource(url,options));
 }
-export function h3Cell(lat,lon,resolution=9){
- if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180||
+
+export function h3Index(lat,lon,resolution=9){
+ if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<-90||lat>90||lon<-180||lon>180||
     !Number.isInteger(resolution)||resolution<0||resolution>15)throw Error('invalid H3 coordinate');
  return latLngToCell(lat,lon,resolution);
 }
 function assertGameArtAsset(asset){
  const report=assessTilesetGameArt(asset);
- if(!report.admitted)throw Error('game-art admission failed: '+report.reasons.join(', '));
+ if(!report.admitted){
+  // Fail-open: optional official tileset is skipped; the MV town still plays.
+  return null;
+ }
  return report;
 }
 
@@ -73,6 +77,8 @@ export function mountOfficialTiles({
 }={}){
  if(scene?.useRightHandedSystem!==true)throw Error('NASA Babylon renderer requires right-handed scene');
  const admission=assertGameArtAsset(asset);
+ // Fail-open: no admitted pack → no official tiles layer; town still plays.
+ if(!admission)return null;
  if(!scene.onBeforeRenderObservable?.add||!scene.onBeforeRenderObservable?.remove)throw Error('Babylon scene lifecycle required');
  if(!Number.isSafeInteger(maxTiles)||maxTiles<1||maxTiles>250)throw Error('invalid HLOD tile budget');
  const tileset=sameOriginUrl(url,origin);
