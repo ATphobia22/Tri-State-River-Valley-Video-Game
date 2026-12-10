@@ -31,17 +31,25 @@ test('licensed and integrity-verified game-art pack loads without survey registr
  await ctl.unload();
  assert.equal(disposed,1);assert.equal(ctl.isLoaded,false);
 });
-test('game-art admission rejects missing license or incomplete integrity but not missing survey data',async()=>{
- const {createTileController}=await loader;
+test('optional ion packs fail-open: skip on missing admission, never block play',async()=>{
+ const {createTileController,FAIL_OPEN_POLICY}=await loader;
  let loaded=0;
  const ctl=createTileController({loader:async()=>{loaded++;return {dispose(){}};}});
- await assert.rejects(ctl.load(candidate),/game-art admission/);
- await assert.rejects(ctl.load(candidate,{asset:{...asset,license:'unknown'}}),/game-art admission/);
- await assert.rejects(ctl.load(candidate,{asset:{...asset,integrityVerified:false}}),/game-art admission/);
- await assert.rejects(ctl.load(candidate,{asset:{...asset,verifiedFileCount:0}}),/game-art admission/);
+ const missing=await ctl.load(candidate);
+ assert.equal(missing.skipped,true);
+ assert.equal(missing.policy,'fail-open');
+ const badLicense=await ctl.load(candidate,{asset:{...asset,license:'unknown'}});
+ assert.equal(badLicense.skipped,true);
+ assert.match(badLicense.reason,/admission skipped|license/i);
+ const badIntegrity=await ctl.load(candidate,{asset:{...asset,integrityVerified:false}});
+ assert.equal(badIntegrity.skipped,true);
+ const badCount=await ctl.load(candidate,{asset:{...asset,verifiedFileCount:0}});
+ assert.equal(badCount.skipped,true);
  await assert.rejects(ctl.load({assetId:6155964,type:'TERRAIN',status:'ION_COMPLETE_METADATA_ONLY'},{asset}),
   /only accepts 3DTILES/);
  assert.equal(loaded,0);
+ assert.equal(ctl.isLoaded,false);
+ assert.equal(FAIL_OPEN_POLICY.neverBlocksPlay,true);
 });
 test('tile lifecycle aborts and disposes resources without a registration argument',async()=>{
  const {createTileController}=await loader;
