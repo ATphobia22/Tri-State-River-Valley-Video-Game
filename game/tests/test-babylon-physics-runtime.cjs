@@ -9,16 +9,20 @@ const runtimePromise=import(pathToFileURL(path.resolve(__dirname,'../babylon-pre
 test('Havok Physics V2 dependency is exactly pinned with MIT package and SIMD fallback',async()=>{
  const pkg=require('../package.json');
  const lock=require('../package-lock.json');
- const {supportsWasmSimd,HAVOK_RUNTIME_POLICY}=await runtimePromise;
+ const {supportsWasmSimd,HAVOK_RUNTIME_POLICY,resolveHavokWasmUrl}=await runtimePromise;
  assert.equal(pkg.dependencies['@babylonjs/havok'],'1.3.14');
  assert.equal(lock.packages['node_modules/@babylonjs/havok'].version,'1.3.14');
  assert.equal(lock.packages['node_modules/@babylonjs/havok'].license,'MIT');
  assert.equal(HAVOK_RUNTIME_POLICY.license,'MIT');
  assert.equal(HAVOK_RUNTIME_POLICY.simdRequired,true);
  assert.equal(HAVOK_RUNTIME_POLICY.iosMinimumForWasmSimd,'16.4');
+ assert.match(HAVOK_RUNTIME_POLICY.wasmLoading,/locateFile/);
+ assert.match(HAVOK_RUNTIME_POLICY.staticColliderPerf,/freezeWorldMatrix/);
  assert.equal(supportsWasmSimd({validate:()=>false}),false);
  assert.equal(supportsWasmSimd({validate:()=>true}),true);
  assert.equal(typeof supportsWasmSimd(),'boolean');
+ assert.ok(String(resolveHavokWasmUrl('HavokPhysics.wasm')).includes('HavokPhysics.wasm'));
+ assert.equal(resolveHavokWasmUrl('not-wasm.js'),'not-wasm.js');
 });
 
 test('Havok creates real static and dynamic bodies and reports bounded world colliders',async t=>{
@@ -91,6 +95,7 @@ test('Havok creates real static and dynamic bodies and reports bounded world col
 test('Havok runtime uses local npm WASM and does not add a CDN or runtime network request',()=>{
  const source=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/physics-runtime.mjs'),'utf8');
  const vite=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/vite.config.mjs'),'utf8');
+ const engine=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/engine-bootstrap.mjs'),'utf8');
  const main=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/main.js'),'utf8');
  const playable=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/playable.mjs'),'utf8');
  const browser=fs.readFileSync(path.resolve(__dirname,'browser_babylon_webgl2.py'),'utf8');
@@ -99,6 +104,9 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
  const probe=main.slice(probeStart,probeEnd);
  assert.ok(source.includes("from '@babylonjs/havok'"));
  assert.ok(source.includes('new HavokPlugin(true, havok)'));
+ assert.ok(source.includes('locateFile'));
+ assert.ok(source.includes('resolveHavokWasmUrl'));
+ assert.ok(source.includes('applyStaticMeshPerf'));
  assert.ok(source.includes('PhysicsShapeType.MESH'));
  assert.ok(source.includes('maxBuildingColliders'));
  assert.ok(source.includes('PhysicsCharacterController'));
@@ -109,6 +117,11 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
  assert.ok(source.includes('maxSlopeCosine = Math.cos(38 * Math.PI / 180)'));
  assert.ok(!source.includes('cdn.babylonjs.com')&&!source.includes('https://'));
  assert.ok(vite.includes('assetsInclude'));
+ assert.ok(vite.includes("exclude: ['@babylonjs/havok']")||vite.includes('exclude: ["@babylonjs/havok"]'));
+ assert.ok(vite.includes("target: 'esnext'")||vite.includes('target: "esnext"'));
+ assert.ok(engine.includes("powerPreference: 'high-performance'"));
+ assert.ok(engine.includes('applyStaticMeshPerf'));
+ assert.ok(engine.includes('freezeWorldMatrix'));
  assert.ok(main.includes('let sharedActivities=null,playerPhysicsAttached=false,adventure=null;'));
  assert.ok(main.includes('if(geographyInfo && adventure && !playerPhysicsAttached && sceneHasRendered'));
  assert.ok(main.includes('const meshSupport=geography?.terrain?.meshSupportAtLocal?.(position.x,position.z);') &&
