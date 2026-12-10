@@ -1,12 +1,18 @@
 /**
- * Capability policy only. It never starts threads or assumes WebGPU/SIMD support.
+ * Capability policy only. It never starts threads or assumes WebGPU support.
+ * SIMD is reported only when the caller supplies an explicit probe result
+ * (see wasm-simd.mjs / GoogleChromeLabs validate methodology) — this module
+ * does not invent hardware claims.
  * Threads require COOP/COEP cross-origin isolation, shared memory and Workers.
  */
 export function detectBrowserCapabilities({
  webgl2=false, webAssembly=false, worker=false, sharedArrayBuffer=false,
- crossOriginIsolated=false, hardwareConcurrency=1
+ crossOriginIsolated=false, hardwareConcurrency=1, simd=undefined
 }={}) {
  const cores=Number.isSafeInteger(hardwareConcurrency)?Math.max(1,Math.min(32,hardwareConcurrency)):1;
+ let simdState='not-tested';
+ if (simd === true) simdState = true;
+ else if (simd === false) simdState = false;
  return Object.freeze({
   webgl2:webgl2===true,
   wasm:webAssembly===true,
@@ -14,7 +20,7 @@ export function detectBrowserCapabilities({
   crossOriginIsolated:crossOriginIsolated===true,
   threadsEligible:webAssembly===true&&worker===true&&sharedArrayBuffer===true&&crossOriginIsolated===true&&cores>1,
   cores,
-  simd:'not-tested',
+  simd:simdState,
   webgpu:'not-tested'
  });
 }
