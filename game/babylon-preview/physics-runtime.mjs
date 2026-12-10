@@ -45,18 +45,17 @@ export function supportsWasmSimd(wasm = globalThis.WebAssembly) {
 }
 
 /**
- * Resolve Havok WASM for Vite production builds without CDN.
- * Tries import.meta.url-relative candidates used by @babylonjs/havok ESM,
- * then falls back to the default filename so the package's internal loader
- * can still resolve when the bundler inlines the path.
+ * Resolve Havok WASM relative to the ESM package directory supplied by
+ * Emscripten's locateFile callback. The second argument is the package's
+ * scriptDirectory; resolving against this prefix avoids accidentally looking
+ * beside this wrapper chunk when Vite splits the runtime into separate files.
  */
-export function resolveHavokWasmUrl(file) {
+export function resolveHavokWasmUrl(file, prefix = import.meta.url) {
   const name = typeof file === 'string' && file ? file : 'HavokPhysics.wasm';
   if (!name.endsWith('.wasm')) return name;
+  const base = typeof prefix === 'string' && prefix ? prefix : import.meta.url;
   try {
-    // Primary: Vite emits the wasm as an asset next to the chunk when the
-    // package is excluded from optimizeDeps and assetsInclude covers *.wasm.
-    return new URL(name, import.meta.url).href;
+    return new URL(name, base).href;
   } catch {
     return name;
   }
