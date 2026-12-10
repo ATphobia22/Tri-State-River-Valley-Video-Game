@@ -1,4 +1,4 @@
-import {LEGACY_SHARED_SAVE_KEY} from './save-storage.mjs';
+import {LEGACY_SHARED_SAVE_KEY,LEGACY_SHARED_SAVE_MIGRATION_KEY} from './save-storage.mjs';
 import {validateReturn, returnSummary, DAILY_MINIGAME_CAP} from './minigame-handoff.mjs';
 
 /**
@@ -49,8 +49,9 @@ function migrateLegacyFamilyProgress(core,raw){
  const inventory=source.inventory&&typeof source.inventory==='object'?source.inventory:{};
  const scout=source.scout&&typeof source.scout==='object'?source.scout:{};
  const count=value=>Number.isFinite(value)?Math.max(0,Math.min(9999,Math.floor(value))):0;
+ const money=value=>Number.isFinite(value)?Math.max(0,Math.min(1000000,Math.floor(value))):0;
  const save=core.freshSave('Family Explorer');
- save.coins=count(inventory.coins);
+ save.coins=money(inventory.coins);
  save.inventory.fish=count(inventory.fish);
  save.inventory.corn=count(inventory.corn);
  save.inventory.game=count(inventory.venison);
@@ -81,14 +82,21 @@ export function createActivitySession({core,skills,world,storage=null,clock=Date
   const text=storage?.getItem(key);
   if(text){save=core.validateSave(JSON.parse(text));loadedCanonical=true;}
  }catch{/* Private browsing, denied storage or malformed saves: use memory only. */}
- if(!loadedCanonical&&slot===0){
+ if(slot===0){
   try{
    const legacyText=storage?.getItem(LEGACY_SHARED_SAVE_KEY);
-   if(legacyText){
-    save=migrateLegacyFamilyProgress(core,JSON.parse(legacyText));
-    storage?.setItem(key,JSON.stringify(save));
+   const migrationComplete=storage?.getItem(LEGACY_SHARED_SAVE_MIGRATION_KEY)==='1';
+   if(legacyText&&!migrationComplete){
+    let persisted=true;
+    if(!loadedCanonical){
+     save=migrateLegacyFamilyProgress(core,JSON.parse(legacyText));
+     persisted=storage?.setItem(key,JSON.stringify(save))!==false;
+    }
+    // Mark only after a canonical slot exists or was durably accepted. Once
+    // consumed, the legacy wallet can never be re-imported after slot loss.
+    if(persisted)storage?.setItem(LEGACY_SHARED_SAVE_MIGRATION_KEY,'1');
    }
-  }catch{/* A malformed legacy save cannot block a fresh family adventure. */}
+  }catch{/* A malformed or unavailable legacy save cannot block the canonical adventure. */}
  }
  let fishing=null,hunting=null;
  function persist(){
