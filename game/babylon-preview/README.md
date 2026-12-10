@@ -1,11 +1,11 @@
-# Babylon.js production runtime — WebGPU preference with WebGL2 fallback
+# Babylon.js production runtime — WebGL2 primary, WebGPU opt-in, WebGL1 low tier
 
-This directory contains the Babylon.js 9.37.2 production runtime for the fictional River Valley family adventure. WebGPU is preferred when supported; WebGL2 is the required fallback and WebGL1 is disabled. The legacy Three.js source is inactive and is not part of the release artifact. This is game software, not a survey-certified digital twin.
+This directory contains the Babylon.js 9.37.2 production runtime for the fictional River Valley family adventure. WebGL2 is the default backend. WebGPU is opt-in through `?renderer=webgpu`; WebGL1 is a last-tier compatibility fallback with reduced quality and a warning. The legacy Three.js source is inactive and is not part of the release artifact. This is game software, not a survey-certified digital twin.
 
 
 ## Rendering backend selection
 
-`engine-bootstrap.mjs` checks `WebGPUEngine.IsSupportedAsync`, awaits WebGPU initialization, and only then permits `Scene` construction. If WebGPU is unsupported or initialization fails, the partial engine is disposed and a WebGL2-only `Engine` is created; WebGL1 is disabled. Production prefers WebGPU. The `?renderer=webgl2` query parameter forces the WebGL2 path for browser acceptance and troubleshooting; WebGL2 is also the automatic fallback.
+`engine-bootstrap.mjs` probes WebGL2 before constructing the runtime. By default it creates a WebGL2 `Engine` directly. With `?renderer=webgpu`, it checks `WebGPUEngine.IsSupportedAsync` and attempts initialization before `Scene` construction; if that attempt fails, the partial WebGPU engine is disposed and WebGL2 is created. WebGL1 is attempted only when WebGL2 cannot be created, and the UI receives a low-tier warning. `?renderer=webgl2` explicitly selects WebGL2 for browser acceptance and troubleshooting.
 
 The official [NASA-AMMOS 3D Tiles Babylon renderer](https://github.com/NASA-AMMOS/3DTilesRendererJS/tree/master/src/babylonjs/renderer) is the selected adapter, but a local tileset is not currently mounted. Its documented constraints include right-handed scenes, one active camera, no `boundingRegion` support, and no I3DM/PNTS or hardware/thin-instance rendering. Do not claim complete 3D Tiles 1.1 coverage; mount only compatible, licensed game-art packs and keep the existing local terrain/building scene as the playable baseline.
 
@@ -47,7 +47,7 @@ The suite includes Node regression tests and repository CI browser tests. Verify
 
 ## Migration completion criteria
 
-1. Maintain Babylon.js 9.37.2, WebGPU preference with WebGL2 fallback and WebGL1 disabled; keep dependencies pinned.
+1. Maintain pinned Babylon.js 9.37.2 with WebGL2 as the default backend, opt-in WebGPU, and WebGL1 as a warned lowest-tier fallback.
 2. Expand 3D world presentation beyond the first enterable courthouse room and civic square: more enterable downtown interiors, detailed civic/commercial building variations, countywide vegetation, additional wildlife species and higher-detail skinned animal/character GLBs. Current deer/turkey/rabbit wildlife models are procedural hierarchical-transform rigs, not skinned animal GLBs.
 3. Preserve fishing, farming, cooking, hunting, quests, inventory/progression and local saves with full gameplay parity.
 4. Use adaptive LOD, instancing, KTX2/Meshopt, H3, PMTiles and the official NASA AMMOS Babylon 3D Tiles adapter where they demonstrably improve the shipped game.
