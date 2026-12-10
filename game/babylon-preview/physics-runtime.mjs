@@ -6,12 +6,10 @@ import {PhysicsAggregate} from '@babylonjs/core/Physics/v2/physicsAggregate.js';
 import {PhysicsCharacterController} from '@babylonjs/core/Physics/v2/characterController.js';
 import {PhysicsShapeType} from '@babylonjs/core/Physics/v2/IPhysicsEnginePlugin.js';
 import {applyStaticMeshPerf} from './engine-bootstrap.mjs';
+import {supportsWasmSimd, WASM_SIMD_POLICY} from './wasm-simd.mjs';
 
-const SIMD_PROBE = new Uint8Array([
-  0x00,0x61,0x73,0x6d,0x01,0x00,0x00,0x00,0x01,0x05,0x01,0x60,0x00,0x01,0x7b,
-  0x03,0x02,0x01,0x00,0x0a,0x16,0x01,0x14,0x00,0xfd,0x0c,
-  0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x0b
-]);
+export {supportsWasmSimd, WASM_SIMD_POLICY};
+
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 const clamp = (value,min,max) => Math.min(max,Math.max(min,value));
 const vector = value => new Vector3(
@@ -30,19 +28,12 @@ export const HAVOK_RUNTIME_POLICY = Object.freeze({
   dynamicGameplayProp: 'fishing-bobber',
   fallback: 'existing deterministic game collision and ground sampling',
   simdRequired: true,
-  iosMinimumForWasmSimd: '16.4',
+  iosMinimumForWasmSimd: WASM_SIMD_POLICY.iosMinimum,
+  simdDetection: WASM_SIMD_POLICY.method,
+  simdReference: WASM_SIMD_POLICY.reference,
   wasmLoading: 'npm package + Vite assetsInclude; locateFile prefers same-origin WASM, never CDN',
   staticColliderPerf: 'freezeWorldMatrix + doNotSyncBoundingInfo on owned invisible colliders'
 });
-
-/** A feature-level WebAssembly SIMD probe; no user-agent sniffing or inferred hardware claims. */
-export function supportsWasmSimd(wasm = globalThis.WebAssembly) {
-  try {
-    return typeof wasm?.validate === 'function' && wasm.validate(SIMD_PROBE);
-  } catch {
-    return false;
-  }
-}
 
 /**
  * Resolve Havok WASM for Vite production builds without CDN.
