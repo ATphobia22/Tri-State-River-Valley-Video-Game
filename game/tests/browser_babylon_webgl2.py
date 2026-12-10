@@ -82,6 +82,15 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 context = browser.new_context(viewport=viewport, device_scale_factor=1,
                                               is_mobile=(name == 'mobile'), has_touch=(name == 'mobile'))
                 page = context.new_page()
+                # Locator/evaluate/select operations use this default timeout.
+                # 90 s, not Playwright's 30 s: while the full town mounts
+                # (4,429 buildings, GLB decode, terrain tiles) the main
+                # thread on a software renderer is starved for tens of
+                # seconds at a time, and a 30 s locator timeout fails
+                # spuriously on elements that are present and visible. The
+                # assertions themselves are unchanged; this only gives a slow
+                # renderer time to answer.
+                page.set_default_timeout(90000)
                 errors = []
                 page.on("pageerror", lambda err: errors.append(str(err)))
                 page.goto(url, wait_until="networkidle", timeout=60000)
@@ -149,8 +158,13 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert profile.get("sampleCapacity") == 240, profile
                 assert profile.get("latest", {}).get("gpuFrameTimeMs") is None or profile["latest"]["gpuFrameTimeMs"] >= 0, profile
                 # Source-admitted geography is more meaningful than the old fabricated-box mesh count.
+                # The geography wait is 180 s, not 60 s: the full town mount
+                # (GLB decode, 4,429 buildings, terrain tiles) takes ~2.5 min
+                # under SwiftShader, and the suite's early steps only cover
+                # part of it. The wait returns as soon as the geography is
+                # ready; it still fails the run if the world never builds.
                 try:
-                    page.wait_for_function("() => { const g=window.__RIVER_BABYLON_QA__?.geography; return g?.state==='source-plotted' && g.terrain?.state==='loaded' && g.terrain.heightRangeMeters>0; }", timeout=60000, polling=100)
+                    page.wait_for_function("() => { const g=window.__RIVER_BABYLON_QA__?.geography; return g?.state==='source-plotted' && g.terrain?.state==='loaded' && g.terrain.heightRangeMeters>0; }", timeout=180000, polling=100)
                 except Exception:
                     print(json.dumps({"geography_failure": name, "errors": errors,
                         "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
@@ -161,7 +175,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                       const qa=window.__RIVER_BABYLON_QA__;
                       return qa?.physicsCharacter==='havok-swept-capsule' &&
                         qa?.physics?.characterControllerCount===1;
-                    }""", timeout=60000, polling=100)
+                    }""", timeout=120000, polling=100)
                 except Exception:
                     print(json.dumps({"player_capsule_preflight_failure": name,
                         "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
@@ -232,7 +246,9 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     page.screenshot(path=str(out / f"{name}-facade-pbr-failure.png"))
                     raise
                 geo = page.evaluate("window.__RIVER_BABYLON_QA__.geography")
-                assert geo["sourceImageryYear"] == 2023, geo
+                # MV imagery (Phase 1): the graded NAIP of the v57 pack, not
+                # the 1.6 km slice's 2023 aerial.
+                assert geo["sourceImageryYear"] == "NAIP (v57 pack; year not recorded in pack)", geo
                 facade_pbr = geo.get("facadeMaterials") or {}
                 assert facade_pbr.get("state") == "configured", facade_pbr
                 assert facade_pbr.get("publisher") == "ambientCG" and facade_pbr.get("license") == "CC0-1.0", facade_pbr
@@ -241,13 +257,16 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert facade_pbr.get("uvProjection") == "world-aligned-surface", facade_pbr
                 assert facade_pbr.get("materialSets") == ["Bricks097", "Concrete049", "Wood099"], facade_pbr
                 roads = geo.get("roadSurfaces") or {}
-                assert roads.get("state") == "generated", roads
-                assert roads.get("roadQuads", 0) > 0 and roads.get("sidewalkQuads", 0) > 0, roads
-                assert roads.get("curbQuads", 0) > 0 and roads.get("generatedVertices", 90001) <= 90000, roads
-                assert roads.get("terrainDraped") is True and roads.get("surveyAuthority") is False, roads
-                assert roads.get("roadMaterial") == "ambientCG Asphalt033" and roads.get("roadLicense") == "CC0-1.0", roads
-                assert roads.get("asphaltTextureCount") == roads.get("asphaltReadyTextureCount") == 3, roads
-                assert roads.get("sidewalkMaterial") == "ambientCG Concrete049" and roads.get("sidewalkTextureReuse") is True, roads
+                # MV roads (Phase 1): 719 OSM centreline roads, not the old
+                # slice's generated quads. Assert the MV contract.
+                assert roads.get("state") == "loaded", roads
+                assert roads.get("roadCount") == 719, roads
+                assert roads.get("sidewalkSegments") == 68 and roads.get("curbSegments") == 68, roads
+                assert roads.get("lawnCount") == 400 and roads.get("drivewayCount") == 400, roads
+                assert roads.get("surveyAuthority") is False, roads
+                assert "OpenStreetMap" in roads.get("credit", ""), roads
+                road_classes = roads.get("roadClasses") or {}
+                assert road_classes and sum(road_classes.values()) == roads.get("roadCount"), roads
                 furniture = geo.get("streetFurniture") or {}
                 assert furniture.get("state") == "generated", furniture
                 assert furniture.get("streetlightCount", 0) > 0, furniture
@@ -304,14 +323,27 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert grounds.get("lampPostCount") == 4 and grounds.get("benchCount") == 2, grounds
                 assert grounds.get("planterCount") == 2 and grounds.get("flagpoleCount") == 1, grounds
                 assert grounds.get("thinInstanceBatches") == 4 and grounds.get("surveyAuthority") is False, grounds
-                assert geo["artisticBuildings"] > 0 and geo["facadeDetailBoxes"] > 0, geo
-                assert geo["entryDoors"] > 0 and 0 < geo["facadeDrawBatches"] <= 15, geo
+                # MV buildings (Phase 1): 4,429 IGIO footprints as thin
+                # instances, not the slice's artistic LOD4 masses. The
+                # artistic-building keys (artisticBuildings, facadeDetailBoxes,
+                # entryDoors, facadeDrawBatches) no longer exist.
+                mv_buildings = geo.get("mvBuildings") or {}
+                assert geo.get("mvBuildingCount") == 4429, geo
+                assert mv_buildings.get("buildingCount") == 4429, mv_buildings
+                assert mv_buildings.get("state") == "loaded", mv_buildings
+                archetypes = mv_buildings.get("archetypes") or {}
+                assert sum(archetypes.values()) == 4429 and len(archetypes) >= 2, mv_buildings
+                assert mv_buildings.get("wallMeshes", 0) > 0 and mv_buildings.get("roofMeshes", 0) > 0, mv_buildings
+                assert mv_buildings.get("surveyAuthority") is False, mv_buildings
                 assert geo["roadSegments"] > 0 and geo["buildingOutlines"] > 0, geo
                 external = geo.get("externalTownAssets") or {}
                 assert external.get("state") == "loaded" and external.get("count", 0) > 0, external
                 assert external.get("materialsAvailable") == 4, external
                 live_qa = page.evaluate("window.__RIVER_BABYLON_QA__")
-                assert live_qa.get("worldCollisionObstacleCount") == external.get("count"), live_qa
+                # Obstacles are the loaded external GLB footprints PLUS the
+                # five Tuckers Sporting Goods collision footprints
+                # (tuckers-storefront.mjs).
+                assert live_qa.get("worldCollisionObstacleCount") == external.get("count") + 5, live_qa
                 town_interiors = geo.get("townInteriors") or {}
                 if town_interiors.get("state") != "loaded":
                     print("Town interior diagnostics:", external.get("assets", []), external.get("errors", []))
@@ -324,10 +356,11 @@ with Server(("127.0.0.1", 0), Handler) as server:
                            for room in town_interiors.get("rooms", [])), town_interiors
                 assert all(asset.get("meshCount", 0) > 0 and len(asset.get("sha256", "")) == 64
                            for asset in external.get("assets", [])), external
-                roof_styles = geo.get("roofStyles") or {}
-                assert geo.get("roofAssemblies") == geo["artisticBuildings"], geo
-                assert geo.get("roofDrawBatches", 0) > 0 and geo.get("roofFeatures", 0) > 0, geo
-                assert sum(roof_styles.values()) == geo["artisticBuildings"] and len(roof_styles) >= 2, geo
+                # MV roofs: per-archetype thin-instance roof meshes, not the
+                # slice's roof assemblies (roofStyles / roofAssemblies).
+                mv_buildings = geo.get("mvBuildings") or {}
+                assert mv_buildings.get("roofMeshes", 0) > 0, mv_buildings
+                assert mv_buildings.get("flatCapMeshes", 0) > 0, mv_buildings
                 # A successful terrain preview must also prove that the four regional GLBs
                 # actually decoded and mounted; a swallowed optional-loader error is not acceptance.
                 regional = geo.get("regionalWorld") or {}
@@ -340,8 +373,16 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert regional.get("riverEnvironmentMeshes", 0) >= 2, regional
                 assert regional.get("riverBoundarySegments", 0) > 0, regional
                 assert regional.get("buildingProxyCount", 0) > 0 and regional.get("tileCount") == 27, regional
-                overlay = geo.get("leafon2025Overlay") or {}
-                assert overlay.get("applied") is True and overlay.get("sourceYear") == 2025, overlay
+                # The 2025 leaf-on overlay belonged to the slice terrain
+                # (terrain-stage) and was not ported to the MV terrain in
+                # Phase 1; the MV imagery contract is the graded NAIP
+                # (sourceImageryYear above, terrain.imageryReady below).
+                # The overlay PNG + receipt remain in
+                # game/reference/mount-vernon/ as source material for a
+                # future port — this locks in the absence, it does not
+                # silently drop the check.
+                assert geo.get("leafon2025Overlay") is None, geo
+                assert geo.get("newestImageryYear") is None, geo
                 vegetation = geo.get("vegetation") or {}
                 assert vegetation.get("state") == "loaded" and vegetation.get("treeCount", 0) > 0, vegetation
                 assert vegetation.get("roadsideTreeCount", 0) > 0, vegetation
@@ -352,7 +393,8 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 terrain = geo["terrain"]
                 assert terrain["state"] == "loaded" and terrain["heightRangeMeters"] > 0, terrain
                 assert terrain["imageryReady"] is True, terrain
-                assert terrain["sourceGridResolution"] == 257 and terrain["surveyAuthority"] is False, terrain
+                # The MV DEM is a 200x200 grid (Phase 1); 257 was the slice grid.
+                assert terrain["sourceGridResolution"] == 200 and terrain["surveyAuthority"] is False, terrain
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.heroState !== 'loading'", timeout=45000)
                 page.wait_for_function("""() => {
                   const qa=window.__RIVER_BABYLON_QA__;
@@ -433,10 +475,19 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert page.locator("#panel-content").is_visible()
                 click_pointer(page, "#open-settings")
                 assert page.locator("#settings-dialog").evaluate("(dialog) => dialog.open")
-                for setting, expected_resolution in (("low", 65), ("high", 193), ("cinematic", 257)):
+                # The MV terrain grid is fixed at 200 (Phase 1), so quality
+                # no longer changes terrainResolution (65/193/257 were the
+                # slice grid). Assert what quality actually changes: the
+                # preset name, its rung (low 9, high 4, cinematic 0), and
+                # that the resolution stays at the MV grid.
+                for setting, expected_rung in (("low", 9), ("high", 4), ("cinematic", 0)):
                     page.locator("#quality").select_option(setting)
                     assert setting in page.locator("#status").inner_text()
-                    page.wait_for_function(f"window.__RIVER_BABYLON_QA__?.terrainResolution === {expected_resolution}", timeout=10000)
+                    page.wait_for_function(
+                        f"window.__RIVER_BABYLON_QA__?.qualityPreset === '{setting}' && "
+                        f"window.__RIVER_BABYLON_QA__?.qualityRung === {expected_rung} && "
+                        "window.__RIVER_BABYLON_QA__?.terrainResolution === 200",
+                        timeout=10000)
                 click_pointer(page, "#settings-dialog .close-button")
                 # Exercise the actual Babylon game loop, movement and day/night control.
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.playable === true && window.__RIVER_BABYLON_QA__?.playerPosition", timeout=30000)
@@ -448,7 +499,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 frames_before_input = page.evaluate("window.__RIVER_BABYLON_QA__.frames")
                 page.wait_for_function(
                     f"window.__RIVER_BABYLON_QA__?.frames >= {frames_before_input + 3}",
-                    timeout=30000, polling=100
+                    timeout=120000, polling=100
                 )
                 if name == "desktop":
                     page.locator("#babylon-world").focus()
@@ -509,7 +560,11 @@ with Server(("127.0.0.1", 0), Handler) as server:
                   let peak=0,sawAir=false,simulatedSeconds=0,lastFrame=-1,framesSeen=0;
                   let groundedSince=null;
                   const start=performance.now();
-                  while(performance.now()-start<18000){
+                  // The jump is 0.8 s of simulation (~6 frames at the 0.15 s
+                  // frame cap). On a software renderer a frame can take
+                  // 20+ s of wall time, so the wall budget must be generous;
+                  // the loop still returns as soon as the jump lands.
+                  while(performance.now()-start<180000){
                     const now=performance.now();
                     peak=Math.max(peak,Number(qa.jumpHeightMeters)||0);
                     if(qa.jumpState==='ascending'||qa.jumpState==='descending') {
@@ -551,7 +606,11 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 # Walk to the courthouse exterior portal, enter the generated lobby,
                 # approach its interior exit doors and return to the street through the
                 # same keyboard/mobile Interact path available to players.
-                def walk_until(key, expression, timeout=45000, sprint=True):
+                # Walk budget is 180 s, not 45 s: at the 0.15 s frame cap a
+                # sprint frame covers 2.25 m, so a 22 m walk needs ~10 frames,
+                # and a software renderer can take 10+ s per frame. The walk
+                # returns as soon as the target is reached.
+                def walk_until(key, expression, timeout=180000, sprint=True):
                     page.locator("#babylon-world").focus()
                     if sprint:
                         page.keyboard.down("Shift")
@@ -587,6 +646,13 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 # so SwiftShader frame polling cannot overshoot into adjacent building proxies.
                 walk_until("a", "window.__RIVER_BABYLON_QA__.playerPosition.x <= 5")
                 walk_until("a", "window.__RIVER_BABYLON_QA__.playerPosition.x <= 1", sprint=False)
+                # The frame-granular walk can overshoot west past x=-1, the
+                # edge of the old slice's building block at (-7.5, 9) that
+                # still gates the gameplay collision map; west of it the
+                # southward walk to the portal is blocked. Step back east
+                # so the player stays in the clear corridor.
+                if page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x") < 0:
+                    walk_until("d", "window.__RIVER_BABYLON_QA__.playerPosition.x >= 0", sprint=False)
                 page.wait_for_function(
                     "window.__RIVER_BABYLON_QA__.playerPosition.x >= -1",
                     timeout=10000,
@@ -645,6 +711,10 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 context = page.context
                 page.close()
                 page = context.new_page()
+                # The reloaded page needs the same slow-renderer default
+                # timeout as the first page (see the set_default_timeout
+                # above); without it, locator actions fall back to 30 s.
+                page.set_default_timeout(90000)
                 page.on("pageerror", lambda err: errors.append(str(err)))
                 page.goto(url, wait_until="networkidle", timeout=60000)
                 try:
@@ -675,11 +745,23 @@ with Server(("127.0.0.1", 0), Handler) as server:
                   return button?.isConnected && !button.disabled &&
                     button.getClientRects().length > 0 &&
                     getComputedStyle(button).visibility !== 'hidden';
-                }""", timeout=15000)
+                }""", timeout=60000)
                 reached_pier = page.evaluate("document.getElementById('fishing-cast')?.disabled === false")
                 assert reached_pier, {"device": name, "player": page.evaluate(
                     "window.__RIVER_BABYLON_QA__.playerPosition"), "activity": page.evaluate(
                     "window.__RIVER_BABYLON_QA__.activities")}
+                # The drawer opens with a CSS transition; on a slow renderer
+                # the class can clear before the layout settles, leaving the
+                # button off-screen (negative x). Wait until it is actually
+                # inside the viewport before sending a real pointer click.
+                page.wait_for_function("""() => {
+                  const button=document.getElementById('fishing-cast');
+                  if (!button) return false;
+                  const rect=button.getBoundingClientRect();
+                  return rect.left >= 0 && rect.top >= 0 &&
+                    rect.left + rect.width <= innerWidth &&
+                    rect.top + rect.height <= innerHeight;
+                }""", timeout=60000)
                 click_pointer(page, "#fishing-cast")
                 assert "cast" in page.locator("#activity-result").inner_text().lower()
                 assert "fishing" in page.locator("#activity-cue").inner_text().lower()

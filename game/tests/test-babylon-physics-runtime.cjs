@@ -111,7 +111,9 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
  assert.ok(vite.includes('assetsInclude'));
  assert.ok(main.includes('let sharedActivities=null,playerPhysicsAttached=false,adventure=null;'));
  assert.ok(main.includes('if(geographyInfo && adventure && !playerPhysicsAttached && sceneHasRendered'));
- assert.ok(main.includes('const sampledGround=geography?.terrain?.heightAtLocal(position.x,position.z);') &&
+ assert.ok(main.includes('const meshSupport=geography?.terrain?.meshSupportAtLocal?.(position.x,position.z);') &&
+  main.includes('const sampledGround=Number.isFinite(meshSupport)?meshSupport') &&
+  main.includes(':geography?.terrain?.heightAtLocal(position.x,position.z);') &&
   main.includes('const ground=Number.isFinite(sampledGround)?sampledGround:0;'),
   'the live player capsule must spawn on a finite sampled height, with a safe fallback outside the terrain grid');
  assert.match(main,/if\(geographyInfo && adventure && !playerPhysicsAttached && sceneHasRendered &&\s*!playerPhysicsAttachScheduled/);

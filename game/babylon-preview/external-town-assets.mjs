@@ -1,7 +1,8 @@
 /** Loads locally ingested CC0 town buildings onto existing game-art building footprints.
  * All external payloads are fetched same-origin and SHA-256 verified before Babylon decodes them.
  */
-import {SceneLoader,TransformNode,Vector3} from '@babylonjs/core';
+import {TransformNode,Vector3} from '@babylonjs/core';
+import {LoadAssetContainerAsync} from '@babylonjs/core/Loading/sceneLoader.js';
 import {createAssetStatus, loadAssetContainer} from './asset-containers.mjs';
 import '@babylonjs/loaders/glTF';
 import {createAssetTransport} from './asset-transport.mjs';
@@ -122,7 +123,7 @@ export function mountExternalTownAssets(scene,{
       // AssetContainer load (Row 12): timeout + 1 retry, per-asset
       // status; the container is added to the scene only on entry.
       handle=await loadAssetContainer({scene,url:blobUrl,id:slug,status,timeoutMs:20000,retries:1,
-       loadContainer:(u,s)=>SceneLoader.LoadAssetContainerAsync(null,'',u,s,undefined,'.glb')});
+       loadContainer:(u,s)=>LoadAssetContainerAsync(u,s,{pluginExtension:'.glb'})});
       if(!handle)throw new Error('external GLB container failed to load: '+slug);
      }finally{URL.revokeObjectURL(blobUrl);}
      const result=handle.addToScene();

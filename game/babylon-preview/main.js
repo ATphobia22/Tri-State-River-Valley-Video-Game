@@ -331,13 +331,22 @@ function attachPhysicsRuntime(){
     !playerPhysicsAttachScheduled && playerPhysicsAttachAttempts<3){
   playerPhysicsAttachAttempts++;
   const position=adventure.snapshot().position;
-  const sampledGround=geography?.terrain?.heightAtLocal(position.x,position.z);
+  // Spawn the capsule on the terrain MESH support (not the bilinear
+  // sampler): its bottom must start at mesh + keepDistance, never inside
+  // the mesh, or the solver's penetration recovery launches it.
+  const meshSupport=geography?.terrain?.meshSupportAtLocal?.(position.x,position.z);
+  const sampledGround=Number.isFinite(meshSupport)?meshSupport
+   :geography?.terrain?.heightAtLocal(position.x,position.z);
   const ground=Number.isFinite(sampledGround)?sampledGround:0;
   let character=null;
   try{
    character=physicsRuntime.createCharacterController({
     x:position.x,y:ground+1.5,z:position.z
    },{capsuleHeight:3,capsuleRadius:.8});
+   if(character){
+    const keep=Number.isFinite(character.keepDistance)?character.keepDistance:0.05;
+    character.teleportTo({x:position.x,y:ground+keep+1.5,z:position.z});
+   }
    if(character && adventure.attachPhysicsController(character)){
     playerPhysicsAttached=true;
     qa.physicsCharacter='havok-swept-capsule';
@@ -443,6 +452,7 @@ adventure=installPlayable({
  onInteract:position=>sharedActivities?.onInteract(position)===true,
  getMovementSpeedMultiplier:()=>sharedActivities?.movementSpeedMultiplier?.()??1,
  getTerrainHeight:(x,z)=>geography?.terrain?.heightAtLocal(x,z),
+ getMeshSupportHeight:(x,z)=>geography?.terrain?.meshSupportAtLocal?.(x,z),
  getInteriorManager:()=>geography?.interiorManager
 });
 const hud=createBabylonHud(scene,qa);
@@ -635,7 +645,9 @@ scene.onBeforeRenderObservable.add(()=>{
   if(blobShadows){
     blobShadows.setEnabled(isNight||!shadows);
     blobShadows.track('hero',{sizeM:2.2});
-    blobShadows.update('hero',pos.x,(geography?.terrain?.heightAtLocal?.(pos.x,pos.z)??0)+0.06,pos.z);
+    const shadowGround=geography?.terrain?.meshSupportAtLocal?.(pos.x,pos.z)
+     ??geography?.terrain?.heightAtLocal?.(pos.x,pos.z)??0;
+    blobShadows.update('hero',pos.x,shadowGround+0.06,pos.z);
   }
 });
 // --- Share + Family (Row 32) ---------------------------------------------

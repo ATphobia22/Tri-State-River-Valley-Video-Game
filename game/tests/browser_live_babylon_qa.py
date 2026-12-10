@@ -73,8 +73,10 @@ def verify(page, device, output):
     terrain = geo["terrain"]
     assert terrain["state"] == "loaded" and terrain["heightRangeMeters"] > 0, (device, terrain)
     assert terrain["imageryReady"] is True, (device, terrain)
-    assert terrain["sourceGridResolution"] == 257 and terrain["surveyAuthority"] is False, (device, terrain)
-    assert terrain["verticalDatumVerified"] is False and terrain["inpaintedFillPct"] == 8.4, (device, terrain)
+    # MV DEM is a 200x200 grid (Phase 1); 257 was the slice grid. The MV
+    # DEM is real USGS 3DEP data with no inpainting (the slice's 8.4% fill).
+    assert terrain["sourceGridResolution"] == 200 and terrain["surveyAuthority"] is False, (device, terrain)
+    assert terrain["verticalDatumVerified"] is False and terrain.get("inpaintedFillPct") is None, (device, terrain)
     assert geo["verticalDatumVerified"] is False, (device, geo)
     assert geo["registered3DTiles"] == 0, (device, geo)
     assert "terrain loaded" in data["status"], "Relative-height terrain must be mounted"

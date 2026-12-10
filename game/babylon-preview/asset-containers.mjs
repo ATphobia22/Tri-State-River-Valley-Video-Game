@@ -14,7 +14,7 @@
  * The hero keeps its SHA-verified ImportMeshAsync path
  * (verified-hero.mjs) and is NOT routed through here.
  */
-import {SceneLoader} from '@babylonjs/core/Loading/sceneLoader.js';
+import {LoadAssetContainerAsync} from '@babylonjs/core/Loading/sceneLoader.js';
 
 export function createAssetStatus() {
   const map = new Map();
@@ -38,18 +38,21 @@ export function createAssetStatus() {
 
 /**
  * Load one GLB into an AssetContainer. `loadContainer` is injectable
- * (SceneLoader.LoadAssetContainerAsync by default) so tests can stub it.
- * The default splits a URL into rootUrl + filename so a blob URL (no
- * extension) still loads with the .glb plugin hint.
+ * (LoadAssetContainerAsync by default) so tests can stub it. The
+ * module-level API takes the full URL as the source, so a blob URL (no
+ * extension) still loads with the .glb plugin hint. (The deprecated
+ * SceneLoader static took rootUrl + filename + scene; passing a leading
+ * null shifted every argument and handed the scene slot a string, which
+ * is why every external GLB failed to load.)
  */
 export async function loadAssetContainer({
   scene, url, id, status = null, timeoutMs = 20000, retries = 1,
   loadContainer = (u, s) => {
-    const idx = u.lastIndexOf('/');
-    const rootUrl = idx >= 0 ? u.slice(0, idx + 1) : '';
-    const file = idx >= 0 ? u.slice(idx + 1) : u;
-    const ext = file.includes('.') ? '.' + file.split('.').pop().split(/[?#]/)[0] : undefined;
-    return SceneLoader.LoadAssetContainerAsync(null, rootUrl, file, s, undefined, ext);
+    // Extension from the filename segment only: a blob URL's origin
+    // (e.g. 127.0.0.1) contains dots but has no file extension.
+    const file = u.split('/').pop().split(/[?#]/)[0];
+    const ext = file.includes('.') ? '.' + file.split('.').pop() : '.glb';
+    return LoadAssetContainerAsync(u, s, {pluginExtension: ext});
   },
   onProgress = null,
 } = {}) {

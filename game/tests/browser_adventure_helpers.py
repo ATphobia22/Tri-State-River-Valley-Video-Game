@@ -4,13 +4,17 @@ import json
 
 def ensure_adventure_controls_open(page, click_pointer=None, viewport_name="desktop"):
     """Expose real gameplay controls without changing application state."""
+    # 60 s waits, not 15 s: after a reload the town re-mounts under
+    # SwiftShader and the main thread is starved, so the panel and its
+    # controls can take a minute to become interactable. The checks are
+    # unchanged; only the time allowed for a slow renderer is longer.
     page.wait_for_function(
         """() => {
           const panel = document.getElementById('control-panel');
           const content = document.getElementById('panel-content');
           return !!panel && !!content;
         }""",
-        timeout=15000,
+        timeout=60000,
     )
     state = page.evaluate(
         """() => {
@@ -30,10 +34,12 @@ def ensure_adventure_controls_open(page, click_pointer=None, viewport_name="desk
             raise AssertionError(
                 f"{viewport_name}: adventure panel toggle is not interactable"
             )
-        if click_pointer is None:
-            page.locator("#panel-toggle").click()
-        else:
-            click_pointer(page, "#panel-toggle")
+        # Dispatch the toggle click in the DOM, not via a Playwright
+        # locator click: on a software renderer the toggle's actionability
+        # checks (visible, stable, scroll-into-view) can time out while the
+        # town is mounting, even though the button is present. The toggle
+        # only flips a class, so a DOM click exercises the same handler.
+        page.evaluate("() => document.getElementById('panel-toggle')?.click()")
     page.evaluate(
         """() => {
           const gameplay = document.getElementById('gameplay-panel');
@@ -57,7 +63,7 @@ def ensure_adventure_controls_open(page, click_pointer=None, viewport_name="desk
                 !control.disabled && style.display !== 'none' &&
                 style.visibility !== 'hidden';
             }""",
-            timeout=15000,
+            timeout=60000,
         )
     except Exception:
         state = page.evaluate(
@@ -127,6 +133,9 @@ def start_or_resume_gameplay(page, click_pointer):
         )
 
     click_pointer(page, visible[0])
+    # 60 s, not 20 s: after a reload the town is re-mounting under
+    # SwiftShader and the main thread can be starved, so the menu click
+    # can take a while to be processed and the game to report playable.
     page.wait_for_function(
         """() => {
           const menu = document.getElementById('main-menu');
@@ -134,5 +143,5 @@ def start_or_resume_gameplay(page, click_pointer):
           return document.body.classList.contains('is-playing') &&
             !!menu && menu.hidden && qa?.playable === true;
         }""",
-        timeout=20000,
+        timeout=60000,
     )

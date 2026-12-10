@@ -156,6 +156,74 @@ export function createGroundSampler(grid) {
   });
 }
 
+/**
+ * Mesh-height sampler matching the MV terrain tile meshes exactly, for the
+ * hero / capsule ground. The tiles triangulate each DEM cell on the b-d
+ * diagonal (u+v<=1 is the (a,b,d) triangle, else (b,d,e)), while the
+ * bilinear sampler smooths over the same cell — so the mesh and the
+ * sampler differ by up to ~0.13 m on steep cells. The Havok capsule rests
+ * on the MESH, so the hero's ground must be the mesh height, not the
+ * bilinear sampler, or the hero visibly floats above (or sinks into) the
+ * terrain the player sees. meshSupportY is the highest mesh height under
+ * a capsule of `radius` centred at (x, z): the support the capsule
+ * actually rests on. The mesh is one plane per ~46 m cell, so the max
+ * over the small disk is on its rim (sampled) or at a grid vertex inside
+ * it (checked explicitly).
+ */
+export function createMeshGroundSampler(grid) {
+  const g = grid.meta;
+  const [cx, cz] = mvToRepo(COURTHOUSE_POI_V57.x, COURTHOUSE_POI_V57.z);
+  const courthouseFt = demFtAt(grid, cx, cz);
+  const toY = (ft) => (ft - courthouseFt) * FT_TO_M;
+  const ftAtCell = (r, c) => g.minFt + grid.samples[r * g.cols + c] * g.stepFt;
+  const gridPointRepo = (r, c) => {
+    const lon = g.lonMin + (c / (g.cols - 1)) * (g.lonMax - g.lonMin);
+    const lat = g.latMax - (r / (g.rows - 1)) * (g.latMax - g.latMin);
+    return [
+      (lon - COURTHOUSE_LONLAT[0]) / DEG_PER_M_LON,
+      -(lat - COURTHOUSE_LONLAT[1]) / DEG_PER_M_LAT,
+    ];
+  };
+  // Triangle-interpolated mesh height at repo local (x, z).
+  const meshY = (x, z) => {
+    const [lon, lat] = lonLatToRepoInverse(x, z);
+    const u = ((lon - g.lonMin) / (g.lonMax - g.lonMin)) * (g.cols - 1);
+    const v = ((g.latMax - lat) / (g.latMax - g.latMin)) * (g.rows - 1);
+    const uc = clamp(u, 0, g.cols - 1.001);
+    const vc = clamp(v, 0, g.rows - 1.001);
+    const x0 = Math.floor(uc);
+    const y0 = Math.floor(vc);
+    const fx = uc - x0;
+    const fy = vc - y0;
+    const Ha = toY(ftAtCell(y0, x0));
+    const Hb = toY(ftAtCell(y0, x0 + 1));
+    const Hd = toY(ftAtCell(y0 + 1, x0));
+    const He = toY(ftAtCell(y0 + 1, x0 + 1));
+    if (fx + fy <= 1) return Ha + (Hb - Ha) * fx + (Hd - Ha) * fy;
+    return He + (Hb - He) * (1 - fy) + (Hd - He) * (1 - fx);
+  };
+  const meshSupportY = (x, z, radius = 0.8) => {
+    let best = meshY(x, z);
+    const ring = 16;
+    for (let i = 0; i < ring; i++) {
+      const a = (i / ring) * Math.PI * 2;
+      best = Math.max(best, meshY(x + Math.cos(a) * radius, z + Math.sin(a) * radius));
+    }
+    // A grid vertex inside the disk can be higher than the rim.
+    const [lon, lat] = lonLatToRepoInverse(x, z);
+    const u = ((lon - g.lonMin) / (g.lonMax - g.lonMin)) * (g.cols - 1);
+    const v = ((g.latMax - lat) / (g.latMax - g.latMin)) * (g.rows - 1);
+    const x0 = Math.floor(clamp(u, 0, g.cols - 1.001));
+    const y0 = Math.floor(clamp(v, 0, g.rows - 1.001));
+    for (const [r, c] of [[y0, x0], [y0, x0 + 1], [y0 + 1, x0], [y0 + 1, x0 + 1]]) {
+      const [vx, vz] = gridPointRepo(r, c);
+      if (Math.hypot(vx - x, vz - z) <= radius) best = Math.max(best, toY(ftAtCell(r, c)));
+    }
+    return best;
+  };
+  return Object.freeze({meshY, meshSupportY, courthouseFt});
+}
+
 /** Decode one MV building record into repo-frame geometry + resolved values. */
 export function decodeBuilding(raw, index, platformRec) {
   const ox = raw[0] * 0.25;

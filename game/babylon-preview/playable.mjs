@@ -4,7 +4,7 @@ import {chooseHeroAction} from './hero-contract.mjs';
 import {createJumpController} from './jump-controller.mjs';
 import {createScoutCompanion} from './scout-companion.mjs';
 /** Illustrative world gameplay; never reports unsurveyed locations as authoritative geography. */
-export function installPlayable({scene,engine,camera,qa,onDiscover=null,onInteract=null,getMovementSpeedMultiplier=()=>1,getTerrainHeight=()=>0,getInteriorManager=()=>null}){
+export function installPlayable({scene,engine,camera,qa,onDiscover=null,onInteract=null,getMovementSpeedMultiplier=()=>1,getTerrainHeight=()=>0,getMeshSupportHeight=()=>null,getInteriorManager=()=>null}){
  const game=createAdventure({storage:getBrowserStorage(window)});
  const jumpController=createJumpController();
  let lastPersistedPosition={...game.snapshot().position};
@@ -16,6 +16,16 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,onIntera
  const markers=new Map();
  qa.interiorState='outside';
  function groundSample(x,z){
+  // The hero / capsule ground is the terrain MESH support (highest mesh
+  // height under the capsule), not the bilinear sampler: the Havok capsule
+  // rests on the mesh, and the two differ by up to ~0.13 m on steep DEM
+  // cells. Using the sampler here made the hero float above (or sink into)
+  // the visible terrain. Falls back to the sampler when no mesh support
+  // is provided (non-MV terrain).
+  try{
+   const meshHeight=getMeshSupportHeight(x,z);
+   if(Number.isFinite(meshHeight))return {height:meshHeight,sampled:true};
+  }catch{/* fall through to the sampler */}
   try{
    const height=getTerrainHeight(x,z),sampled=Number.isFinite(height);
    return {height:sampled?height:0,sampled};
@@ -217,19 +227,35 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,onIntera
    if(currentPhysics && Number.isFinite(currentPhysics.y)){
     const horizontal=physicsCharacterController.moveBy(displacement)||currentPhysics;
     const targetGround=groundSample(horizontal.x,horizontal.z).height;
-    const targetY=targetGround+1.5+jumpState.height;
+    // The controller keeps the capsule keepDistance above its support; the
+    // vertical target includes it so the capsule never penetrates the mesh
+    // (a penetration is pushed back out by the solver, and under a slow
+    // renderer that recovery velocity integrates over seconds and launches
+    // the capsule metres into the air — the hero float).
+    const keepDistance=Number.isFinite(physicsCharacterController.keepDistance)
+     ?physicsCharacterController.keepDistance:0.05;
+    const targetY=targetGround+keepDistance+1.5+jumpState.height;
     const verticalDelta=targetY-horizontal.y;
+    // Descend by teleport, not by moveBy: Babylon's character controller
+    // (PhysicsCharacterController.moveWithCollisions) treats a ground
+    // contact ahead of the capsule as immediate support and removes the
+    // downward velocity, so a downward moveBy is a no-op and the capsule
+    // can only ever rise. teleportTo sets Y directly; the target is the
+    // exact mesh support + keepDistance, so it never penetrates and the
+    // next horizontal move cannot launch it.
     let moved=Math.abs(verticalDelta)>.005
-     ?(physicsCharacterController.moveBy({x:0,y:verticalDelta,z:0})||horizontal):horizontal;
+     ?(physicsCharacterController.teleportTo({x:horizontal.x,y:targetY,z:horizontal.z})||horizontal):horizontal;
     let actualGround=groundSample(moved.x,moved.z).height;
     if(!jumpState.grounded && jumpState.state==='descending' &&
-       moved.y<=actualGround+1.5+.09)jumpState=jumpController.land();
-    // Keep the visible capsule aligned with the actual Havok support height, including
-    // standing on a curb or ramp above the sampled terrain surface.
-    const supportOffset=moved.y-actualGround-1.5;
-    jumpHeight=supportOffset>.005?supportOffset:0;
+       moved.y<=actualGround+keepDistance+1.5+.09)jumpState=jumpController.land();
+    // The hero's lift is the kinematic jump only. The capsule's support
+    // offset above the (bilinear) sampler is a diagnostic now, not the
+    // hero's height: the hero's ground IS the mesh support, so standing
+    // on a curb or ramp is already accounted for by groundSample.
+    qa.supportOffsetMeters=moved.y-actualGround-keepDistance-1.5;
+    jumpHeight=jumpState.height;
     if(!game.setPosition(moved.x,moved.z,false)){
-     physicsCharacterController.teleportTo({x:before.x,y:groundAt(before.x,before.z)+1.5+jumpHeight,z:before.z});
+     physicsCharacterController.teleportTo({x:before.x,y:groundAt(before.x,before.z)+keepDistance+1.5+jumpHeight,z:before.z});
      snapshot=game.snapshot();
     }else snapshot=game.snapshot();
    }else{

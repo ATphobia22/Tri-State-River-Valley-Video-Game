@@ -55,6 +55,30 @@ test('DEM decodes and the courthouse datum cross-checks the 257 heightmap', asyn
   assert.ok(sampler.poolY < -18 && sampler.poolY > -18.5);
 });
 
+test('mesh ground matches the tile triangulation and bounds the capsule support', async () => {
+  const {decodeMvGrid, createGroundSampler, createMeshGroundSampler} = await mv;
+  const {data, gridBytes} = loadPack();
+  const grid = decodeMvGrid(gridBytes, data.grid);
+  const sampler = createGroundSampler(grid);
+  const mesh = createMeshGroundSampler(grid);
+  // The tile meshes triangulate each DEM cell on the b-d diagonal; the
+  // mesh height at the spawn (30, 0) is 0.193 m, above the bilinear
+  // sampler's 0.121 m — the gap that floated the hero.
+  assert.ok(Math.abs(mesh.meshY(30, 0) - 0.193) < 0.005, mesh.meshY(30, 0));
+  assert.ok(Math.abs(sampler.groundY(30, 0) - 0.121) < 0.005, sampler.groundY(30, 0));
+  // The capsule support (highest mesh under the 0.8 m footprint) is at or
+  // above the centre mesh height and above the sampler at the spawn.
+  assert.ok(mesh.meshSupportY(30, 0) >= mesh.meshY(30, 0));
+  assert.ok(Math.abs(mesh.meshSupportY(30, 0) - 0.206) < 0.01, mesh.meshSupportY(30, 0));
+  assert.ok(mesh.meshSupportY(30, 0) > sampler.groundY(30, 0));
+  // The mesh/sampler gap stays small everywhere the hero can walk.
+  for (const [x, z] of [[0, 0], [0, 19.5], [100, -100], [-200, 300], [-38, 49]]) {
+    assert.ok(Math.abs(mesh.meshY(x, z) - sampler.groundY(x, z)) < 0.2,
+      `mesh/sampler gap at (${x},${z}): ${mesh.meshY(x, z) - sampler.groundY(x, z)}`);
+    assert.ok(mesh.meshSupportY(x, z) >= mesh.meshY(x, z) - 1e-9);
+  }
+});
+
 test('platform values apply: matched buildings take platform height/ground', async () => {
   const {decodeBuilding} = await mv;
   const {data, platform} = loadPack();

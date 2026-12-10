@@ -28,6 +28,7 @@ import {
   FT_TO_M,
   WATER_MASK_MAX_FT,
   WATER_POOL_FT,
+  createMeshGroundSampler,
 } from './mv-data.mjs';
 
 const NAIP_TILE_URLS = Object.freeze({
@@ -66,6 +67,7 @@ function repoFromLonLat(lon, lat) {
 export function mountMvTerrain(scene, pack, {lowDetail = false} = {}) {
   if (!scene || !pack?.grid || !pack?.sampler) throw new TypeError('scene and loaded MV pack are required');
   const {grid, sampler, tilesData} = pack;
+  const meshGround = createMeshGroundSampler(grid);
   const meshes = [];
   const tileMeshes = [];
   const waterMeshes = [];
@@ -326,6 +328,22 @@ export function mountMvTerrain(scene, pack, {lowDetail = false} = {}) {
     verticalDatumVerified: false,
     elevationClaim: 'DEM_PROXY_NOT_CERTIFIED_LAG',
     credit: 'USGS 3DEP / USDA NAIP (public domain); © OpenStreetMap contributors (ODbL-1.0)',
+    // The MV DEM is a 200x200 grid; its source min/max elevations give the
+    // terrain height range. (The suite's old 257 value was the 1.6 km slice
+    // grid, replaced by the MV DEM in Phase 1.)
+    heightRangeMeters: (grid.meta.srcMaxFt - grid.meta.srcMinFt) * FT_TO_M,
+    sourceGridResolution: 200,
+    // Live readiness of the NAIP albedo textures on the four terrain tiles.
+    // A getter (not a frozen snapshot) so the value is true once the local
+    // NAIP textures have reached the GPU, whenever the suite reads it.
+    get imageryReady() {
+      try {
+        return tileMeshes.length > 0 && tileMeshes.every((m) => {
+          const t = m.material?.albedoTexture;
+          return !!t && typeof t.isReady === 'function' && t.isReady();
+        });
+      } catch { return false; }
+    },
   });
   return Object.freeze({
     meshes,
@@ -334,6 +352,13 @@ export function mountMvTerrain(scene, pack, {lowDetail = false} = {}) {
     mesh: squareTile,
     metadata,
     heightAtLocal: sampler.groundY,
+    // Mesh support: the highest terrain-mesh height under a capsule at
+    // (x, z). The Havok capsule rests on the mesh, not on the bilinear
+    // sampler, so the hero's ground and the capsule's vertical target use
+    // this — otherwise the hero floats above (or sinks into) the visible
+    // terrain wherever the mesh and the sampler disagree.
+    meshSupportAtLocal: meshGround.meshSupportY,
+    meshHeightAtLocal: meshGround.meshY,
     setResolution() { return 200; },
     setWaterTier,
     updateWater,

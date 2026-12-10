@@ -21,8 +21,8 @@ body{font-size:calc(1rem * var(--game-font-scale))}
 #game-cue{position:fixed;left:50%;bottom:180px;transform:translateX(-50%);z-index:8;color:#ffe28b;text-shadow:0 1px 3px #000}
 #game-joystick{position:fixed;z-index:7;width:110px;height:110px;margin:-55px 0 0 -55px;border:2px solid rgba(232,199,102,.8);border-radius:50%;background:rgba(6,12,16,.35);touch-action:none;pointer-events:none}
 #game-joystick-knob{position:absolute;left:50%;top:50%;width:48px;height:48px;transform:translate(-50%,-50%);border-radius:50%;background:rgba(232,199,102,.85)}
-#game-actions{position:fixed;right:12px;bottom:12px;z-index:6;display:flex;flex-wrap:wrap;gap:8px;max-width:min(94vw,520px);justify-content:flex-end}
-#game-actions button{min-width:48px;min-height:48px;min-height:48px;border-radius:10px;border:1px solid #e8c766;background:rgba(6,12,16,.78);color:#fff;padding:8px 10px;touch-action:none}
+#game-actions{position:fixed;right:12px;top:76px;z-index:6;display:flex;flex-wrap:wrap;gap:8px;max-width:min(94vw,520px);justify-content:flex-end;pointer-events:none}
+#game-actions button{min-width:48px;min-height:48px;min-height:48px;border-radius:10px;border:1px solid #e8c766;background:rgba(6,12,16,.78);color:#fff;padding:8px 10px;touch-action:none;pointer-events:auto}
 #game-drive-pad{display:none;gap:6px}
 body[data-game-mode="drive"] #game-drive-pad{display:flex}
 #game-mode-bar{position:fixed;left:12px;bottom:12px;z-index:6;display:flex;flex-wrap:wrap;gap:8px;max-width:60vw}

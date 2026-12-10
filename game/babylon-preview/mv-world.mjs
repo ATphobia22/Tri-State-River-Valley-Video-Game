@@ -175,6 +175,8 @@ export async function mountMvWorld(scene, {signal, onProgress, lowDetail = false
     get overlayMesh() { return null; },
     get resolution() { return 200; },
     heightAtLocal: pack.sampler.groundY,
+    meshSupportAtLocal: terrain.meshSupportAtLocal,
+    meshHeightAtLocal: terrain.meshHeightAtLocal,
     groundHeightFt: pack.sampler.groundFt,
     setResolution() { return 200; },
     dispose() {

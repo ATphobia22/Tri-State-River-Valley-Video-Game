@@ -446,7 +446,12 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129,onProgr
    townInteriors:townInteriors?.metadata??Object.freeze({state:'unavailable',roomCount:0,enterableCount:0,surveyAuthority:false}),
    externalTownAssets,
    horizontalCRS:'EPSG:4326',verticalDatumVerified:false,registered3DTiles:0,
-   terrain:terrain?.metadata||Object.freeze({state:'unavailable',error:terrainError||'mv-world-unavailable',surveyAuthority:false,verticalDatumVerified:false}),
+   // The geography's terrain is the TERRAIN metadata (DEM/NAIP: state,
+   // heightRangeMeters, imageryReady, sourceGridResolution) — the shape
+   // the acceptance suite expects. The MV world's metadata (which nests
+   // the terrain metadata under .terrain) stays available as mvWorld.
+   terrain:terrain?.metadata?.terrain||Object.freeze({state:'unavailable',error:terrainError||'mv-world-unavailable',surveyAuthority:false,verticalDatumVerified:false}),
+   mvWorld:terrain?.metadata||null,
    note:'Full-town MV real-data world (200x200 DEM, 4,429 platform-height buildings, 719 OSM roads) with a project-original landmark; no survey authority'});
  });
  const environmentListener=event=>setEnvironment(event?.detail||{});

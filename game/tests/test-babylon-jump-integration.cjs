@@ -11,7 +11,10 @@ test('live Babylon player jump is wired to keyboard, mobile HUD, Havok and anima
  assert.match(playable,/createJumpController/);
  assert.match(playable,/key===' '/);
  assert.match(playable,/jumpController\.step\(dt\)/);
- assert.match(playable,/moveBy\(\{x:0,y:verticalDelta,z:0\}\)/);
+ // Vertical correction teleports the capsule Y (not moveBy): Babylon's
+ // character controller removes the downward velocity toward a ground
+ // contact, so a downward moveBy is a no-op and the capsule can only rise.
+ assert.match(playable,/teleportTo\(\{x:horizontal\.x,y:targetY,z:horizontal\.z\}\)/);
  assert.match(playable,/chooseHeroAction\(traveled,dt,sprint,jumpState\.state\)/);
  assert.match(playable,/jumpButton\?\.addEventListener\('click',requestJump\)/);
  assert.match(html,/id="jump-button"/);

@@ -313,6 +313,9 @@ export async function createPhysicsRuntime(scene, {
       moveBy,
       teleportTo,
       getPosition: readPosition,
+      // The controller keeps the capsule this far above a supporting surface;
+      // the game needs the real value so its vertical target never fights it.
+      keepDistance: controller.keepDistance,
       dispose() {
         if (controllerDisposed) return;
         controllerDisposed = true;
