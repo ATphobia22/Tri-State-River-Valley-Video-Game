@@ -74,10 +74,10 @@ GitHub publishes immutable source archives for any commit or tag:
 
 ```bash
 # Authenticated; pin to the exact main SHA under gate
-MAIN_SHA="$(gh api "repos/${OWNER}/${REPO}/commits/main" --jq .sha)"
 OWNER=ATphobia22
 REPO=Tri-State-River-Valley-Video-Game
 TAG=v2.0.0
+MAIN_SHA="$(gh api "repos/${OWNER}/${REPO}/commits/main" --jq .sha)"
 
 # Refresh and verify the exact SHA only after Production CI and the main-branch Pages deploy are green.
 # Do not tag the audited pre-fix baseline b22c444: its Vite build is currently failing.
