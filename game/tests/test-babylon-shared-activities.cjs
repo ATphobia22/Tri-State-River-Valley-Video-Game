@@ -124,3 +124,37 @@ test('river pier interaction zone includes the tested slow-renderer approach dis
  assert.equal(canUseActivity('fish',{x:-60,z:49}),false);
  assert.equal(canUseActivity('fish',{x:-38,z:70}),false);
 });
+
+
+test('legacy family wallet migrates once, preserves full currency, and never reimports after slot loss',async()=>{
+ const storage=memory();
+ storage.setItem('rv-family-progress-v1',JSON.stringify({
+  version:3,inventory:{coins:45000,fish:2,corn:3,venison:1,meals:4},
+  scout:{bond:8,trackingLevel:2,commands:{fetch:3}}
+ }));
+ const {session}=await setup(storage);
+ const migrated=session.snapshot().save;
+ assert.equal(migrated.coins,45000);
+ assert.equal(migrated.inventory.fish,2);
+ assert.equal(migrated.inventory.corn,3);
+ assert.equal(migrated.inventory.game,1);
+ assert.equal(migrated.inventory.meals,4);
+ assert.equal(storage.getItem('rv-family-progress-v1-migrated'),'1');
+ assert.ok(storage.getItem('river-family-adventure-v1-slot-0'));
+ storage.map.delete('river-family-adventure-v1-slot-0');
+ const reopened=await setup(storage);
+ assert.equal(reopened.session.snapshot().save.coins,0);
+ assert.equal(reopened.session.snapshot().save.inventory.fish,0);
+ assert.equal(storage.getItem('rv-family-progress-v1-migrated'),'1');
+});
+
+test('an existing canonical family slot stays authoritative when legacy data remains',async()=>{
+ const storage=memory();
+ storage.setItem('rv-family-progress-v1',JSON.stringify({inventory:{coins:45000,fish:9}}));
+ const canonical=C.gainReward(C.freshSave('Canonical family'),620,0);
+ storage.setItem('river-family-adventure-v1-slot-0',JSON.stringify(canonical));
+ const {session}=await setup(storage);
+ assert.equal(session.snapshot().save.coins,620);
+ assert.equal(session.snapshot().save.inventory.fish,0);
+ assert.equal(storage.getItem('rv-family-progress-v1-migrated'),'1');
+});
