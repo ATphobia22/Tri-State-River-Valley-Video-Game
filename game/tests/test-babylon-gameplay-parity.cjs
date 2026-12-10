@@ -181,7 +181,9 @@ test('QA save seeding is routed through IndexedDB and only exposed in explicit p
  assert.match(ui,/function seedSaveSlot\(slot,value\)/);
  assert.match(ui,/saveStorage\.setItem\('river-family-adventure-v1-slot-'\+slot/);
  assert.match(ui,/core\.validateSave\(value\)/);
- assert.match(main,/if\(physicsQaMode\)qa\.seedSaveSlot=\(slot,save\)=>sharedActivities\.seedSaveSlot\(slot,save\)/);
+ assert.match(main,/if\(physicsQaMode\)\{\s*qa\.seedSaveSlot=\(slot,save\)=>sharedActivities\.seedSaveSlot\(slot,save\);\s*qa\.enterActivity=id=>\{\s*const result=sharedActivities\.enterActivity\(id\);\s*qa\.activityDeepLink=result;/);
+ assert.match(main,/qa\.seedSaveSlot/);
+ assert.match(main,/qa\.enterActivity/);
 });
 
 
