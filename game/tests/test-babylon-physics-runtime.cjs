@@ -21,8 +21,10 @@ test('Havok Physics V2 dependency is exactly pinned with MIT package and SIMD fa
  assert.equal(supportsWasmSimd({validate:()=>false}),false);
  assert.equal(supportsWasmSimd({validate:()=>true}),true);
  assert.equal(typeof supportsWasmSimd(),'boolean');
+ assert.equal(resolveHavokWasmUrl('HavokPhysics.wasm','https://game.example.test/assets/'),
+  'https://game.example.test/assets/HavokPhysics.wasm');
  assert.ok(String(resolveHavokWasmUrl('HavokPhysics.wasm')).includes('HavokPhysics.wasm'));
- assert.equal(resolveHavokWasmUrl('not-wasm.js'),'not-wasm.js');
+ assert.equal(resolveHavokWasmUrl('not-wasm.js','https://game.example.test/assets/'),'not-wasm.js');
 });
 
 test('Havok creates real static and dynamic bodies and reports bounded world colliders',async t=>{
@@ -106,6 +108,9 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
  assert.ok(source.includes('new HavokPlugin(true, havok)'));
  assert.ok(source.includes('locateFile'));
  assert.ok(source.includes('resolveHavokWasmUrl'));
+ assert.ok(source.includes('locateFile: (file) => resolveHavokWasmUrl(file, prefix)') ||
+  source.includes('locateFile: (file, prefix) => resolveHavokWasmUrl(file, prefix)'),
+  'Havok WASM URLs must resolve relative to the package loader prefix');
  assert.ok(source.includes('applyStaticMeshPerf'));
  assert.ok(source.includes('PhysicsShapeType.MESH'));
  assert.ok(source.includes('maxBuildingColliders'));

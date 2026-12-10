@@ -6,10 +6,12 @@ import {PhysicsAggregate} from '@babylonjs/core/Physics/v2/physicsAggregate.js';
 import {PhysicsCharacterController} from '@babylonjs/core/Physics/v2/characterController.js';
 import {PhysicsShapeType} from '@babylonjs/core/Physics/v2/IPhysicsEnginePlugin.js';
 import {applyStaticMeshPerf} from './engine-bootstrap.mjs';
-import {supportsWasmSimd, WASM_SIMD_POLICY} from './wasm-simd.mjs';
 
-export {supportsWasmSimd, WASM_SIMD_POLICY};
-
+const SIMD_PROBE = new Uint8Array([
+  0x00,0x61,0x73,0x6d,0x01,0x00,0x00,0x00,0x01,0x05,0x01,0x60,0x00,0x01,0x7b,
+  0x03,0x02,0x01,0x00,0x0a,0x16,0x01,0x14,0x00,0xfd,0x0c,
+  0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x0b
+]);
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 const clamp = (value,min,max) => Math.min(max,Math.max(min,value));
 const vector = value => new Vector3(
@@ -28,26 +30,32 @@ export const HAVOK_RUNTIME_POLICY = Object.freeze({
   dynamicGameplayProp: 'fishing-bobber',
   fallback: 'existing deterministic game collision and ground sampling',
   simdRequired: true,
-  iosMinimumForWasmSimd: WASM_SIMD_POLICY.iosMinimum,
-  simdDetection: WASM_SIMD_POLICY.method,
-  simdReference: WASM_SIMD_POLICY.reference,
+  iosMinimumForWasmSimd: '16.4',
   wasmLoading: 'npm package + Vite assetsInclude; locateFile prefers same-origin WASM, never CDN',
   staticColliderPerf: 'freezeWorldMatrix + doNotSyncBoundingInfo on owned invisible colliders'
 });
 
+/** A feature-level WebAssembly SIMD probe; no user-agent sniffing or inferred hardware claims. */
+export function supportsWasmSimd(wasm = globalThis.WebAssembly) {
+  try {
+    return typeof wasm?.validate === 'function' && wasm.validate(SIMD_PROBE);
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Resolve Havok WASM for Vite production builds without CDN.
- * Tries import.meta.url-relative candidates used by @babylonjs/havok ESM,
- * then falls back to the default filename so the package's internal loader
- * can still resolve when the bundler inlines the path.
+ * Resolve Havok WASM relative to the ESM package directory supplied by
+ * Emscripten's locateFile callback. The second argument is the package's
+ * scriptDirectory; resolving against this prefix avoids accidentally looking
+ * beside this wrapper chunk when Vite splits the runtime into separate files.
  */
-export function resolveHavokWasmUrl(file) {
+export function resolveHavokWasmUrl(file, prefix = import.meta.url) {
   const name = typeof file === 'string' && file ? file : 'HavokPhysics.wasm';
   if (!name.endsWith('.wasm')) return name;
+  const base = typeof prefix === 'string' && prefix ? prefix : import.meta.url;
   try {
-    // Primary: Vite emits the wasm as an asset next to the chunk when the
-    // package is excluded from optimizeDeps and assetsInclude covers *.wasm.
-    return new URL(name, import.meta.url).href;
+    return new URL(name, base).href;
   } catch {
     return name;
   }
@@ -107,7 +115,7 @@ export async function createPhysicsRuntime(scene, {
   let plugin;
   try {
     const havok = await HavokPhysics({
-      locateFile: (file) => resolveHavokWasmUrl(file),
+      locateFile: (file, prefix) => resolveHavokWasmUrl(file, prefix),
     });
     if (signal?.aborted || scene.isDisposed) return disabledRuntime('initialization-cancelled');
     // true = use delta time from the scene (Babylon recommended for games)

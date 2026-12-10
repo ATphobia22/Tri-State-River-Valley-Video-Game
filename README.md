@@ -8,7 +8,7 @@ Family-friendly 3D browser adventure inspired by **Mount Vernon, Posey County, I
 | --- | --- |
 | **Version** | **2.0.0** (`game/package.json`) |
 | **Runtime** | **Babylon.js 9.37.2** only |
-| **Graphics** | WebGPU preferred → WebGL2 fallback (WebGL1 disabled) |
+| **Graphics** | WebGL2 primary · WebGPU opt-in · WebGL1 low-tier fallback |
 | **Physics** | Havok V2 when WASM SIMD is available |
 | **Three.js** | **Removed** from production build, test, and deploy |
 | **Pages deploy** | [Deployment history and status](https://github.com/ATphobia22/Tri-State-River-Valley-Video-Game/actions/workflows/deploy-pages.yml) |

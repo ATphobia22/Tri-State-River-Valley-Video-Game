@@ -372,9 +372,12 @@ export async function installSharedActivities({scene,adventure,qa}){
    position:storefront.metadata.position,interactionRadius:storefront.metadata.interactionRadius,
    renderedMeshes:storefront.metadata.renderedMeshes,currency:s.save.coins,
    equipment:[...s.save.progression.ownedEquipment],equipped:{...s.save.progression.equipped},
-   skills:{...s.save.progression.skills},items:{...s.save.progression.items}};
+   skills:{...s.save.progression.skills},items:{...s.save.progression.items},
+   bond:s.save.scoutBond,xp:s.save.xp};
   qa.activities.gathering={name:'The Gathering',position:{x:ACTIVITY_SITES.cook.x,z:ACTIVITY_SITES.cook.z},
-   storefront:'Tuckers Sporting Goods',shopDistance:Math.hypot(pos.x-TUCKERS_SHOP_SITE.x,pos.z-TUCKERS_SHOP_SITE.z)};
+   storefront:'Tuckers Sporting Goods',
+   storefrontCollisionFootprints:storefront.metadata.collisionFootprints.length,
+   shopDistance:Math.hypot(pos.x-TUCKERS_SHOP_SITE.x,pos.z-TUCKERS_SHOP_SITE.z)};
   const savedScoutCommand=s.save.progression.scout.command;
   if(savedScoutCommand!==activeScoutCommand){
    companion.setCommand(savedScoutCommand,performance.now());activeScoutCommand=savedScoutCommand;

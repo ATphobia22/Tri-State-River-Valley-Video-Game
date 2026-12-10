@@ -122,3 +122,16 @@ test('legacy family minigame key remains readable for one-time canonical save mi
  assert.equal(saves.getItem('river-family-adventure-v1-slot-0'),null);
  await saves.close();
 });
+
+
+test('one-time legacy migration marker survives IndexedDB reload without localStorage',async()=>{
+ const {openSaveStorage,LEGACY_SHARED_SAVE_MIGRATION_KEY}=await load;
+ const idb=fakeIndexedDB();
+ const first=await openSaveStorage({indexedDB:idb,localStorage:memoryStorage()});
+ assert.equal(first.setItem(LEGACY_SHARED_SAVE_MIGRATION_KEY,'1'),true);
+ await first.flush();
+ await first.close();
+ const second=await openSaveStorage({indexedDB:idb,localStorage:memoryStorage()});
+ assert.equal(second.getItem(LEGACY_SHARED_SAVE_MIGRATION_KEY),'1');
+ await second.close();
+});

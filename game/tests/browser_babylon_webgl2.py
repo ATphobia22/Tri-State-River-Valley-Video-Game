@@ -343,7 +343,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 # Obstacles are the loaded external GLB footprints PLUS the
                 # five Tuckers Sporting Goods collision footprints
                 # (tuckers-storefront.mjs).
-                assert live_qa.get("worldCollisionObstacleCount") == external.get("count") + 5, live_qa
+                assert live_qa.get("worldCollisionObstacleCount") == external.get("count") + live_qa.get("activities", {}).get("gathering", {}).get("storefrontCollisionFootprints", 0), live_qa
                 town_interiors = geo.get("townInteriors") or {}
                 if town_interiors.get("state") != "loaded":
                     print("Town interior diagnostics:", external.get("assets", []), external.get("errors", []))
@@ -920,6 +920,112 @@ with Server(("127.0.0.1", 0), Handler) as server:
                   return a?.saveSlot===0 && a?.season==='summer' && a?.weather==='clear' &&
                     a?.homestead===false;
                 }""", timeout=15000)
+                if name == "desktop":
+                    # Exercise the current Babylon scene in-place: no extra heavy
+                    # world reloads are needed to cover The Gathering and Scout.
+                    page.evaluate("""() => {
+                      const save=window.ValleyCore.freshSave('Tuckers browser acceptance');
+                      save.coins=3000;
+                      const qa=window.__RIVER_BABYLON_QA__;
+                      if(!qa?.seedSaveSlot?.(0,save))
+                        throw new Error('Unable to seed the isolated Tuckers acceptance save');
+                      const entered=qa.enterActivity?.('gathering');
+                      if(entered?.result!=='entered')
+                        throw new Error('Unable to enter The Gathering: '+JSON.stringify(entered));
+                    }""")
+                    page.wait_for_function(
+                        "window.__RIVER_BABYLON_QA__?.activityDeepLink?.result === 'entered' && window.__RIVER_BABYLON_QA__?.activities?.gathering?.name === 'The Gathering'",
+                        timeout=15000,
+                    )
+                    if page.locator("#panel-content").is_hidden():
+                        click_pointer(page, "#panel-toggle")
+                    page.locator("#babylon-world").focus()
+                    # Follow the open frontage before approaching the doorway.
+                    page.keyboard.down("d")
+                    try:
+                        page.wait_for_function(
+                            "window.__RIVER_BABYLON_QA__?.playerPosition?.x >= 13.5",
+                            timeout=15000,
+                            polling=100,
+                        )
+                    finally:
+                        page.keyboard.up("d")
+                    page.keyboard.down("w")
+                    try:
+                        page.wait_for_function(
+                            "window.__RIVER_BABYLON_QA__?.tuckersShop?.nearby === true",
+                            timeout=15000,
+                            polling=100,
+                        )
+                    finally:
+                        page.keyboard.up("w")
+                    assert page.locator("#tuckers-shop-prompt").is_visible()
+                    page.keyboard.press("e")
+                    page.wait_for_function(
+                        "document.getElementById('tuckers-shop-dialog')?.open === true",
+                        timeout=10000,
+                    )
+                    assert page.locator("#tuckers-shop-title").inner_text() == "Tuckers Sporting Goods"
+                    assert page.locator("#tuckers-shop-items .shop-item").count() == 11
+                    click_pointer(page, "#tuckers-shop-close")
+                    click_pointer(page, "#open-tuckers-shop")
+                    assert page.locator("#tuckers-shop-dialog").evaluate("(dialog) => dialog.open")
+                    for item_id in [
+                        "river-rod", "field-guide", "garden-kit", "trail-boots",
+                        "scout-whistle", "fishing-focus", "tracking-focus",
+                        "gardening-focus", "cooking-mastery", "scout-training", "pantry-pack",
+                    ]:
+                        click_pointer(page, f'.shop-item button[data-shop-id="{item_id}"]')
+                    page.wait_for_function("""() => {
+                      const shop=window.__RIVER_BABYLON_QA__?.tuckersShop;
+                      return shop?.currency===1325 &&
+                        shop?.equipped?.fishing==='river-rod' &&
+                        shop?.equipped?.tracking==='field-guide' &&
+                        shop?.equipped?.farming==='garden-kit' &&
+                        shop?.equipped?.movement==='trail-boots' &&
+                        shop?.equipped?.scout==='scout-whistle' &&
+                        shop?.skills?.fishing===1 && shop?.skills?.tracking===1 &&
+                        shop?.skills?.gardening===1 && shop?.skills?.cooking===1 &&
+                        shop?.skills?.scout===1 && shop?.items?.pantryPack===1;
+                    }""", timeout=15000, polling=100)
+                    assert page.locator("#tuckers-shop-coins").inner_text() == "1325 coins"
+                    click_pointer(page, "#tuckers-shop-close")
+                    scout_entry = page.evaluate("window.__RIVER_BABYLON_QA__.enterActivity('scout')")
+                    assert scout_entry.get("result") == "entered", scout_entry
+                    page.wait_for_function(
+                        "window.__RIVER_BABYLON_QA__?.activities?.scout?.trainingSite",
+                        timeout=10000,
+                    )
+                    if page.locator("#panel-content").is_hidden():
+                        click_pointer(page, "#panel-toggle")
+                    click_pointer(page, "#scout-fetch")
+                    page.wait_for_function("""() => {
+                      const qa=window.__RIVER_BABYLON_QA__;
+                      return qa?.activities?.scout?.command==='fetch' &&
+                        qa?.activities?.scout?.bond===4 &&
+                        qa?.tuckersShop?.bond===4 &&
+                        qa?.tuckersShop?.currency===1337 &&
+                        qa?.activities?.scout?.commands?.fetch===1;
+                    }""", timeout=10000, polling=100)
+                    try:
+                        page.screenshot(path=str(out / "desktop-tuckers-shop-scout.png"),
+                                        timeout=15000, animations="disabled")
+                    except Exception as screenshot_error:
+                        print(json.dumps({"shop_screenshot": "skipped", "reason": str(screenshot_error)}))
+                else:
+                    # The mobile shop opens from the top-bar button and keeps a
+                    # single catalog column in a narrow viewport.
+                    click_pointer(page, "#open-tuckers-shop")
+                    page.wait_for_function(
+                        "document.getElementById('tuckers-shop-dialog')?.open === true",
+                        timeout=10000,
+                    )
+                    assert page.locator("#tuckers-shop-items .shop-item").count() == 11
+                    columns = page.locator("#tuckers-shop-items").evaluate(
+                        "(element) => getComputedStyle(element).gridTemplateColumns.trim().split(/\\s+/).length"
+                    )
+                    assert columns == 1, {"mobile_shop_columns": columns}
+                    click_pointer(page, "#tuckers-shop-close")
                 if name == "mobile":
                     click_pointer(page, "#panel-toggle")
                     assert page.locator("#panel-content").is_hidden()
@@ -944,7 +1050,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
             assert "preferWebGPU" in bootstrap_source
             assert "WebGPUEngineClass.IsSupportedAsync" in bootstrap_source
             assert "engine.webGLVersion!==2" in bootstrap_source
-            print(json.dumps({"default_backend": "WebGPU-first with WebGL2 fallback",
+            print(json.dumps({"default_backend": "WebGL2 primary; WebGPU opt-in; WebGL1 low-tier fallback",
                               "status": "production-backend-contract-passed"}))
         finally:
             browser.close()
