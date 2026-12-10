@@ -158,3 +158,55 @@ test('an existing canonical family slot stays authoritative when legacy data rem
  assert.equal(session.snapshot().save.inventory.fish,0);
  assert.equal(storage.getItem('rv-family-progress-v1-migrated'),'1');
 });
+
+
+test('Tuckers catalog purchases, minigame upgrades and Scout bonuses persist in the shared family slot',async()=>{
+ const storage=memory();
+ const startingSave=C.gainReward(C.freshSave('Family shop acceptance'),3000,0);
+ storage.setItem('river-family-adventure-v1-slot-0',JSON.stringify(startingSave));
+ const {session}=await setup(storage,()=>10000);
+ const catalog=session.shopCatalog();
+ assert.equal(catalog.length,11);
+ for(const item of catalog){
+  assert.equal(session.purchaseShopItem(item.id).result,'purchased',item.id);
+ }
+ let saved=session.snapshot().save;
+ assert.equal(saved.coins,1325);
+ assert.deepEqual(saved.progression.skills,
+  {fishing:1,tracking:1,gardening:1,cooking:1,scout:1});
+ assert.deepEqual(saved.progression.ownedEquipment.sort(),
+  ['river-rod','field-guide','garden-kit','trail-boots','scout-whistle'].sort());
+ assert.equal(saved.progression.equipped.fishing,'river-rod');
+ assert.equal(saved.progression.equipped.tracking,'field-guide');
+ assert.equal(saved.progression.equipped.farming,'garden-kit');
+ assert.equal(saved.progression.equipped.movement,'trail-boots');
+ assert.equal(saved.progression.equipped.scout,'scout-whistle');
+ assert.equal(saved.progression.items.pantryPack,1);
+ assert.equal(saved.inventory.corn,2);
+ assert.equal(saved.inventory.fish,1);
+ assert.equal(session.movementSpeedMultiplier(),1.15);
+
+ const scout=session.commandScout('fetch',10000);
+ assert.deepEqual({result:scout.result,bond:scout.bond,coins:scout.coins,xp:scout.xp},
+  {result:'commanded',bond:4,coins:12,xp:12});
+ assert.equal(session.snapshot().save.coins,1337);
+
+ assert.equal(session.purchaseShopItem('fishing-focus').result,'purchased');
+ assert.equal(session.shopCatalog().find(item=>item.id==='fishing-focus').level,2);
+ assert.equal(session.purchaseShopItem('fishing-focus').result,'purchased');
+ assert.equal(session.purchaseShopItem('fishing-focus').result,'max-level');
+ assert.equal(session.snapshot().save.progression.skills.fishing,3);
+ assert.equal(session.purchaseShopItem('river-rod').result,'owned');
+
+ const reopened=await setup(storage,()=>20000);
+ saved=reopened.session.snapshot().save;
+ assert.equal(saved.coins,787);
+ assert.equal(saved.progression.skills.fishing,3);
+ assert.equal(saved.progression.skills.scout,1);
+ assert.equal(saved.progression.equipped.movement,'trail-boots');
+ assert.equal(saved.progression.items.pantryPack,1);
+ assert.equal(saved.scoutBond,4);
+ assert.equal(saved.progression.scout.command,'fetch');
+ assert.equal(saved.progression.scout.commands.fetch,1);
+ assert.equal(reopened.session.movementSpeedMultiplier(),1.15);
+});
