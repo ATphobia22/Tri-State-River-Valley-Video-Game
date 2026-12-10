@@ -25,7 +25,9 @@ test('mesh LOD bands scale with quality lodDetailM and keep shell hysteresis', a
   const tile = lod.resolveTileLodRadii(800, 200);
   assert.equal(tile.detailM, 800);
   assert.equal(tile.shellM, 1000);
-  assert.throws(() => lod.resolveTileLodRadii(800, -1));
+  // Negative hysteresis is clamped to the minimum band, not thrown.
+  const clamped = lod.resolveTileLodRadii(800, -1);
+  assert.ok(clamped.shellM > clamped.detailM);
   assert.match(lod.MESH_LOD_POLICY.primaryTownPath, /createTileLodManager/);
 });
 
