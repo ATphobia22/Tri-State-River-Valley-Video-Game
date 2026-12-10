@@ -3,10 +3,12 @@
 **Repository:** `ATphobia22/Tri-State-River-Valley-Video-Game`  
 **Default branch:** `main`  
 **Production version:** `2.0.0` (`game/package.json`)  
-**Main HEAD (gate baseline):** `42e842e1c9604bfbcfd9908b3d8dc9608b9d90b2`  
+**Main HEAD (initial hardening audit):** `b22c44485dbbe5dc610e8baecf346a016a1c9249`  
 **Runtime:** Babylon.js 9.37.2 only (Three.js retired from production build/test/deploy)
 
-This document is the production-grade checklist and runbook for the remaining main-branch engineering gates: publish/verify the original source archive, delete only branches confirmed fully integrated into main, and configure branch protection with required CI checks and review controls.
+This document is the production-grade checklist and runbook for the remaining main-branch engineering gates: publish/verify the original source archive, delete only branches confirmed fully integrated into main, configure branch protection with required CI checks and review controls, and keep the release documentation aligned with the actual renderer and save behavior.
+
+**Audit finding (2026-12-10):** the initial hardening commit `b22c444` passed its Node regression suite (294 passed, 2 skipped) but the `babylon-production` CI job failed during Vite config parsing because a glob string inside a block comment terminated that comment. The build fix and regression tests are in the open branch `fix/havok-vite-comment-and-wasm-prefix-20261210`; do not tag 2.0.0 or claim a production deployment until its PR checks pass, it merges, and the main Pages deployment succeeds.
 
 ---
 
@@ -24,7 +26,7 @@ game/babylon-preview/*
 | Layer | Implementation |
 | --- | --- |
 | Client runtime | Babylon.js 9.37.2, Havok when WASM SIMD available |
-| Graphics path | WebGPU preferred → WebGL2 fallback; WebGL1 disabled |
+| Graphics path | WebGL2 default; WebGPU opt-in via `?renderer=webgpu`; WebGL1 lowest-tier fallback |
 | Packaging | `npm --prefix game run build` + offline ZIP |
 | CI | `game-ci.yml` (npm test, build, Python gates, Playwright WebGL2) |
 | Deploy | `deploy-pages.yml` |
@@ -72,12 +74,14 @@ GitHub publishes immutable source archives for any commit or tag:
 
 ```bash
 # Authenticated; pin to the exact main SHA under gate
-MAIN_SHA=42e842e1c9604bfbcfd9908b3d8dc9608b9d90b2
+MAIN_SHA="$(gh api "repos/${OWNER}/${REPO}/commits/main" --jq .sha)"
 OWNER=ATphobia22
 REPO=Tri-State-River-Valley-Video-Game
 TAG=v2.0.0
 
-# 1) Annotated tag at main HEAD (idempotent if already present)
+# Refresh and verify the exact SHA only after Production CI and the main-branch Pages deploy are green.
+# Do not tag the audited pre-fix baseline b22c444: its Vite build is currently failing.
+# 1) Annotated tag at the verified green main HEAD (idempotent if already present)
 gh api -X POST "repos/${OWNER}/${REPO}/git/refs" \
   -f ref="refs/tags/${TAG}" \
   -f sha="${MAIN_SHA}"
@@ -282,7 +286,7 @@ python -m unittest discover -s game/tests -p test_browser_suite_integrity.py -v
 
 ## 9. Gate completion checklist
 
-- [ ] Tag `v2.0.0` at `42e842e1c9604bfbcfd9908b3d8dc9608b9d90b2`  
+- [ ] Tag `v2.0.0` at the exact main SHA with green Production CI and a successful Pages deploy  
 - [ ] GitHub Release published with notes from `PRODUCTION_RELEASE_2.0.0.md`  
 - [ ] Source archive downloaded and `game/package.json` verified at 2.0.0  
 - [ ] `cleanup-merged-game-branches.yml` run with `dry_run=false`; audit reviewed  
