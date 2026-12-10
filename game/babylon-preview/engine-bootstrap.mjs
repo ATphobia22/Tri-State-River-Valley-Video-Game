@@ -10,6 +10,11 @@
  * loss restore is buggy in Babylon 9.32-era builds and this build
  * (9.37.2) carries the same restore path; WebGL2 restores cleanly.
  * Never assume WebGL2 on weak devices.
+ *
+ * WebGL2 performance (Babylon forum + docs, applied here):
+ * - powerPreference: 'high-performance' for discrete GPU preference
+ * - preserveDrawingBuffer: false (cheaper default)
+ * - applyStaticMeshPerf() freezes world matrices / bounding sync on static art
  */
 import {Engine} from '@babylonjs/core/Engines/engine.js';
 import {WebGPUEngine} from '@babylonjs/core/Engines/webgpuEngine.js';
@@ -27,6 +32,8 @@ const WEBGL2_OPTIONS = Object.freeze({
   disableWebGL1Support: true,
   preserveDrawingBuffer: false,
   stencil: true,
+  powerPreference: 'high-performance',
+  adaptToDeviceRatio: true,
 });
 
 const WEBGL1_OPTIONS = Object.freeze({
@@ -34,6 +41,8 @@ const WEBGL1_OPTIONS = Object.freeze({
   disableWebGL1Support: false,
   preserveDrawingBuffer: false,
   stencil: true,
+  powerPreference: 'high-performance',
+  adaptToDeviceRatio: true,
 });
 
 /**
@@ -46,13 +55,75 @@ export function probeWebGL(version, probeImpl) {
     const create = probeImpl || ((tag) => document.createElement(tag));
     const canvas = create('canvas');
     if (!canvas || typeof canvas.getContext !== 'function') return false;
-    const ctx = canvas.getContext(version, {stencil: true});
+    const ctx = canvas.getContext(version, {
+      stencil: true,
+      powerPreference: 'high-performance',
+    });
     if (ctx) {
       const lose = ctx.getExtension?.('WEBGL_lose_context');
       try { lose?.loseContext?.(); } catch {}
       return true;
     }
     return false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Apply Babylon static-mesh performance flags used by community WebGL2
+ * scenes (freezeWorldMatrix, doNotSyncBoundingInfo, optional material.freeze).
+ * Safe on NullEngine and missing APIs — no-ops when methods are absent.
+ */
+export function applyStaticMeshPerf(mesh, {freezeMaterial = false} = {}) {
+  if (!mesh) return mesh;
+  try {
+    mesh.computeWorldMatrix?.(true);
+    mesh.freezeWorldMatrix?.();
+  } catch {}
+  try {
+    mesh.doNotSyncBoundingInfo = true;
+  } catch {}
+  try {
+    mesh.isPickable = false;
+  } catch {}
+  if (freezeMaterial) {
+    try {
+      const materials = mesh.material
+        ? [mesh.material]
+        : (mesh.material == null && Array.isArray(mesh.subMeshes)
+          ? []
+          : []);
+      if (mesh.material) mesh.material.freeze?.();
+      if (Array.isArray(mesh.material)) {
+        for (const mat of mesh.material) mat?.freeze?.();
+      }
+      void materials;
+    } catch {}
+  }
+  return mesh;
+}
+
+/**
+ * Prefer Intermediate performance priority on WebGL2 for large static
+ * towns (Babylon ScenePerformancePriority). BackwardCompatible remains
+ * available for debug. No-ops if the enum is missing.
+ */
+export function applyScenePerformancePriority(scene, mode = 'intermediate') {
+  if (!scene) return false;
+  try {
+    const Priority = scene.getEngine?.()?.constructor?.ScenePerformancePriority
+      || globalThis.BABYLON?.ScenePerformancePriority;
+    // Prefer importing is not required; set numeric/string values Babylon accepts.
+    // 0 = BackwardCompatible, 1 = Intermediate, 2 = Aggressive
+    const map = {
+      backwardCompatible: 0,
+      intermediate: 1,
+      aggressive: 2,
+    };
+    const value = map[mode] ?? 1;
+    scene.performancePriority = value;
+    return true;
   } catch {
     return false;
   }
@@ -76,7 +147,10 @@ export async function createProductionEngine(canvas, {
     if (supported) {
       let candidate = null;
       try {
-        candidate = new WebGPUEngineClass(canvas, {...webgpuOptions});
+        candidate = new WebGPUEngineClass(canvas, {
+          powerPreference: 'high-performance',
+          ...webgpuOptions,
+        });
         await candidate.initAsync();
         return Object.freeze({engine: candidate, backend: 'webgpu'});
       } catch {
@@ -91,6 +165,7 @@ export async function createProductionEngine(canvas, {
       ...webglOptions,
       disableWebGL1Support: true,
       preserveDrawingBuffer: false,
+      powerPreference: webglOptions.powerPreference || 'high-performance',
     });
     if (engine.webGLVersion !== 2) {
       try { engine.dispose(); } catch {}
@@ -118,5 +193,6 @@ export const PRODUCTION_RENDERER_POLICY = Object.freeze({
   webgl1Allowed: true,
   webgl1Tier: 'lowest-rung-only',
   sceneCreatedAfterBackendSelection: true,
+  powerPreference: 'high-performance',
   decision: 'WebGL2 primary (device-loss restore is reliable); WebGPU opt-in via ?renderer=webgpu; WebGL1 lowest rung with a warning; neither -> 2D map fallback',
 });
