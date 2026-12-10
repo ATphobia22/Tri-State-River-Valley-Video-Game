@@ -8,6 +8,7 @@ export const SAVE_DATABASE_VERSION=1;
 export const SAVE_OBJECT_STORE='slots';
 export const SAVE_SLOT_KEYS=Object.freeze([0,1,2].map(slot=>'river-family-adventure-v1-slot-'+slot));
 export const LEGACY_SHARED_SAVE_KEY='rv-family-progress-v1';
+export const LEGACY_SHARED_SAVE_MIGRATION_KEY='rv-family-progress-v1-migrated';
 
 function safeGet(storage,key){
  try{return storage?.getItem(key)??null;}catch{return null;}
@@ -59,6 +60,8 @@ export async function openSaveStorage(options={}){
  for(const key of SAVE_SLOT_KEYS){const value=safeGet(localStorage,key);if(value!==null)values.set(key,value);}
  const legacyValue=safeGet(localStorage,LEGACY_SHARED_SAVE_KEY);
  if(legacyValue!==null)values.set(LEGACY_SHARED_SAVE_KEY,legacyValue);
+ const migrationValue=safeGet(localStorage,LEGACY_SHARED_SAVE_MIGRATION_KEY);
+ if(migrationValue!==null)values.set(LEGACY_SHARED_SAVE_MIGRATION_KEY,migrationValue);
  if(localStorage)backend='localstorage';
  if(factory&&typeof factory.open==='function'){
   try{
@@ -74,7 +77,7 @@ export async function openSaveStorage(options={}){
    // localStorage is mirrored synchronously before IndexedDB commits. On a
    // reload during an outstanding transaction, prefer that newer backup and
    // reconcile the durable record instead of restoring stale progress.
-   for(const key of SAVE_SLOT_KEYS){
+   for(const key of [...SAVE_SLOT_KEYS,LEGACY_SHARED_SAVE_MIGRATION_KEY]){
     const backup=safeGet(localStorage,key);
     const durable=durableValues.get(key);
     const preferred=backup!==null?backup:durable;
