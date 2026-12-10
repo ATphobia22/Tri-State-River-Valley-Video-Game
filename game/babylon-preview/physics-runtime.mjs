@@ -115,7 +115,7 @@ export async function createPhysicsRuntime(scene, {
   let plugin;
   try {
     const havok = await HavokPhysics({
-      locateFile: (file) => resolveHavokWasmUrl(file),
+      locateFile: (file, prefix) => resolveHavokWasmUrl(file, prefix),
     });
     if (signal?.aborted || scene.isDisposed) return disabledRuntime('initialization-cancelled');
     // true = use delta time from the scene (Babylon recommended for games)
