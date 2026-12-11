@@ -321,6 +321,11 @@ if(physicsQaMode){
   }finally{
    slopeController?.dispose();stepController?.dispose();wallController?.dispose();controlController?.dispose();
    for(const id of ids)physicsRuntime.removeBody(id);
+   // The render-loop attachment path can publish a snapshot while QA
+   // controllers are alive. Refresh after deterministic cleanup so
+   // acceptance observes the live player controller count, not a stale
+   // in-flight test count.
+   qa.physics=physicsRuntime.snapshot();
   }
  };
 }
