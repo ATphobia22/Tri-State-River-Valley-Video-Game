@@ -18,7 +18,7 @@
 export const SETTINGS = Object.freeze({
   low: {scale: .65, shadowMap: 512, maxTiles: 35, vegetation: .25, terrainResolution: 65, hardwareScaling: 1.5},
   medium: {scale: .85, shadowMap: 1024, maxTiles: 70, vegetation: .5, terrainResolution: 129, hardwareScaling: 1.2},
-  high: {scale: 1, shadowMap: 2048, maxTiles: 120, vegetation: .8, terrainResolution: 193, hardwareScaling: 1},
+  high: {scale: 1, shadowMap: 2048, maxTiles: 150, vegetation: .9, terrainResolution: 193, hardwareScaling: 1},
   ultra: {scale: 1, shadowMap: 4096, maxTiles: 180, vegetation: 1, terrainResolution: 257, hardwareScaling: 1},
   cinematic: {scale: 1.5, shadowMap: 4096, maxTiles: 220, vegetation: 1, terrainResolution: 257, hardwareScaling: .67},
 });
@@ -56,9 +56,9 @@ const RUNG_TABLE = [
   // 2 ultra
   {shadowMap: 4096, shadowCascades: 3, shadowRefreshFrames: 6, hardwareScaling: 1, terrainResolution: 257, vegetation: 1, maxTiles: 180, waterTier: 'high', skyTier: 'full', particles: true, propDensity: .9, lodDetailM: 1800},
   // 3
-  {shadowMap: 2048, shadowCascades: 3, shadowRefreshFrames: 12, hardwareScaling: 1, terrainResolution: 193, vegetation: .9, maxTiles: 150, waterTier: 'low', skyTier: 'full', particles: true, propDensity: .85, lodDetailM: 1500},
+  {shadowMap: 2048, shadowCascades: 3, shadowRefreshFrames: 12, hardwareScaling: 1, terrainResolution: 193, vegetation: .95, maxTiles: 160, waterTier: 'high', skyTier: 'full', particles: true, propDensity: .9, lodDetailM: 1800},
   // 4 high
-  {shadowMap: 2048, shadowCascades: 3, shadowRefreshFrames: 30, hardwareScaling: 1, terrainResolution: 193, vegetation: .8, maxTiles: 120, waterTier: 'low', skyTier: 'full', particles: true, propDensity: .8, lodDetailM: 1200},
+  {shadowMap: 2048, shadowCascades: 3, shadowRefreshFrames: 30, hardwareScaling: 1, terrainResolution: 193, vegetation: .9, maxTiles: 150, waterTier: 'high', skyTier: 'full', particles: true, propDensity: .9, lodDetailM: 1800},
   // 5
   {shadowMap: 2048, shadowCascades: 2, shadowRefreshFrames: 30, hardwareScaling: 1.1, terrainResolution: 129, vegetation: .65, maxTiles: 100, waterTier: 'low', skyTier: 'full', particles: true, propDensity: .7, lodDetailM: 1000},
   // 6 medium
