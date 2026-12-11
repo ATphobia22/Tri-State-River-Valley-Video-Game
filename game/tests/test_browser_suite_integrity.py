@@ -18,6 +18,10 @@ class BrowserSuiteIntegrityTests(unittest.TestCase):
         self.assertIn("audio.currentTime>0.05", source)
         self.assertIn("collisionSafe===true", source)
         self.assertIn("performance_profile", source)
+        self.assertIn("PROJECT_PREFIX = \"/Tri-State-River-Valley-Video-Game\"", source)
+        self.assertIn("def translate_path(self, path):", source)
+        self.assertIn("{PROJECT_PREFIX}/babylon-preview.html", source)
+        self.assertIn("route = route[len(PROJECT_PREFIX):]", source)
 
     def test_menu_acceptance_requires_a_real_start_or_resume_action(self):
         source = HELPERS.read_text(encoding="utf-8")
