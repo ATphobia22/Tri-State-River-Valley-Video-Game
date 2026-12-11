@@ -52,7 +52,7 @@ function appendChunked(chunks,sourcePositions,sourceIndices,vertexLimit=50000){
  chunk.items++;
 }
 
-export function mountGeographicStage(scene,{getTerrainResolution=()=>129,onProgress=null,lowDetail=false}={}) {
+export function mountGeographicStage(scene,{getTerrainResolution=()=>129,getQualityRung=()=>4,onProgress=null,lowDetail=false}={}) {
  const origin=anchors.courthouse.centerWGS84;
  const meshes=[],streetMeshes=[],buildingMeshes=[];
  const layerNames=['terrain','buildings','river','vegetation','courthouse','street-context','tiles','interiors'];
@@ -212,7 +212,15 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129,onProgr
   .then(asset=>{courthouse=asset;applyLayerVisibility();return asset;})
   .catch(error=>{courthouseError=String(error?.message||error);return null;});
  const terrainReady=mountMvWorld(scene,{signal:controller.signal,onProgress,lowDetail})
-  .then(stage=>{terrain=stage;applyLayerVisibility();return stage;}).catch(error=>{terrainError=String(error?.message||error);return null;});
+  .then(stage=>{
+    terrain=stage;
+    try {
+      const rung=Number(getQualityRung());
+      if(Number.isFinite(rung))terrain?.terrain?.setTextureQuality?.(rung<=5?'high':'low');
+    } catch { /* texture selection must not block world availability */ }
+    applyLayerVisibility();
+    return stage;
+   }).catch(error=>{terrainError=String(error?.message||error);return null;});
  function addLines(name,source,color,y){
   if(!source.length)return;
   const mesh=MeshBuilder.CreateLineSystem(name,{lines:source.map(points=>points.map(([x,_,z])=>new Vector3(x,(terrain?.heightAtLocal(x,z)??0)+y,z)))},scene);
