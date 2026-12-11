@@ -38,9 +38,27 @@ def main():
         # UASTC 4x4, sRGB, mipmaps and Zstd transfer-size supercompression.
         cmd = [toktx, "--encode", "uastc", "--zstd", "18", "--genmipmap",
                "--assign_oetf", "srgb", dst, src]
+        if os.path.exists(dst):
+            os.remove(dst)
         result = subprocess.run(cmd, capture_output=True, text=True)
         if result.returncode != 0:
+            if os.path.exists(dst):
+                os.remove(dst)
             print(f"build_ktx2_naip: {tile} FAILED: {result.stderr.strip()[:200]}")
+            continue
+        try:
+            with open(dst, "rb") as encoded:
+                if encoded.read(12) != b"\\xabKTX 20\\xbb\\r\\n\\x1a\\n":
+                    raise ValueError("invalid KTX2 file identifier")
+            validator = shutil.which("ktx")
+            if validator:
+                checked = subprocess.run([validator, "validate", dst], capture_output=True, text=True)
+                if checked.returncode != 0:
+                    raise ValueError(checked.stderr.strip()[:240] or checked.stdout.strip()[:240])
+        except (OSError, ValueError) as error:
+            if os.path.exists(dst):
+                os.remove(dst)
+            print(f"build_ktx2_naip: {tile} validation failed; JPEG fallback retained: {error}")
             continue
         converted += 1
         print(f"build_ktx2_naip: {tile}.jpg -> {tile}.ktx2 ({os.path.getsize(dst)} bytes)")
