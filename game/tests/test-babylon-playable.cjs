@@ -182,6 +182,6 @@ test('synthetic demo building collisions stay enabled for standalone determinist
  const game=createAdventure();
  assert.equal(game.snapshot().collisionPolicy.syntheticBuildings,true);
  assert.equal(game.setPosition(1.88,1.75),true);
- assert.equal(game.move(0,1,1,true).position.z,2.75);
+ assert.equal(game.move(0,1,1,true).position.z,1.75);
  assert.equal(game.move(0,1,1,true).position.z,2.75,'the standalone synthetic city grid still blocks building penetration');
 });
