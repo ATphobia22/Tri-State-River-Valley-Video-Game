@@ -46,3 +46,10 @@ test('production Babylon entry restores local runtime and wires visual ambition'
   assert.match(page, /<option value="high" selected>High detail<\/option>/);
   assert.match(page, /data-world-layer="tiles" checked/);
 });
+
+
+test('environment coordinator does not demote the selected production visual target', () => {
+  const source = fs.readFileSync(path.resolve(__dirname, '../babylon-preview/environment-coordinator.mjs'), 'utf8');
+  assert.match(source, /quality: 'high'/);
+  assert.match(source, /quality: qa\?\.qualityPreset \|\| 'high'/);
+});
