@@ -50,3 +50,9 @@ test('starting or resuming gameplay collapses the adventure drawer and synchroni
  assert.match(openMenu[1],/setPanelCollapsed\(true\)/,
   'pausing to the title menu must collapse and synchronize the adventure drawer');
 });
+
+test('mobile action trays cannot cover the primary jump and movement controls',()=>{
+ const inlineStyle=html.match(/<style>([\\s\\S]*?)<\\/style>/)?.[1]||'';
+ assert.match(inlineStyle,/@media\\(max-width:600px\\)[\\s\\S]*?#game-actions\\{[^}]*top:auto[^}]*bottom:210px[^}]*max-height:min\\(28vh,240px\\)[^}]*overflow-y:auto/);
+ assert.match(inlineStyle,/#actions\\{position:fixed[^}]*bottom:8px/);
+});
