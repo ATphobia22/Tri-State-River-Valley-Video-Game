@@ -53,7 +53,7 @@ body[data-game-mode="drive"] #game-drive-pad{display:flex}
 #route-hud{display:none;position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:6;background:rgba(6,12,16,.8);color:#fff;border:1px solid #e8c766;border-radius:10px;padding:8px 12px}
 body[data-game-mode="route"] #route-hud{display:block}
 body.high-contrast #game-hud>div,body.high-contrast #dialogue-box,body.high-contrast #journal-panel{border-width:3px;background:#000;color:#fff}
-@media(max-width:600px){#game-hud{top:56px}#game-mode-bar{max-width:94vw;bottom:150px}#game-actions{bottom:12px}}</style></head><body>
+@media(max-width:600px){#game-hud{top:56px}#game-mode-bar{max-width:94vw;bottom:150px}#game-actions{top:auto;bottom:210px;max-height:min(28vh,240px);overflow-y:auto;overscroll-behavior:contain;align-content:flex-start}}</style></head><body>
 <div id="loading-screen" role="status" aria-live="polite"><h2>Loading the valley…</h2><div id="loading-bar-wrap"><span id="loading-bar"></span></div><p id="loading-label">Starting the engine…</p><button type="button" id="loading-low-detail">Play with low detail</button></div>
 <div id="graphics-restart-overlay" hidden>Graphics restarted — reloading…</div>
 <div id="map-fallback" hidden></div>

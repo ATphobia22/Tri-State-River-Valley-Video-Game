@@ -148,7 +148,14 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 # adventure panel starts collapsed and the gear toggle opens
                 # and closes it. This holds on desktop as well as mobile.
                 panel_toggle = page.locator("#panel-toggle")
-                assert panel_toggle.get_attribute("aria-expanded") == "false"
+                panel_state = page.evaluate("""() => ({
+                  expanded:document.getElementById('panel-toggle')?.getAttribute('aria-expanded'),
+                  collapsed:document.getElementById('control-panel')?.classList.contains('collapsed'),
+                  label:document.getElementById('panel-toggle')?.getAttribute('aria-label'),
+                  menuHidden:document.getElementById('main-menu')?.hidden,
+                  uiReady:window.__RIVER_UI_READY__===true
+                })""")
+                assert panel_state["expanded"] == "false" and panel_state["collapsed"] is True, panel_state
                 click_pointer(page, "#panel-toggle")
                 assert panel_toggle.get_attribute("aria-expanded") == "true"
                 assert page.locator("#panel-content").is_visible()
@@ -776,10 +783,10 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert reached_pier, {"device": name, "player": page.evaluate(
                     "window.__RIVER_BABYLON_QA__.playerPosition"), "activity": page.evaluate(
                     "window.__RIVER_BABYLON_QA__.activities")}
-                # The drawer opens with a CSS transition; on a slow renderer
-                # the class can clear before the layout settles, leaving the
-                # button off-screen (negative x). Wait until it is actually
-                # inside the viewport before sending a real pointer click.
+                # The activity controls live in a nested scrollport. Expose the
+                # real Cast control after reload before checking pointer reachability.
+                fishing_cast = page.locator("#fishing-cast")
+                fishing_cast.scroll_into_view_if_needed(timeout=60000)
                 page.wait_for_function("""() => {
                   const button=document.getElementById('fishing-cast');
                   if (!button) return false;
@@ -826,7 +833,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     # an all-zero fixture can remain at HAVE_NOTHING in headless media pipelines.
                     frames = b"".join(
                         struct.pack("<h", int(8192 * math.sin(2 * math.pi * 440 * index / 22050)))
-                        for index in range(22050 * 2)
+                        for index in range(22050 * 20)
                     )
                     wav.writeframes(frames)
                 ensure_adventure_controls_open(page, click_pointer, name)

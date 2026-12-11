@@ -37,3 +37,22 @@ test('visual catalog separates shipped materials from unintegrated discovery can
  assert.match(html,/discovery candidates, not all installed assets/);
  assert.match(html,/CC0 1\.0/);
 });
+
+test('starting or resuming gameplay collapses the adventure drawer and synchronizes its ARIA state',()=>{
+ assert.match(ui,/function setPanelCollapsed\(collapsed\)/);
+ const start=ui.match(/function start\(\)\s*\{([\s\S]*?)\n\}/);
+ assert.ok(start,'the start/resume transition must be defined');
+ assert.match(start[1],/setPanelCollapsed\(true\)/,
+  'new and resumed gameplay must return to the collapsed drawer state');
+ assert.match(ui,/function setPanelCollapsed\(collapsed\)[\s\S]*?panel\.classList\.toggle\([\"']collapsed[\"'],collapsed\)[\s\S]*?setAttribute\([\"']aria-expanded[\"'],String\(!collapsed\)\)/);
+ const openMenu=ui.match(/function openMenu\(\)\s*\{([\s\S]*?)\n\}/);
+ assert.ok(openMenu,'the pause-to-title transition must be defined');
+ assert.match(openMenu[1],/setPanelCollapsed\(true\)/,
+  'pausing to the title menu must collapse and synchronize the adventure drawer');
+});
+
+test('mobile action trays cannot cover the primary jump and movement controls',()=>{
+ const inlineStyle=html.match(/<style>([\s\S]*?)<\/style>/)?.[1]||'';
+ assert.match(inlineStyle,/@media\(max-width:600px\)[\s\S]*?#game-actions\{[^}]*top:auto[^}]*bottom:210px[^}]*max-height:min\(28vh,240px\)[^}]*overflow-y:auto/);
+ assert.match(css,/@media\(max-width:760px\)[\s\S]*?#actions\{[^}]*bottom:8px/);
+});
