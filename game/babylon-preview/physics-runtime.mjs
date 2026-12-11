@@ -1,5 +1,4 @@
 import HavokPhysics from '@babylonjs/havok';
-import havokWasmUrl from '@babylonjs/havok/lib/esm/HavokPhysics.wasm?url';
 import {Vector3} from '@babylonjs/core/Maths/math.vector.js';
 import {MeshBuilder} from '@babylonjs/core/Meshes/meshBuilder.js';
 import {HavokPlugin} from '@babylonjs/core/Physics/v2/Plugins/havokPlugin.js';
@@ -32,21 +31,10 @@ export const HAVOK_RUNTIME_POLICY = Object.freeze({
   iosMinimumForWasmSimd: WASM_SIMD_POLICY.iosMinimum,
   simdDetection: WASM_SIMD_POLICY.method,
   simdReference: WASM_SIMD_POLICY.reference,
-  wasmLoading: 'npm package + Vite ?url import; locateFile returns the emitted same-origin WASM asset, never CDN',
+  wasmLoading: 'npm package ESM asset resolved by its Vite-rewritten import.meta.url; no locateFile override or CDN',
   staticColliderPerf: 'freezeWorldMatrix + doNotSyncBoundingInfo on owned invisible colliders'
 });
 
-/**
- * Resolve Havok WASM for Vite production builds without CDN.
- * Tries import.meta.url-relative candidates used by @babylonjs/havok ESM,
- * then falls back to the default filename so the package's internal loader
- * can still resolve when the bundler inlines the path.
- */
-export function resolveHavokWasmUrl(file) {
-  const name = typeof file === 'string' && file ? file : 'HavokPhysics.wasm';
-  if (!name.endsWith('.wasm')) return name;
-  return havokWasmUrl;
-}
 
 function disabledRuntime(reason) {
   const snapshot = Object.freeze({
@@ -101,9 +89,9 @@ export async function createPhysicsRuntime(scene, {
 
   let plugin;
   try {
-    const havok = await HavokPhysics({
-      locateFile: (file) => resolveHavokWasmUrl(file),
-    });
+    // The package ESM module owns the relative WASM URL. Vite rewrites its
+    // import.meta.url reference to the emitted, hashed same-origin asset.
+    const havok = await HavokPhysics();
     if (signal?.aborted || scene.isDisposed) return disabledRuntime('initialization-cancelled');
     // true = use delta time from the scene (Babylon recommended for games)
     plugin = new HavokPlugin(true, havok);
