@@ -4,6 +4,7 @@ import { PMTiles } from 'pmtiles';
 import { latLngToCell } from 'h3-js';
 import { createAssetTransport } from './asset-transport.mjs';
 import { assessTilesetGameArt } from './game-art-admission.mjs';
+import { resolveTilesStreamingPolicy, applyTilesStreamingPolicy, snapshotTilesStreaming } from './tiles-streaming-lod.mjs';
 
 const SHA=/^[0-9a-f]{64}$/i;
 function sameOriginUrl(value,origin){
@@ -62,22 +63,20 @@ export function h3Index(lat,lon,resolution=9){
 function assertGameArtAsset(asset){
  const report=assessTilesetGameArt(asset);
  if(!report.admitted){
-  // Fail-open: optional official tileset is skipped; the MV town still plays.
   return null;
  }
  return report;
 }
 
 /** NASA AMMOS Babylon renderer for licensed, pack-integrity-verified local game art.
- * It does not confer survey authority; callers must verify every referenced pack file.
+ * Quality ladder drives errorTarget + LRU via tiles-streaming-lod.
  */
 export function mountOfficialTiles({
  scene,url,origin=globalThis.location?.origin,asset,
- maxTiles=70,TilesRendererClass,CacheClass
+ maxTiles=70,lodDetailM=800,errorTarget=null,TilesRendererClass,CacheClass
 }={}){
  if(scene?.useRightHandedSystem!==true)throw Error('NASA Babylon renderer requires right-handed scene');
  const admission=assertGameArtAsset(asset);
- // Fail-open: no admitted pack → no official tiles layer; town still plays.
  if(!admission)return null;
  if(!scene.onBeforeRenderObservable?.add||!scene.onBeforeRenderObservable?.remove)throw Error('Babylon scene lifecycle required');
  if(!Number.isSafeInteger(maxTiles)||maxTiles<1||maxTiles>250)throw Error('invalid HLOD tile budget');
@@ -86,17 +85,28 @@ export function mountOfficialTiles({
  const renderer=new TilesRendererClass(tileset,scene);
  if(!renderer||typeof renderer.update!=='function'||typeof renderer.dispose!=='function')
   throw Error('official tile renderer lifecycle required');
- // The upstream default cache is shared; isolate admission-controlled datasets.
- const cache=typeof CacheClass==='function'?new CacheClass():renderer.lruCache;
+ const streamingPolicy=resolveTilesStreamingPolicy(lodDetailM,{
+  maxTiles,
+  errorTarget:errorTarget??undefined,
+ });
+ applyTilesStreamingPolicy(renderer,streamingPolicy,{CacheClass});
+ const cache=typeof CacheClass==='function'?(renderer.lruCache||new CacheClass()):renderer.lruCache;
  if(!cache)throw Error('official tile renderer cache required');
- cache.maxSize=maxTiles;
- cache.minSize=maxTiles;
- renderer.lruCache=cache;
+ if(!renderer.lruCache)renderer.lruCache=cache;
+ cache.maxSize=streamingPolicy.maxTiles;
+ cache.minSize=streamingPolicy.minTiles;
  const observer=scene.onBeforeRenderObservable.add(()=>renderer.update());
  let released=false;
  return Object.freeze({
   renderer,
   admission,
+  streamingPolicy,
+  snapshot:()=>snapshotTilesStreaming(renderer),
+  setLodDetailM(nextLodDetailM){
+   const next=resolveTilesStreamingPolicy(nextLodDetailM,{maxTiles});
+   applyTilesStreamingPolicy(renderer,next,{CacheClass});
+   return next;
+  },
   asset:Object.freeze({id:asset.id,source:asset.source,license:asset.license,assetSha256:asset.assetSha256}),
   surveyAuthority:false,
   dispose(){
@@ -108,9 +118,6 @@ export function mountOfficialTiles({
  });
 }
 
-/** Lazily load the genuine upstream browser renderer; Node tests inject a fake renderer
- * without evaluating Babylon's browser-oriented extensionless module imports.
- */
 export async function mountOfficialTilesWithUpstream(options={}){
  const [{TilesRenderer},{LRUCache}]=await Promise.all([
   import('3d-tiles-renderer/babylonjs'),import('3d-tiles-renderer/core')
