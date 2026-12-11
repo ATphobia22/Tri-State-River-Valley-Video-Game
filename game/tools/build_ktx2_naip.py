@@ -36,7 +36,7 @@ def main():
             print(f"build_ktx2_naip: {tile}.jpg missing, skipping")
             continue
         # UASTC 4x4, sRGB, mipmaps and Zstd transfer-size supercompression.
-        cmd = [toktx, "--encode", "uastc", "--zstd", "18", "--genmipmap",
+        cmd = [toktx, "--encode", "uastc", "--zcmp", "18", "--genmipmap",
                "--assign_oetf", "srgb", dst, src]
         if os.path.exists(dst):
             os.remove(dst)
