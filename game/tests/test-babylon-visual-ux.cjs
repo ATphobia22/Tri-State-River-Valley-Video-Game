@@ -52,7 +52,7 @@ test('starting or resuming gameplay collapses the adventure drawer and synchroni
 });
 
 test('mobile action trays cannot cover the primary jump and movement controls',()=>{
- const inlineStyle=html.match(/<style>([\\s\\S]*?)<\\/style>/)?.[1]||'';
- assert.match(inlineStyle,/@media\\(max-width:600px\\)[\\s\\S]*?#game-actions\\{[^}]*top:auto[^}]*bottom:210px[^}]*max-height:min\\(28vh,240px\\)[^}]*overflow-y:auto/);
- assert.match(css,/@media\\(max-width:760px\\)[\\s\\S]*?#actions\\{[^}]*bottom:8px/);
+ const inlineStyle=html.match(/<style>([\s\S]*?)<\/style>/)?.[1]||'';
+ assert.match(inlineStyle,/@media\(max-width:600px\)[\s\S]*?#game-actions\{[^}]*top:auto[^}]*bottom:210px[^}]*max-height:min\(28vh,240px\)[^}]*overflow-y:auto/);
+ assert.match(css,/@media\(max-width:760px\)[\s\S]*?#actions\{[^}]*bottom:8px/);
 });
