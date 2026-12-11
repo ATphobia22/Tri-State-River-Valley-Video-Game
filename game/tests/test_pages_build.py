@@ -149,9 +149,15 @@ class BabylonPagesBuildTests(unittest.TestCase):
         workflow = (ROOT.parent / ".github" / "workflows" / "deploy-pages.yml").read_text(encoding="utf-8")
         self.assertIn("KTX-Software-4.4.2-Linux-x86_64.deb", workflow)
         self.assertIn("ca635ed489d8bf54fac8d7687056c651193de0740830a7738cc034adc63e3027", workflow)
-        self.assertIn("python game/tools/build_ktx2_naip.py", workflow)
+        package = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
+        self.assertIn("python3 tools/build_ktx2_naip.py", package["scripts"]["build:babylon-preview"])
+        self.assertIn("command -v toktx", workflow)
+        self.assertIn("Verify all UASTC terrain textures reached the production bundle", workflow)
         self.assertIn("assert len(assets) == 8", workflow)
-        self.assertIn("UASTC terrain imagery", workflow)
+        encoder = (ROOT / "tools" / "build_ktx2_naip.py").read_text(encoding="utf-8")
+        self.assertIn('"--t2"', encoder)
+        self.assertIn('"--zcmp", "18"', encoder)
+        self.assertIn("if failures or converted != len(TILES):", encoder)
 
     def test_project_pages_base_path_and_asset_urls_are_relative(self):
         config = (ROOT / "babylon-preview" / "vite.config.mjs").read_text(encoding="utf-8")
