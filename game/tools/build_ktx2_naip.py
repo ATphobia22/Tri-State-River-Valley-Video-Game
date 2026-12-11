@@ -36,7 +36,7 @@ def main():
             print(f"build_ktx2_naip: {tile}.jpg missing, skipping")
             continue
         # UASTC 4x4, sRGB, mipmaps and Zstd transfer-size supercompression.
-        cmd = [toktx, "--encode", "uastc", "--zcmp", "18", "--genmipmap",
+        cmd = [toktx, "--encode", "uastc", "--zcmp=18", "--uastc_quality", "3", "--genmipmap",
                "--assign_oetf", "srgb", dst, src]
         if os.path.exists(dst):
             os.remove(dst)
@@ -44,7 +44,8 @@ def main():
         if result.returncode != 0:
             if os.path.exists(dst):
                 os.remove(dst)
-            print(f"build_ktx2_naip: {tile} FAILED: {result.stderr.strip()[:200]}")
+            detail = "\\n".join(part.strip() for part in (result.stdout, result.stderr) if part and part.strip())
+            print(f"build_ktx2_naip: {tile} FAILED: command={cmd!r}\\n{detail[-1200:]}")
             continue
         try:
             with open(dst, "rb") as encoded:
