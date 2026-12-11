@@ -105,7 +105,7 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
  assert.ok(source.includes('new HavokPlugin(true, havok)'));
  assert.ok(source.includes('const havok = await HavokPhysics();'));
  assert.ok(!source.includes('locateFile:'));
- assert.ok(source.includes('Vite-rewritten import.meta.url'));
+ assert.ok(source.includes('Vite rewrites its') && source.includes('import.meta.url reference'));
  assert.ok(source.includes('applyStaticMeshPerf'));
  assert.ok(source.includes('PhysicsShapeType.MESH'));
  assert.ok(source.includes('maxBuildingColliders'));
