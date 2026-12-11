@@ -303,3 +303,19 @@ test('Babylon MV buildings mount every archetype with worker-safe thin-instance 
     engine.dispose();
   }
 });
+
+test('NAIP terrain textures use optional self-hosted KTX2, safe JPEG fallback, and quality-rung switching', () => {
+  const source = fs.readFileSync(path.join(root, 'babylon-preview', 'mv-terrain.mjs'), 'utf8');
+  const stage = fs.readFileSync(path.join(root, 'babylon-preview', 'geo-stage.mjs'), 'utf8');
+  const encoder = fs.readFileSync(path.join(root, 'tools', 'build_ktx2_naip.py'), 'utf8');
+  assert.match(source, /import\.meta\.glob\('\.\/data\/naip-tile-\*\.ktx2'/);
+  assert.ok(source.includes("new Texture(jpegUrl, scene, false, false, Texture.TRILINEAR_SAMPLINGMODE)"));
+  assert.ok(source.includes("new Texture(\n        ktx2Url"));
+  assert.ok(source.includes("record.source = 'ktx2-uastc'"));
+  assert.ok(source.includes("if (!reservation.ok && tier === 'high')"));
+  assert.ok(source.includes("record.material.albedoTexture = jpegTexture"));
+  assert.ok(source.includes("setTextureQuality,"));
+  assert.ok(stage.includes("terrain?.terrain?.setTextureQuality?.(level<=5?'high':'low')"));
+  assert.ok(encoder.includes('"uastc"') && encoder.includes('"--zstd"'));
+  assert.ok(!encoder.includes('ETC1S'));
+});
