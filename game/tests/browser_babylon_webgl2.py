@@ -826,7 +826,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     # an all-zero fixture can remain at HAVE_NOTHING in headless media pipelines.
                     frames = b"".join(
                         struct.pack("<h", int(8192 * math.sin(2 * math.pi * 440 * index / 22050)))
-                        for index in range(22050 * 2)
+                        for index in range(22050 * 20)
                     )
                     wav.writeframes(frames)
                 ensure_adventure_controls_open(page, click_pointer, name)
