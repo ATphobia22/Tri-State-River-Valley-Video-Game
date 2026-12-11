@@ -104,12 +104,9 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
  const probe=main.slice(probeStart,probeEnd);
  assert.ok(source.includes("from '@babylonjs/havok'"));
  assert.ok(source.includes('new HavokPlugin(true, havok)'));
- assert.ok(source.includes('const havok = await HavokPhysics({'));
- assert.ok(source.includes('const havok = await HavokPhysics({'));
- assert.ok(source.includes('locateFile: (file, prefix) => resolveHavokWasmUrl(file, prefix)'));
- assert.ok(source.includes('Emscripten scriptDirectory'),
-  'the runtime must resolve the module WASM relative to the Emscripten package prefix');
- assert.ok(source.includes('Emscripten scriptDirectory'));
+ assert.ok(source.includes('const havok = await HavokPhysics();'));
+ assert.ok(!source.includes('locateFile:'), 'use the package ESM loader so Vite can rewrite its WASM asset URL');
+ assert.ok(source.includes('Vite rewrites its') && source.includes('import.meta.url reference'));
  assert.ok(source.includes('applyStaticMeshPerf'));
  assert.ok(source.includes('PhysicsShapeType.MESH'));
  assert.ok(source.includes('maxBuildingColliders'));
