@@ -6,7 +6,7 @@
   "scripts": {
     "test": "node --test tests/test-babylon-*.cjs tests/test-game-art-admission.cjs tests/test-town-interiors.cjs tests/test-release-metadata.cjs tests/test-mesh-lod-and-simd.cjs tests/test-open-world-view.cjs tests/test-tiles-streaming-lod.cjs tests/test-mesh-lod-screen.cjs tests/test-visual-ambition.cjs",
     "build": "npm run build:babylon-preview && python3 tools/build_pages.py --game-root . --output ../_site",
-    "build:babylon-preview": "node tools/emit-version-json.mjs && vite build --config babylon-preview/vite.config.mjs",
+    "build:babylon-preview": "node tools/emit-version-json.mjs && python3 tools/build_ktx2_naip.py && vite build --config babylon-preview/vite.config.mjs",
     "test:babylon-preview": "node --test tests/test-babylon-*.cjs tests/test-game-art-admission.cjs tests/test-town-interiors.cjs tests/test-release-metadata.cjs tests/test-mesh-lod-and-simd.cjs tests/test-open-world-view.cjs tests/test-tiles-streaming-lod.cjs tests/test-mesh-lod-screen.cjs tests/test-visual-ambition.cjs",
     "assets": "node tools/run_assets.mjs"
   },
