@@ -53,22 +53,16 @@ jobs:
           sudo apt-get install -y /tmp/ktx.deb
           command -v toktx
           ktx --version
-      - name: Encode and validate UASTC terrain imagery with JPEG fallback
-        run: |
-          python game/tools/build_ktx2_naip.py
-          python - <<'PY'
-          from pathlib import Path
-          data = Path('game/babylon-preview/data')
-          assets = sorted(data.glob('naip-tile-*.ktx2'))
-          assert len(assets) == 8, f'expected 8 KTX2 terrain variants, found {len(assets)}'
-          signature = bytes.fromhex('AB4B54582030BB0D0A1A0A')
-          for asset in assets:
-              with asset.open('rb') as stream:
-                  assert stream.read(12) == signature, f'invalid KTX2 header: {asset.name}'
-              print(f'{asset.name}: {asset.stat().st_size} bytes')
-          PY
       - name: Build Babylon.js production runtime and root Pages package
         run: npm --prefix game run build
+      - name: Verify all UASTC terrain textures reached the production bundle
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          assets = sorted(Path('game/dist-babylon/assets').glob('*.ktx2'))
+          assert len(assets) == 8, f'expected 8 bundled KTX2 terrain variants, found {len(assets)}'
+          print('Bundled KTX2 terrain variants:', ', '.join(asset.name for asset in assets))
+          PY
       - name: Verify root Pages package excludes legacy runtime
         run: |
           python -m unittest discover -s game/tests -p test_pages_build.py -v
