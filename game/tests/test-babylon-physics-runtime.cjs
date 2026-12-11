@@ -156,12 +156,15 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
   'post-probe acceptance must confirm the actual player controller remains attached');
  assert.ok(browser.includes('qa?.physics?.characterControllerCount===1'),
   'after temporary QA controllers are disposed, exactly one live player controller must remain');
+ assert.ok(browser.includes('qa?.physicsControllerAudit?.activeControllers===1'));
+ assert.ok(browser.includes("qa?.physicsControllerAudit?.playerAttached===true"));
  assert.match(browser,/page\.wait_for_function\([\s\S]*timeout=45000/);
  const cleanupStart=probe.indexOf('}finally{');
  const cleanupControllers=probe.indexOf('slopeController?.dispose()',cleanupStart);
- const cleanupSnapshot=probe.indexOf('qa.physics=physicsRuntime.snapshot()',cleanupControllers);
- assert.ok(cleanupStart>=0&&cleanupControllers>cleanupStart&&cleanupSnapshot>cleanupControllers,
-  'physics QA must refresh the live controller count after disposing temporary acceptance capsules');
+ const cleanupSnapshot=probe.indexOf('qa.physics=finalPhysicsSnapshot',cleanupControllers);
+ const cleanupAudit=probe.indexOf('qa.physicsControllerAudit=Object.freeze({',cleanupControllers);
+ assert.ok(cleanupStart>=0&&cleanupControllers>cleanupStart&&cleanupSnapshot>cleanupControllers&&cleanupAudit>cleanupSnapshot,
+  'physics QA must refresh the live controller audit after disposing temporary acceptance capsules');
 
  assert.doesNotMatch(browser,/import asyncio/);
  assert.ok(playable.includes('performance.now()-lastPositionSave>=1500'),
