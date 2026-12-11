@@ -150,6 +150,11 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
   'desktop/mobile acceptance must attach the live player capsule before the isolated Havok probe');
  assert.match(browser,/qa\.runPhysicsAcceptance\(\)\.then/);
  assert.match(browser,/page\.wait_for_function\([\s\S]*timeout=45000/);
+ const cleanupStart=probe.indexOf('}finally{');
+ const cleanupControllers=probe.indexOf('slopeController?.dispose()',cleanupStart);
+ const cleanupSnapshot=probe.indexOf('qa.physics=physicsRuntime.snapshot()',cleanupControllers);
+ assert.ok(cleanupStart>=0&&cleanupControllers>cleanupStart&&cleanupSnapshot>cleanupControllers,
+  'physics QA must refresh the live player-controller count after disposing temporary acceptance capsules');
  assert.doesNotMatch(browser,/import asyncio/);
  assert.ok(playable.includes('performance.now()-lastPositionSave>=1500'),
   'physics movement must persist position at a bounded cadence, not every render frame');
