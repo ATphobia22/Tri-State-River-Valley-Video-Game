@@ -5,7 +5,7 @@
  * the .wasm binary is shipped as a static asset and resolved at init via
  * locateFile in physics-runtime.mjs. Pattern aligned with Babylon community
  * Vite + Havok templates (e.g. eldinor/bp800): exclude the package, include
- * **/*.wasm, target esnext so modern browsers keep SIMD-capable WASM.
+ * WebAssembly assets, target esnext so modern browsers keep SIMD-capable WASM.
  */
 export default {
   base: './',
