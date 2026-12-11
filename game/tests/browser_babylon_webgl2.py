@@ -442,6 +442,8 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     page.wait_for_function("""() => {
                       const qa=window.__RIVER_BABYLON_QA__;
                       return qa?.physicsCharacter==='havok-swept-capsule' &&
+                        qa?.physicsAttachState==='attached' &&
+                        qa?.characterController?.state==='enabled' &&
                         qa?.physics?.characterControllerCount>=1;
                     }""", timeout=30000, polling=100)
                 except Exception:
