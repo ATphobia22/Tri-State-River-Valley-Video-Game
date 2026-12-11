@@ -9,7 +9,7 @@ const runtimePromise=import(pathToFileURL(path.resolve(__dirname,'../babylon-pre
 test('Havok Physics V2 dependency is exactly pinned with MIT package and SIMD fallback',async()=>{
  const pkg=require('../package.json');
  const lock=require('../package-lock.json');
- const {supportsWasmSimd,HAVOK_RUNTIME_POLICY,resolveHavokWasmUrl}=await runtimePromise;
+ const {supportsWasmSimd,HAVOK_RUNTIME_POLICY}=await runtimePromise;
  assert.equal(pkg.dependencies['@babylonjs/havok'],'1.3.14');
  assert.equal(lock.packages['node_modules/@babylonjs/havok'].version,'1.3.14');
  assert.equal(lock.packages['node_modules/@babylonjs/havok'].license,'MIT');
@@ -21,10 +21,7 @@ test('Havok Physics V2 dependency is exactly pinned with MIT package and SIMD fa
  assert.equal(supportsWasmSimd({validate:()=>false}),false);
  assert.equal(supportsWasmSimd({validate:()=>true}),true);
  assert.equal(typeof supportsWasmSimd(),'boolean');
- assert.equal(resolveHavokWasmUrl('HavokPhysics.wasm','https://game.example.test/static/havok/'),
-  'https://game.example.test/static/havok/HavokPhysics.wasm');
- assert.equal(resolveHavokWasmUrl('texture.ktx2','https://game.example.test/static/havok/'),'texture.ktx2');
- assert.equal(resolveHavokWasmUrl('not-wasm.js'),'not-wasm.js');
+ assert.match(HAVOK_RUNTIME_POLICY.wasmLoading,/Vite \\?url/);
 
 
 });
@@ -107,13 +104,13 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
  const probeEnd=main.indexOf('function attachPhysicsRuntime',probeStart);
  const probe=main.slice(probeStart,probeEnd);
  assert.ok(source.includes("from '@babylonjs/havok'"));
+ assert.ok(source.includes("await import('@babylonjs/havok/lib/esm/HavokPhysics.wasm?url')"));
+ assert.ok(source.includes("locateFile: (file) => file.endsWith('.wasm') ? wasmUrl : file"));
+ assert.ok(source.includes("typeof window === 'undefined'"));
  assert.ok(source.includes('new HavokPlugin(true, havok)'));
  assert.ok(source.includes('const havok = await HavokPhysics({'));
  assert.ok(source.includes('Emscripten\'s scriptDirectory'));
- assert.ok(source.includes('function resolveHavokWasmUrl(file, prefix = import.meta.url)'));
- assert.ok(source.includes('locateFile: (file, prefix) => resolveHavokWasmUrl(file, prefix)'));
- assert.ok(source.includes('new URL(name, base).href'),
-  'Havok must resolve against the Emscripten module prefix, not the wrapper chunk URL');
+
  assert.ok(source.includes('applyStaticMeshPerf'));
  assert.ok(source.includes('PhysicsShapeType.MESH'));
  assert.ok(source.includes('maxBuildingColliders'));
