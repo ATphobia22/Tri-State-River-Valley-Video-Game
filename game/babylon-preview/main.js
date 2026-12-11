@@ -325,7 +325,13 @@ if(physicsQaMode){
    // controllers are alive. Refresh after deterministic cleanup so
    // acceptance observes the live player controller count, not a stale
    // in-flight test count.
-   qa.physics=physicsRuntime.snapshot();
+   const finalPhysicsSnapshot=physicsRuntime.snapshot();
+   qa.physics=finalPhysicsSnapshot;
+   qa.physicsControllerAudit=Object.freeze({
+    activeControllers:finalPhysicsSnapshot.characterControllerCount,
+    playerAttached:qa.physicsAttachState==='attached',
+    temporaryControllers:0
+   });
   }
  };
 }
