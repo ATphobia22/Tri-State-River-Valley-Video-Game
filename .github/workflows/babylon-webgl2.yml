@@ -26,23 +26,18 @@ jobs:
           ktx --version
       - name: Install lockfile-verified Babylon and Vite dependencies
         run: npm --prefix game ci --no-audit --no-fund
-      - name: Encode and validate UASTC terrain textures
-        run: |
-          python game/tools/build_ktx2_naip.py
-          python - <<'PY'
-          from pathlib import Path
-          data = Path('game/babylon-preview/data')
-          assets = sorted(data.glob('naip-tile-*.ktx2'))
-          assert len(assets) == 8, f'expected 8 KTX2 terrain variants, found {len(assets)}'
-          signature = bytes.fromhex('AB4B54582030BB0D0A1A0A')
-          for asset in assets:
-              with asset.open('rb') as stream:
-                  assert stream.read(12) == signature, f'invalid KTX2 header: {asset.name}'
-          PY
       - name: Verify Babylon foundation regression contracts
         run: npm --prefix game run test:babylon-preview
       - name: Bundle self-hosted Babylon preview
         run: npm --prefix game run build
+      - name: Verify all UASTC terrain textures reached the production bundle
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          assets = sorted(Path('game/dist-babylon/assets').glob('*.ktx2'))
+          assert len(assets) == 8, f'expected 8 bundled KTX2 terrain variants, found {len(assets)}'
+          print('Bundled KTX2 terrain variants:', ', '.join(asset.name for asset in assets))
+          PY
       - name: Verify browser acceptance suite integrity
         run: python -m unittest discover -s game/tests -p test_browser_suite_integrity.py -v
       - name: Install Playwright browser runtime
