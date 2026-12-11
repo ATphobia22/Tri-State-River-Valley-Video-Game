@@ -21,8 +21,11 @@ test('Havok Physics V2 dependency is exactly pinned with MIT package and SIMD fa
  assert.equal(supportsWasmSimd({validate:()=>false}),false);
  assert.equal(supportsWasmSimd({validate:()=>true}),true);
  assert.equal(typeof supportsWasmSimd(),'boolean');
- assert.ok(String(resolveHavokWasmUrl('HavokPhysics.wasm')).includes('HavokPhysics.wasm'));
- assert.equal(resolveHavokWasmUrl('not-wasm.js'),'not-wasm.js');
+ assert.equal(resolveHavokWasmUrl('HavokPhysics.wasm','https://game.example.test/static/havok/'),
+  'https://game.example.test/static/havok/HavokPhysics.wasm');
+ assert.equal(resolveHavokWasmUrl('texture.ktx2','https://game.example.test/static/havok/'),'texture.ktx2');
+
+
 });
 
 test('Havok creates real static and dynamic bodies and reports bounded world colliders',async t=>{
@@ -104,8 +107,12 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
  const probe=main.slice(probeStart,probeEnd);
  assert.ok(source.includes("from '@babylonjs/havok'"));
  assert.ok(source.includes('new HavokPlugin(true, havok)'));
- assert.ok(source.includes('locateFile'));
- assert.ok(source.includes('resolveHavokWasmUrl'));
+ assert.ok(source.includes('const havok = await HavokPhysics({'));
+ assert.ok(source.includes('Emscripten\'s scriptDirectory'));
+ assert.ok(source.includes('function resolveHavokWasmUrl(file, prefix = import.meta.url)'));
+ assert.ok(source.includes('locateFile: (file, prefix) => resolveHavokWasmUrl(file, prefix)'));
+ assert.ok(source.includes('new URL(name, base).href'),
+  'Havok must resolve against the Emscripten module prefix, not the wrapper chunk URL');
  assert.ok(source.includes('applyStaticMeshPerf'));
  assert.ok(source.includes('PhysicsShapeType.MESH'));
  assert.ok(source.includes('maxBuildingColliders'));
@@ -145,7 +152,19 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
  assert.ok(browser.indexOf('player_capsule_preflight_failure')<browser.indexOf('qa.runPhysicsAcceptance().then'),
   'desktop/mobile acceptance must attach the live player capsule before the isolated Havok probe');
  assert.match(browser,/qa\.runPhysicsAcceptance\(\)\.then/);
+ assert.ok(browser.includes("qa?.physicsAttachState==='attached'"),
+  'post-probe acceptance must confirm the actual player controller remains attached');
+ assert.ok(browser.includes('qa?.physics?.characterControllerCount>=1'),
+  'multiple game controllers may coexist; do not require an exact global controller count');
+ assert.ok(!browser.includes('characterControllerCount===1'),
+  'the runtime may legitimately own more than one active character controller');
  assert.match(browser,/page\.wait_for_function\([\s\S]*timeout=45000/);
+ const cleanupStart=probe.indexOf('}finally{');
+ const cleanupControllers=probe.indexOf('slopeController?.dispose()',cleanupStart);
+ const cleanupSnapshot=probe.indexOf('qa.physics=physicsRuntime.snapshot()',cleanupControllers);
+ assert.ok(cleanupStart>=0&&cleanupControllers>cleanupStart&&cleanupSnapshot>cleanupControllers,
+  'physics QA must refresh the live controller count after disposing temporary acceptance capsules');
+
  assert.doesNotMatch(browser,/import asyncio/);
  assert.ok(playable.includes('performance.now()-lastPositionSave>=1500'),
   'physics movement must persist position at a bounded cadence, not every render frame');

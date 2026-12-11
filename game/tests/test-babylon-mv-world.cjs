@@ -267,3 +267,55 @@ test('new MV modules ship no Three.js, no remote scripts and no flood state', ()
   const terrain = fs.readFileSync(path.join(root, 'babylon-preview', 'mv-terrain.mjs'), 'utf8');
   assert.match(terrain, /sceneryOnly: true/);
 });
+
+
+test('Babylon MV buildings mount every archetype with worker-safe thin-instance LOD', async () => {
+  const {NullEngine, Scene} = await import('@babylonjs/core');
+  const {mountMvBuildings} = await import('../babylon-preview/mv-buildings.mjs');
+  const {tiles} = loadPack();
+  const engine = new NullEngine({renderWidth: 64, renderHeight: 64, textureSize: 64, deterministicLockstep: true});
+  const scene = new Scene(engine);
+  const buildings = mountMvBuildings(scene, {tilesData: tiles});
+  try {
+    assert.equal(buildings.metadata.state, 'loaded');
+    assert.equal(buildings.metadata.buildingCount, 4429);
+    assert.equal(Object.values(buildings.metadata.archetypes).reduce((sum, count) => sum + count, 0), 4429);
+    assert.equal(Object.keys(buildings.metadata.archetypes).length, 9);
+    assert.ok(buildings.metadata.wallMeshes > 0);
+    assert.ok(buildings.metadata.roofMeshes > 0);
+    assert.ok(buildings.metadata.flatCapMeshes > 0);
+    assert.ok(buildings.metadata.gableRoofMeshes > 0);
+    assert.ok(buildings.metadata.lod && Number.isInteger(buildings.metadata.lod.detailTiles));
+    assert.equal(buildings.metadata.roofSkins.asphaltShingle, 1919);
+    assert.equal(buildings.metadata.roofSkins.standingSeamMetal, 779);
+    assert.equal(buildings.metadata.roofSkins.barrelTile, 383);
+    assert.equal(buildings.metadata.surveyAuthority, false);
+    assert.ok(buildings.meshes.length >= buildings.metadata.wallMeshes + buildings.metadata.roofMeshes);
+    buildings.setLodRadii(600, 800);
+    for (let i = 0; i < 5; i++) buildings.updateLod(0, 0);
+    assert.ok(buildings.lodSnapshot().shellTiles > 0);
+    const hidden = buildings.hideNear([[0, 0]], 5);
+    assert.ok(hidden.hiddenBuildings >= 0);
+    assert.equal(buildings.lodSnapshot().hiddenBuildings, hidden.hiddenBuildings);
+  } finally {
+    buildings.dispose();
+    scene.dispose();
+    engine.dispose();
+  }
+});
+
+test('NAIP terrain textures use optional self-hosted KTX2, safe JPEG fallback, and quality-rung switching', () => {
+  const source = fs.readFileSync(path.join(root, 'babylon-preview', 'mv-terrain.mjs'), 'utf8');
+  const stage = fs.readFileSync(path.join(root, 'babylon-preview', 'geo-stage.mjs'), 'utf8');
+  const encoder = fs.readFileSync(path.join(root, 'tools', 'build_ktx2_naip.py'), 'utf8');
+  assert.match(source, /import\.meta\.glob\('\.\/data\/naip-tile-\*\.ktx2'/);
+  assert.ok(source.includes("new Texture(jpegUrl, scene, false, false, Texture.TRILINEAR_SAMPLINGMODE)"));
+  assert.ok(source.includes("new Texture(\n        ktx2Url"));
+  assert.ok(source.includes("record.source = 'ktx2-uastc'"));
+  assert.ok(source.includes("if (!reservation.ok && tier === 'high')"));
+  assert.ok(source.includes("record.material.albedoTexture = jpegTexture"));
+  assert.ok(source.includes("setTextureQuality,"));
+  assert.ok(stage.includes("terrain?.terrain?.setTextureQuality?.(level<=5?'high':'low')"));
+  assert.ok(encoder.includes('"uastc"') && encoder.includes('"--zstd"'));
+  assert.ok(!encoder.includes('ETC1S'));
+});

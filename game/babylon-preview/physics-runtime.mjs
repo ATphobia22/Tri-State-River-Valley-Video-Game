@@ -31,23 +31,22 @@ export const HAVOK_RUNTIME_POLICY = Object.freeze({
   iosMinimumForWasmSimd: WASM_SIMD_POLICY.iosMinimum,
   simdDetection: WASM_SIMD_POLICY.method,
   simdReference: WASM_SIMD_POLICY.reference,
-  wasmLoading: 'npm package + Vite assetsInclude; locateFile prefers same-origin WASM, never CDN',
+  wasmLoading: 'npm package + same-origin Vite asset; Emscripten locateFile resolves relative to scriptDirectory; no CDN',
   staticColliderPerf: 'freezeWorldMatrix + doNotSyncBoundingInfo on owned invisible colliders'
 });
 
+
 /**
- * Resolve Havok WASM for Vite production builds without CDN.
- * Tries import.meta.url-relative candidates used by @babylonjs/havok ESM,
- * then falls back to the default filename so the package's internal loader
- * can still resolve when the bundler inlines the path.
+ * Resolve the Havok WebAssembly binary against Emscripten's scriptDirectory.
+ * Vite may split this wrapper module from the package loader, so import.meta.url
+ * alone can point at the wrong asset directory. The supplied prefix is authoritative.
  */
-export function resolveHavokWasmUrl(file) {
+export function resolveHavokWasmUrl(file, prefix = import.meta.url) {
   const name = typeof file === 'string' && file ? file : 'HavokPhysics.wasm';
   if (!name.endsWith('.wasm')) return name;
+  const base = typeof prefix === 'string' && prefix ? prefix : import.meta.url;
   try {
-    // Primary: Vite emits the wasm as an asset next to the chunk when the
-    // package is excluded from optimizeDeps and assetsInclude covers *.wasm.
-    return new URL(name, import.meta.url).href;
+    return new URL(name, base).href;
   } catch {
     return name;
   }
@@ -106,8 +105,10 @@ export async function createPhysicsRuntime(scene, {
 
   let plugin;
   try {
+    // The package ESM module owns the relative WASM URL. Vite rewrites its
+    // import.meta.url reference to the emitted, hashed same-origin asset.
     const havok = await HavokPhysics({
-      locateFile: (file) => resolveHavokWasmUrl(file),
+      locateFile: (file, prefix) => resolveHavokWasmUrl(file, prefix),
     });
     if (signal?.aborted || scene.isDisposed) return disabledRuntime('initialization-cancelled');
     // true = use delta time from the scene (Babylon recommended for games)

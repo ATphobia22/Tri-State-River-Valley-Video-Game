@@ -45,6 +45,26 @@ const NAIP_TILE_URLS_LOW = Object.freeze({
   '1,1': naipTile11LowUrl,
 });
 
+/**
+ * Vite includes KTX2 variants only when the optional encoder produced them.
+ * Node tests have no import.meta.glob transform, so they use the JPEG path.
+ */
+const KTX2_NAIP_ASSETS = typeof import.meta.glob === 'function'
+  ? import.meta.glob('./data/naip-tile-*.ktx2', {eager: true, query: '?url', import: 'default'})
+  : {};
+const NAIP_TILE_URLS_KTX2 = Object.freeze({
+  '0,0': KTX2_NAIP_ASSETS['./data/naip-tile-0-0.ktx2'] || null,
+  '1,0': KTX2_NAIP_ASSETS['./data/naip-tile-1-0.ktx2'] || null,
+  '0,1': KTX2_NAIP_ASSETS['./data/naip-tile-0-1.ktx2'] || null,
+  '1,1': KTX2_NAIP_ASSETS['./data/naip-tile-1-1.ktx2'] || null,
+});
+const NAIP_TILE_URLS_LOW_KTX2 = Object.freeze({
+  '0,0': KTX2_NAIP_ASSETS['./data/naip-tile-0-0-low.ktx2'] || null,
+  '1,0': KTX2_NAIP_ASSETS['./data/naip-tile-1-0-low.ktx2'] || null,
+  '0,1': KTX2_NAIP_ASSETS['./data/naip-tile-0-1-low.ktx2'] || null,
+  '1,1': KTX2_NAIP_ASSETS['./data/naip-tile-1-1-low.ktx2'] || null,
+});
+
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 import {terrainTint} from './mv-geometry.mjs';
@@ -76,18 +96,107 @@ export function mountMvTerrain(scene, pack, {lowDetail = false} = {}) {
   const toY = (ft) => (ft - courthouseFt) * FT_TO_M;
   const poolY = toY(WATER_POOL_FT) + 0.05;
 
-  // Texture residency budget (Row 38): NAIP tiles are ~4.5 MB each
-  // (1024x832x4x1.33 mips), low tier ~1.1 MB. A tile that would push the
-  // budget over falls back to its 512x416 low URL instead of failing.
+  // Texture residency budget is a conservative RGBA+mipmap estimate. KTX2
+  // may transcode to a smaller hardware block format, but memory accounting
+  // deliberately does not assume that every device supports the same format.
   const textureBudget = createTextureBudget({maxBytes: 80 * 1024 * 1024});
-  const naipUrls = {...NAIP_TILE_URLS};
-  for (const key of Object.keys(NAIP_TILE_URLS)) {
-    const ok = textureBudget.register(`naip-${key}`, 1024, 832);
-    if (!ok) naipUrls[key] = NAIP_TILE_URLS_LOW[key];
-    if (lowDetail) naipUrls[key] = NAIP_TILE_URLS_LOW[key];
-  }
+  const tileTextureRecords = [];
+  let textureStageDisposed = false;
   textureBudget.register('grass-normal', 1024, 1024);
   textureBudget.register('water-bump', 1024, 1024);
+
+  function setTileTextureQuality(record, requestedTier) {
+    const requested = requestedTier === 'low' ? 'low' : 'high';
+    if (record.tier === requested && record.texture) {
+      return Object.freeze({state: 'ready', tier: requested, source: record.source});
+    }
+    if (record.requestedTier === requested) {
+      return Object.freeze({state: 'loading', tier: requested});
+    }
+    let tier = requested;
+    let generation = record.generation + 1;
+    let budgetKey = `naip-${record.key}-${tier}-${generation}`;
+    let reservation = textureBudget.register(budgetKey, tier === 'high' ? 1024 : 512, tier === 'high' ? 832 : 416);
+    if (!reservation.ok && tier === 'high') {
+      tier = 'low';
+      budgetKey = `naip-${record.key}-${tier}-${generation}`;
+      reservation = textureBudget.register(budgetKey, 512, 416);
+    }
+    if (!reservation.ok) {
+      return Object.freeze({state: 'budget-limited', tier: record.tier || 'none', requested});
+    }
+
+    record.generation = generation;
+    record.requestedTier = requested;
+    record.pendingTexture?.dispose();
+    record.pendingTexture = null;
+    const jpegUrl = tier === 'high' ? NAIP_TILE_URLS[record.key] : NAIP_TILE_URLS_LOW[record.key];
+    const ktx2Url = tier === 'high' ? NAIP_TILE_URLS_KTX2[record.key] : NAIP_TILE_URLS_LOW_KTX2[record.key];
+    const previousTexture = record.texture;
+    const previousBudgetKey = record.budgetKey;
+
+    // Keep a valid JPEG immediately available while an optional KTX2 texture
+    // transcodes. This is also the no-KTX2 / decoder-failure fallback.
+    const jpegTexture = new Texture(jpegUrl, scene, false, false, Texture.TRILINEAR_SAMPLINGMODE);
+    jpegTexture.wrapU = Texture.CLAMP_ADDRESSMODE;
+    jpegTexture.wrapV = Texture.CLAMP_ADDRESSMODE;
+    const wasFrozen = record.material.isFrozen;
+    if (wasFrozen) record.material.unfreeze();
+    record.material.albedoTexture = jpegTexture;
+    if (wasFrozen) record.material.freeze();
+    record.texture = jpegTexture;
+    record.tier = tier;
+    record.source = 'jpeg';
+    record.requestedTier = null;
+    record.budgetKey = budgetKey;
+    previousTexture?.dispose();
+    if (previousBudgetKey) textureBudget.release(previousBudgetKey);
+
+    if (ktx2Url) {
+      const ktx2Texture = new Texture(
+        ktx2Url,
+        scene,
+        false,
+        false,
+        Texture.TRILINEAR_SAMPLINGMODE,
+        () => {
+          if (textureStageDisposed || record.generation !== generation) {
+            ktx2Texture.dispose();
+            return;
+          }
+          const old = record.texture;
+          const frozen = record.material.isFrozen;
+          if (frozen) record.material.unfreeze();
+          record.material.albedoTexture = ktx2Texture;
+          if (frozen) record.material.freeze();
+          ktx2Texture.wrapU = Texture.CLAMP_ADDRESSMODE;
+          ktx2Texture.wrapV = Texture.CLAMP_ADDRESSMODE;
+          record.texture = ktx2Texture;
+          record.pendingTexture = null;
+          record.source = 'ktx2-uastc';
+          old?.dispose();
+        },
+        () => {
+          if (record.generation === generation) record.pendingTexture = null;
+          ktx2Texture.dispose();
+        },
+      );
+      record.pendingTexture = ktx2Texture;
+    }
+    return Object.freeze({state: 'loading', tier, source: ktx2Url ? 'ktx2-uastc-with-jpeg-fallback' : 'jpeg'});
+  }
+
+  function setTextureQuality(tier = 'high') {
+    const requested = tier === 'low' ? 'low' : 'high';
+    const results = tileTextureRecords.map(record => setTileTextureQuality(record, requested));
+    return Object.freeze({
+      state: results.some(result => result.state === 'loading') ? 'loading' : 'ready',
+      tier: requested,
+      tiles: results.length,
+      ktx2Available: results.filter(result => result.source === 'ktx2-uastc-with-jpeg-fallback').length,
+      budget: textureBudget.snapshot(),
+    });
+  }
 
   const grassNor = new Texture(grassNorUrl, scene, false, false, Texture.TRILINEAR_SAMPLINGMODE);
   grassNor.wrapU = Texture.WRAP_ADDRESSMODE;
@@ -204,9 +313,13 @@ export function mountMvTerrain(scene, pack, {lowDetail = false} = {}) {
     }
     totalTris += cols * rows * 2;
     const material = new PBRMaterial(`mv-terrain-${tx}-${ty}`, scene);
-    material.albedoTexture = new Texture(naipUrls[`${tx},${ty}`], scene, false, false, Texture.TRILINEAR_SAMPLINGMODE);
-    material.albedoTexture.wrapU = Texture.CLAMP_ADDRESSMODE;
-    material.albedoTexture.wrapV = Texture.CLAMP_ADDRESSMODE;
+    const tileTextureRecord = {
+      key: `${tx},${ty}`, material, texture: null, pendingTexture: null,
+      tier: null, requestedTier: null, source: 'jpeg', budgetKey: null,
+      generation: 0,
+    };
+    tileTextureRecords.push(tileTextureRecord);
+    setTileTextureQuality(tileTextureRecord, lowDetail ? 'low' : 'high');
     material.bumpTexture = grassNor;
     material.bumpTexture.uScale = 400;
     material.bumpTexture.vScale = 400;
@@ -241,7 +354,15 @@ export function mountMvTerrain(scene, pack, {lowDetail = false} = {}) {
     material.freeze();
     meshes.push(mesh);
     tileMeshes.push(mesh);
-    disposables.push(() => { mesh.dispose(); material.dispose(); material.albedoTexture?.dispose(); });
+    disposables.push(() => {
+      tileTextureRecord.generation++;
+      tileTextureRecord.pendingTexture?.dispose();
+      tileTextureRecord.texture?.dispose();
+      tileTextureRecord.pendingTexture = null;
+      tileTextureRecord.texture = null;
+      mesh.dispose();
+      material.dispose();
+    });
 
     // Channel-masked water quads over DEM cells < 346.5 ft only, this tile.
     const cellW = ((grid.meta.lonMax - grid.meta.lonMin) / (grid.cols - 1) / DEG_PER_M_LON) * 1.07;
@@ -361,10 +482,20 @@ export function mountMvTerrain(scene, pack, {lowDetail = false} = {}) {
     meshHeightAtLocal: meshGround.meshY,
     setResolution() { return 200; },
     setWaterTier,
+    setTextureQuality,
     updateWater,
     getWaterTier() { return waterTier; },
+    getTextureQuality() {
+      return Object.freeze({
+        tiers: Object.freeze(tileTextureRecords.map(record => record.tier)),
+        sources: Object.freeze(tileTextureRecords.map(record => record.source)),
+      });
+    },
     textureBudgetSnapshot() { return textureBudget.snapshot(); },
-    dispose() { disposables.forEach((fn) => { try { fn(); } catch { /* already disposed */ } }); },
+    dispose() {
+      textureStageDisposed = true;
+      disposables.forEach((fn) => { try { fn(); } catch { /* already disposed */ } });
+    },
   });
 }
 

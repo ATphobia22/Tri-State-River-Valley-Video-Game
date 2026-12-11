@@ -18,7 +18,7 @@ Production notes for the Babylon.js 9.37.2 / `@babylonjs/havok` 1.3.14 runtime o
 ### Havok WASM
 
 - SIMD feature probe remains the only gate (`supportsWasmSimd`); iOS < 16.4 falls back to deterministic gameplay collision.
-- `HavokPhysics({ locateFile: resolveHavokWasmUrl })` resolves `.wasm` via `import.meta.url` (Vite asset path).
+- `HavokPhysics()` uses the package ESM module's own relative WASM URL; Vite rewrites that `import.meta.url` reference to the emitted, hashed same-origin asset. Do not override it with an unhashed `HavokPhysics.wasm` path.
 - Vite: `optimizeDeps.exclude: ['@babylonjs/havok']`, `assetsInclude: ['**/*.wasm']`, `build.target: 'esnext'`, `assetsInlineLimit: 0`.
 - Still **no** `cdn.babylonjs.com` and **no** runtime network fetch for physics.
 

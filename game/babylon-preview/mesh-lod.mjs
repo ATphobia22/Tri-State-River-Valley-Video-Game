@@ -82,9 +82,9 @@ export function applyDistanceLodLevels(root, levels = {}, bands = MESH_LOD_BANDS
   }
   let applied = 0;
   const pairs = [
-    [b.medium, levels.medium ?? undefined],
-    [b.low, levels.low ?? undefined],
-    [b.impostor, levels.impostor ?? undefined],
+    [b.medium, levels.medium === undefined ? undefined : levels.medium],
+    [b.low, levels.low === undefined ? undefined : levels.low],
+    [b.impostor, levels.impostor === undefined ? undefined : levels.impostor],
     [b.cull, levels.cull === undefined ? null : levels.cull],
   ];
   for (const [distance, mesh] of pairs) {

@@ -55,11 +55,18 @@ export function createVerifiedPmtiles(url,options={}){
  return new PMTiles(createPmtilesRangeSource(url,options));
 }
 
+/** Compatibility adapter returning the PMTiles reader and its verified range source. */
+export function createPmtilesReader(url,options={}){
+ const source=createPmtilesRangeSource(url,options);
+ return Object.freeze({reader:new PMTiles(source),source});
+}
+
 export function h3Index(lat,lon,resolution=9){
  if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<-90||lat>90||lon<-180||lon>180||
     !Number.isInteger(resolution)||resolution<0||resolution>15)throw Error('invalid H3 coordinate');
  return latLngToCell(lat,lon,resolution);
 }
+export const h3Cell=h3Index;
 function assertGameArtAsset(asset){
  const report=assessTilesetGameArt(asset);
  if(!report.admitted){

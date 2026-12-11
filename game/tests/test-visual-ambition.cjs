@@ -53,3 +53,22 @@ test('environment coordinator does not demote the selected production visual tar
   assert.match(source, /quality: 'high'/);
   assert.match(source, /quality: qa\?\.qualityPreset \|\| 'high'/);
 });
+
+
+test('production quality rung applies anisotropic texture quality to local PBR maps', () => {
+  const root = path.resolve(__dirname, '..');
+  const main = fs.readFileSync(path.join(root, 'babylon-preview', 'main.js'), 'utf8');
+  const geo = fs.readFileSync(path.join(root, 'babylon-preview', 'geo-stage.mjs'), 'utf8');
+  assert.match(main, /geography\?\.setTextureQuality\?\.\(rung\)/);
+  assert.match(geo, /import \{applyTextureLodHints\} from '\.\/mesh-lod\.mjs'/);
+  assert.match(geo, /setTextureQuality\(rung=4\)/);
+  assert.match(geo, /for\(const texture of textures\)applyTextureLodHints\(texture,\{anisotropic\}\)/);
+});
+
+
+test('WebGL fallback rung and adaptive governor share the same initial quality state', () => {
+  const source = fs.readFileSync(path.resolve(__dirname, '../babylon-preview/main.js'), 'utf8');
+  assert.match(source, /const selectedInitialRung=engineWarning\?10:initialRung/);
+  assert.match(source, /applyQualityByRung\(selectedInitialRung\)/);
+  assert.match(source, /initialRung:selectedInitialRung/);
+});
