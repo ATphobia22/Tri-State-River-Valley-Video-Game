@@ -26,7 +26,15 @@ function start(){
  setPanelCollapsed(true);
  started=true;document.body.classList.add("is-playing");menu.hidden=true;$("menu-resume").hidden=false;$("babylon-world").focus({preventScroll:true});
 }
-function openMenu(){menu.hidden=false;document.body.classList.remove("is-playing");$("menu-start").textContent=started?"Return to Valley":"Explore the Valley";$("menu-resume").hidden=!started;requestAnimationFrame(()=>$(started?"menu-resume":"menu-start")?.focus());}
+function openMenu(){
+ // Returning to the title menu also leaves the adventure drawer in its closed
+ // default state. This keeps visible and accessible state consistent across pause/resume.
+ setPanelCollapsed(true);
+ menu.hidden=false;document.body.classList.remove("is-playing");
+ $("menu-start").textContent=started?"Return to Valley":"Explore the Valley";
+ $("menu-resume").hidden=!started;
+ requestAnimationFrame(()=>$(started?"menu-resume":"menu-start")?.focus());
+}
 function togglePanel(){if(!panel)return;setPanelCollapsed(false);panel.scrollIntoView?.({block:"nearest"});}
 $("menu-start")?.addEventListener("click",start);
 $("menu-resume")?.addEventListener("click",start);
