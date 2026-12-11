@@ -203,14 +203,11 @@ const initialRung=preferVisualRung(engine.getGlInfo?.().renderer||'',{
   hardwareConcurrency:navigator.hardwareConcurrency,
   deviceMemory:navigator.deviceMemory,
 });
-if(engineWarning){
-  status.textContent=backendLabel+' · '+engineWarning;
-  applyQualityByRung(10);
-} else {
-  applyQualityByRung(initialRung);
-}
+const selectedInitialRung=engineWarning?10:initialRung;
+if(engineWarning)status.textContent=backendLabel+' · '+engineWarning;
+applyQualityByRung(selectedInitialRung);
 const qualityGovernor=createQualityGovernor({
-  initialRung,
+  initialRung:selectedInitialRung,
   onRungChange:(rung)=>{
     const steppedDown=rung>currentRung;
     applyQualityByRung(rung);
