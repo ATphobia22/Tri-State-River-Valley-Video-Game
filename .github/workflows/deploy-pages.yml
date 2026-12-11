@@ -21,8 +21,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: river-valley-pages-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'production' }}
@@ -48,6 +46,27 @@ jobs:
         run: npm --prefix game ci --no-audit --no-fund
       - name: Run Babylon gameplay, renderer, HUD and persistence tests
         run: npm --prefix game test
+      - name: Install pinned Khronos KTX 4.4.2 encoder
+        run: |
+          curl --fail --location --retry 3 -o /tmp/ktx.deb https://github.com/KhronosGroup/KTX-Software/releases/download/v4.4.2/KTX-Software-4.4.2-Linux-x86_64.deb
+          echo 'ca635ed489d8bf54fac8d7687056c651193de0740830a7738cc034adc63e3027  /tmp/ktx.deb' | sha256sum --check
+          sudo apt-get install -y /tmp/ktx.deb
+          command -v toktx
+          ktx --version
+      - name: Encode and validate UASTC terrain imagery with JPEG fallback
+        run: |
+          python game/tools/build_ktx2_naip.py
+          python - <<'PY'
+          from pathlib import Path
+          data = Path('game/babylon-preview/data')
+          assets = sorted(data.glob('naip-tile-*.ktx2'))
+          assert len(assets) == 8, f'expected 8 KTX2 terrain variants, found {len(assets)}'
+          signature = bytes.fromhex('AB4B54582030BB0D0A1A0A')
+          for asset in assets:
+              with asset.open('rb') as stream:
+                  assert stream.read(12) == signature, f'invalid KTX2 header: {asset.name}'
+              print(f'{asset.name}: {asset.stat().st_size} bytes')
+          PY
       - name: Build Babylon.js production runtime and root Pages package
         run: npm --prefix game run build
       - name: Verify root Pages package excludes legacy runtime
@@ -99,10 +118,6 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
       - if: github.event_name != 'pull_request'
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
-      - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
@@ -111,10 +126,18 @@ jobs:
     if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Configure GitHub Pages for trusted deployment
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - name: Deploy verified Babylon.js production build
         id: deployment
         uses: actions/deploy-pages@v4
