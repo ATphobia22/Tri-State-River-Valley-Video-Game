@@ -18,7 +18,7 @@ test('quality presets keep their exact values (suite contract)', async () => {
   assert.equal(resolve('low').terrainResolution, 65, 'low terrainResolution 65');
   assert.equal(resolve('high').terrainResolution, 193, 'high terrainResolution 193');
   assert.equal(resolve('cinematic').terrainResolution, 257, 'cinematic terrainResolution 257');
-  assert.equal(resolve('bogus').name, 'high', 'unknown preset resolves to the production high target');
+  assert.equal(resolve('bogus').name, 'high', 'unknown preset resolves to the production visual target');
 });
 
 test('preset -> rung mapping and rung monotonicity', async () => {
