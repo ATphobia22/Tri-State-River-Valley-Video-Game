@@ -5,7 +5,10 @@ import {createJumpController} from './jump-controller.mjs';
 import {createScoutCompanion} from './scout-companion.mjs';
 /** Illustrative world gameplay; never reports unsurveyed locations as authoritative geography. */
 export function installPlayable({scene,engine,camera,qa,onDiscover=null,onInteract=null,getMovementSpeedMultiplier=()=>1,getTerrainHeight=()=>0,getMeshSupportHeight=()=>null,getInteriorManager=()=>null}){
- const game=createAdventure({storage:getBrowserStorage(window)});
+ // The live Mount Vernon world registers surveyed/imported building footprints separately.
+ // Do not overlay the legacy 24-box demo grid on the real courthouse approach.
+ const game=createAdventure({storage:getBrowserStorage(window),syntheticBuildingCollision:false});
+ qa.collisionPolicy=game.snapshot().collisionPolicy;
  const jumpController=createJumpController();
  let lastPersistedPosition={...game.snapshot().position};
  const markPositionPersisted=()=>{lastPersistedPosition={...game.snapshot().position};};
