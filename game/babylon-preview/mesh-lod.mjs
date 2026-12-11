@@ -91,7 +91,6 @@ export function applyDistanceLodLevels(root, levels = {}, bands = MESH_LOD_BANDS
     if (!Number.isFinite(distance) || distance < 0) continue;
     if (mesh === undefined) continue;
     try {
-      // When mesh is used as LOD it must not render independently.
       if (mesh && typeof mesh.setEnabled === 'function') mesh.setEnabled(false);
       root.addLODLevel(distance, mesh);
       applied++;
@@ -121,11 +120,19 @@ export function clearDistanceLodLevels(root) {
 
 export const MESH_LOD_POLICY = Object.freeze({
   primaryTownPath: 'tile thin-instance detail vs shell (createTileLodManager)',
-  discreteMeshPath: 'mesh.addLODLevel via applyDistanceLodLevels',
+  discreteMeshPath: 'mesh.addLODLevel via applyDistanceLodLevels / screen-coverage extras',
   qualityCoupling: 'resolveMeshLodBands(lodDetailM) + resolveTileLodRadii(lodDetailM)',
+  materials: 'applyFarLodMaterialHints + applyTextureLodHints',
   references: Object.freeze([
     'Babylon LOD docs (distance + screen coverage)',
     'AssetScattering PatchManager distance LOD',
     'babylonjs-mapping buildingLOD distance swap',
   ]),
 });
+
+export {
+  MESH_LOD_SCREEN_BANDS,
+  applyScreenCoverageLodLevels,
+  applyFarLodMaterialHints,
+  applyTextureLodHints,
+} from './mesh-lod-extras.mjs';
