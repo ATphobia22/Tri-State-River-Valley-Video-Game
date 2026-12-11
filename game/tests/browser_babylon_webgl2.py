@@ -184,7 +184,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                       return qa?.physicsCharacter==='havok-swept-capsule' &&
                         qa?.physicsAttachState==='attached' &&
                         qa?.characterController?.state==='enabled' &&
-                        qa?.physics?.characterControllerCount>=1;
+                        qa?.physics?.characterControllerCount===1;
                     }""", timeout=120000, polling=100)
                 except Exception:
                     print(json.dumps({"player_capsule_preflight_failure": name,
@@ -444,7 +444,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                       return qa?.physicsCharacter==='havok-swept-capsule' &&
                         qa?.physicsAttachState==='attached' &&
                         qa?.characterController?.state==='enabled' &&
-                        qa?.physics?.characterControllerCount>=1;
+                        qa?.physics?.characterControllerCount===1;
                     }""", timeout=30000, polling=100)
                 except Exception:
                     print(json.dumps({"player_capsule_attachment_failure": name,
