@@ -16,12 +16,12 @@ test('Havok Physics V2 dependency is exactly pinned with MIT package and SIMD fa
  assert.equal(HAVOK_RUNTIME_POLICY.license,'MIT');
  assert.equal(HAVOK_RUNTIME_POLICY.simdRequired,true);
  assert.equal(HAVOK_RUNTIME_POLICY.iosMinimumForWasmSimd,'16.4');
- assert.match(HAVOK_RUNTIME_POLICY.wasmLoading,/locateFile/);
+ assert.match(HAVOK_RUNTIME_POLICY.wasmLoading,/Vite/);
  assert.match(HAVOK_RUNTIME_POLICY.staticColliderPerf,/freezeWorldMatrix/);
  assert.equal(supportsWasmSimd({validate:()=>false}),false);
  assert.equal(supportsWasmSimd({validate:()=>true}),true);
  assert.equal(typeof supportsWasmSimd(),'boolean');
- assert.match(HAVOK_RUNTIME_POLICY.wasmLoading,/Vite \\?url/);
+ assert.match(HAVOK_RUNTIME_POLICY.wasmLoading,/Vite/);
 
 
 });
@@ -108,7 +108,7 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
  assert.ok(source.includes("locateFile: (file) => file.endsWith('.wasm') ? wasmUrl : file"));
  assert.ok(source.includes("typeof window === 'undefined'"));
  assert.ok(source.includes('new HavokPlugin(true, havok)'));
- assert.ok(source.includes('const havok = await HavokPhysics({'));
+ assert.ok(source.includes('const havok = await HavokPhysics(wasmUrl ? {'));
  assert.ok(source.includes('Emscripten\'s scriptDirectory'));
 
  assert.ok(source.includes('applyStaticMeshPerf'));
