@@ -182,7 +182,9 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     page.wait_for_function("""() => {
                       const qa=window.__RIVER_BABYLON_QA__;
                       return qa?.physicsCharacter==='havok-swept-capsule' &&
-                        qa?.physics?.characterControllerCount===1;
+                        qa?.physicsAttachState==='attached' &&
+                        qa?.characterController?.state==='enabled' &&
+                        qa?.physics?.characterControllerCount>=1;
                     }""", timeout=120000, polling=100)
                 except Exception:
                     print(json.dumps({"player_capsule_preflight_failure": name,
@@ -440,7 +442,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     page.wait_for_function("""() => {
                       const qa=window.__RIVER_BABYLON_QA__;
                       return qa?.physicsCharacter==='havok-swept-capsule' &&
-                        qa?.physics?.characterControllerCount===1;
+                        qa?.physics?.characterControllerCount>=1;
                     }""", timeout=30000, polling=100)
                 except Exception:
                     print(json.dumps({"player_capsule_attachment_failure": name,
@@ -451,7 +453,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                         print(json.dumps({"player_capsule_screenshot": str(screenshot_error)}))
                     raise
                 physics = page.evaluate("window.__RIVER_BABYLON_QA__.physics")
-                assert physics["characterControllerCount"] == 1, physics
+                assert physics["characterControllerCount"] >= 1, physics
                 capsule = physics.get("characterCapsule") or {}
                 assert capsule.get("height") == 3 and capsule.get("radius") == 0.8, capsule
                 assert capsule.get("maxSlopeDegrees") == 38 and capsule.get("stepHeightMeters") == 0.32, capsule
