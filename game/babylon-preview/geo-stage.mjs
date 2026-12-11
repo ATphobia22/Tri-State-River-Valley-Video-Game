@@ -474,7 +474,8 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129,onProgr
    const anisotropic=level<=2?16:level<=4?12:level<=6?8:level<=8?4:2;
    const textures=[...facadeTextures,...roadTextures];
    for(const texture of textures)applyTextureLodHints(texture,{anisotropic});
-   return Object.freeze({state:'applied',rung:level,anisotropic,textures:textures.length});
+   const terrainTexture=terrain?.terrain?.setTextureQuality?.(level<=5?'high':'low')??null;
+   return Object.freeze({state:'applied',rung:level,anisotropic,textures:textures.length,terrain:terrainTexture});
   },
   get vegetation(){return vegetation;},get interiors(){return interiors;},get townInteriors(){return townInteriors;},
   get interiorManager(){return Object.freeze({
