@@ -169,6 +169,8 @@ function applyQualityByRung(rung){
   }
   blobShadows?.setEnabled(false);
  }
+ const textureQuality=geography?.setTextureQuality?.(rung);
+ if(qa&&textureQuality)qa.textureQuality=textureQuality;
  const terrainResolution=geography?.setTerrainResolution(p.terrainResolution);
  if(terrainResolution&&physicsRuntime?.enabled){physicsRuntime.replaceTerrain(geography?.terrain?.mesh);qa.physics=physicsRuntime.snapshot();}
  if(qa&&terrainResolution){qa.terrainResolution=terrainResolution;qa.meshCount=scene.meshes.length;qa.vegetation=geography?.vegetation?.metadata??qa.vegetation??null;}
