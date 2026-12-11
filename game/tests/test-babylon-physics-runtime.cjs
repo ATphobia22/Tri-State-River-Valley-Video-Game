@@ -9,7 +9,7 @@ const runtimePromise=import(pathToFileURL(path.resolve(__dirname,'../babylon-pre
 test('Havok Physics V2 dependency is exactly pinned with MIT package and SIMD fallback',async()=>{
  const pkg=require('../package.json');
  const lock=require('../package-lock.json');
- const {supportsWasmSimd,HAVOK_RUNTIME_POLICY,resolveHavokWasmUrl}=await runtimePromise;
+ const {supportsWasmSimd,HAVOK_RUNTIME_POLICY}=await runtimePromise;
  assert.equal(pkg.dependencies['@babylonjs/havok'],'1.3.14');
  assert.equal(lock.packages['node_modules/@babylonjs/havok'].version,'1.3.14');
  assert.equal(lock.packages['node_modules/@babylonjs/havok'].license,'MIT');
@@ -21,9 +21,7 @@ test('Havok Physics V2 dependency is exactly pinned with MIT package and SIMD fa
  assert.equal(supportsWasmSimd({validate:()=>false}),false);
  assert.equal(supportsWasmSimd({validate:()=>true}),true);
  assert.equal(typeof supportsWasmSimd(),'boolean');
- assert.equal(resolveHavokWasmUrl('HavokPhysics.wasm','https://game.example.test/static/havok/'),
-  'https://game.example.test/static/havok/HavokPhysics.wasm');
- assert.equal(resolveHavokWasmUrl('not-wasm.js','https://game.example.test/static/havok/'),'not-wasm.js');
+
 
 });
 
@@ -107,12 +105,10 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
  assert.ok(source.includes("from '@babylonjs/havok'"));
  assert.ok(source.includes('new HavokPlugin(true, havok)'));
  assert.ok(source.includes('const havok = await HavokPhysics();'));
- assert.ok(source.includes('locateFile'));
- assert.ok(source.includes('resolveHavokWasmUrl'));
- assert.match(source,/function resolveHavokWasmUrl\\(file, prefix = import\\.meta\\.url\\)/);
- assert.match(source,/locateFile: \\(file, prefix\\) => resolveHavokWasmUrl\\(file, prefix\\)/);
- assert.ok(source.includes('new URL(name, base).href'),
-  'Havok WASM must resolve against Emscripten scriptDirectory instead of the wrapper chunk URL');
+ assert.ok(source.includes('const havok = await HavokPhysics();'));
+ assert.ok(!source.includes('locateFile:'));
+ assert.ok(source.includes('Vite rewrites its') && source.includes('import.meta.url reference'),
+  'the package ESM relative WASM URL must be rewritten to a hashed same-origin asset');
  assert.ok(source.includes('Vite rewrites its') && source.includes('import.meta.url reference'));
  assert.ok(source.includes('applyStaticMeshPerf'));
  assert.ok(source.includes('PhysicsShapeType.MESH'));
