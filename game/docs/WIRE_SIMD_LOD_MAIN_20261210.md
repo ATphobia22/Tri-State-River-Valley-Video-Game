@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Probe | `babylon-preview/wasm-simd.mjs` | GoogleChromeLabs-style `WebAssembly.validate` of fixed-width SIMD bytes |
 | Physics gate | `physics-runtime.mjs` | Imports probe; no SIMD → deterministic collision fallback |
-| WASM load | `resolveHavokWasmUrl` + Vite `assetsInclude` / `optimizeDeps.exclude` | Same-origin, no CDN |
+| WASM load | Package ESM default asset URL + Vite `assetsInclude` / `optimizeDeps.exclude` | Vite rewrites the package-relative `import.meta.url` to the hashed same-origin asset; no `locateFile` override or CDN |
 | Capabilities | `runtime-capabilities.mjs` | Accepts optional `simd: true\|false`; default `not-tested` |
 | Tests | `test-mesh-lod-and-simd.cjs`, `test-babylon-runtime-capabilities-simd.cjs`, `test-babylon-physics-runtime.cjs` | Contract coverage |
 
