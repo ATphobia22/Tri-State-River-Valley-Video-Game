@@ -158,6 +158,7 @@ class BabylonPagesBuildTests(unittest.TestCase):
         self.assertIn('"--t2"', encoder)
         self.assertIn('"--zcmp", "18"', encoder)
         self.assertIn("if failures or converted != len(TILES):", encoder)
+        self.assertIn("AB4B5458203230BB0D0A1A0A", encoder)
 
     def test_project_pages_base_path_and_asset_urls_are_relative(self):
         config = (ROOT / "babylon-preview" / "vite.config.mjs").read_text(encoding="utf-8")
