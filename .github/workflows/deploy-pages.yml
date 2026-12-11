@@ -55,6 +55,15 @@ jobs:
           ktx --version
       - name: Build Babylon.js production runtime and root Pages package
         run: npm --prefix game run build
+      - name: Verify bundled Havok WASM asset
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          assets = sorted(Path('game/dist-babylon').rglob('HavokPhysics*.wasm'))
+          assert len(assets) == 1, f'expected one bundled Havok WASM asset, found {len(assets)}'
+          assert assets[0].read_bytes().startswith(b'\x00asm'), f'invalid WebAssembly header: {assets[0]}'
+          print(f'Bundled Havok WASM: {assets[0]} ({assets[0].stat().st_size} bytes)')
+          PY
       - name: Verify all UASTC terrain textures reached the production bundle
         run: |
           python - <<'PY'
