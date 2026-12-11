@@ -386,9 +386,9 @@ scene.onAfterRenderObservable.addOnce(()=>{
  attachPhysicsRuntime();
 });
 void createPhysicsRuntime(scene,{signal:physicsAbort.signal}).then(runtime=>{
- physicsRuntime=runtime;qa.physics=runtime.snapshot();attachPhysicsRuntime();
+ physicsRuntime=runtime;if(qa)qa.physics=runtime.snapshot();attachPhysicsRuntime();
 }).catch(error=>{
- qa.physics={state:'fallback',enabled:false,backend:'deterministic-gameplay-collision',
+ if(qa)qa.physics={state:'fallback',enabled:false,backend:'deterministic-gameplay-collision',
   reason:String(error?.message||error)};
 });
 // The geographic stage (terrain + buildings + roads) loads as its own
