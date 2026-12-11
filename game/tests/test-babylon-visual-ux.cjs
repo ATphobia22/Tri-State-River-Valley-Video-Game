@@ -45,4 +45,8 @@ test('starting or resuming gameplay collapses the adventure drawer and synchroni
  assert.match(start[1],/setPanelCollapsed\(true\)/,
   'new and resumed gameplay must return to the collapsed drawer state');
  assert.match(ui,/function setPanelCollapsed\(collapsed\)[\s\S]*?panel\.classList\.toggle\([\"']collapsed[\"'],collapsed\)[\s\S]*?setAttribute\([\"']aria-expanded[\"'],String\(!collapsed\)\)/);
+ const openMenu=ui.match(/function openMenu\(\)\s*\{([\s\S]*?)\n\}/);
+ assert.ok(openMenu,'the pause-to-title transition must be defined');
+ assert.match(openMenu[1],/setPanelCollapsed\(true\)/,
+  'pausing to the title menu must collapse and synchronize the adventure drawer');
 });
