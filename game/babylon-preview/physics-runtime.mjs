@@ -1,4 +1,5 @@
 import HavokPhysics from '@babylonjs/havok';
+import havokWasmUrl from '@babylonjs/havok/lib/esm/HavokPhysics.wasm?url';
 import {Vector3} from '@babylonjs/core/Maths/math.vector.js';
 import {MeshBuilder} from '@babylonjs/core/Meshes/meshBuilder.js';
 import {HavokPlugin} from '@babylonjs/core/Physics/v2/Plugins/havokPlugin.js';
@@ -31,7 +32,7 @@ export const HAVOK_RUNTIME_POLICY = Object.freeze({
   iosMinimumForWasmSimd: WASM_SIMD_POLICY.iosMinimum,
   simdDetection: WASM_SIMD_POLICY.method,
   simdReference: WASM_SIMD_POLICY.reference,
-  wasmLoading: 'npm package + Vite assetsInclude; locateFile prefers same-origin WASM, never CDN',
+  wasmLoading: 'npm package + Vite ?url import; locateFile returns the emitted same-origin WASM asset, never CDN',
   staticColliderPerf: 'freezeWorldMatrix + doNotSyncBoundingInfo on owned invisible colliders'
 });
 
@@ -44,13 +45,7 @@ export const HAVOK_RUNTIME_POLICY = Object.freeze({
 export function resolveHavokWasmUrl(file) {
   const name = typeof file === 'string' && file ? file : 'HavokPhysics.wasm';
   if (!name.endsWith('.wasm')) return name;
-  try {
-    // Primary: Vite emits the wasm as an asset next to the chunk when the
-    // package is excluded from optimizeDeps and assetsInclude covers *.wasm.
-    return new URL(name, import.meta.url).href;
-  } catch {
-    return name;
-  }
+  return havokWasmUrl;
 }
 
 function disabledRuntime(reason) {
