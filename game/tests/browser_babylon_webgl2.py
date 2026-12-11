@@ -184,7 +184,9 @@ with Server(("127.0.0.1", 0), Handler) as server:
                       return qa?.physicsCharacter==='havok-swept-capsule' &&
                         qa?.physicsAttachState==='attached' &&
                         qa?.characterController?.state==='enabled' &&
-                        qa?.physics?.characterControllerCount===1;
+                        qa?.physics?.characterControllerCount===1 &&
+                        qa?.physicsControllerAudit?.activeControllers===1 &&
+                        qa?.physicsControllerAudit?.playerAttached===true;
                     }""", timeout=120000, polling=100)
                 except Exception:
                     print(json.dumps({"player_capsule_preflight_failure": name,
@@ -455,7 +457,9 @@ with Server(("127.0.0.1", 0), Handler) as server:
                         print(json.dumps({"player_capsule_screenshot": str(screenshot_error)}))
                     raise
                 physics = page.evaluate("window.__RIVER_BABYLON_QA__.physics")
-                assert physics["characterControllerCount"] >= 1, physics
+                assert physics["characterControllerCount"] == 1, physics
+                controller_audit = page.evaluate("window.__RIVER_BABYLON_QA__.physicsControllerAudit")
+                assert controller_audit == {"activeControllers": 1, "playerAttached": True, "temporaryControllers": 0}, controller_audit
                 capsule = physics.get("characterCapsule") or {}
                 assert capsule.get("height") == 3 and capsule.get("radius") == 0.8, capsule
                 assert capsule.get("maxSlopeDegrees") == 38 and capsule.get("stepHeightMeters") == 0.32, capsule
