@@ -4,10 +4,10 @@
   "private": true,
   "description": "Online-first family 3D river valley adventure \u2014 Babylon.js WebGPU/WebGL2 production runtime",
   "scripts": {
-    "test": "node --test tests/test-babylon-*.cjs tests/test-game-art-admission.cjs tests/test-town-interiors.cjs tests/test-release-metadata.cjs tests/test-mesh-lod-and-simd.cjs tests/test-open-world-view.cjs",
+    "test": "node --test tests/test-babylon-*.cjs tests/test-game-art-admission.cjs tests/test-town-interiors.cjs tests/test-release-metadata.cjs tests/test-mesh-lod-and-simd.cjs tests/test-open-world-view.cjs tests/test-tiles-streaming-lod.cjs tests/test-mesh-lod-screen.cjs",
     "build": "npm run build:babylon-preview && python3 tools/build_pages.py --game-root . --output ../_site",
     "build:babylon-preview": "node tools/emit-version-json.mjs && vite build --config babylon-preview/vite.config.mjs",
-    "test:babylon-preview": "node --test tests/test-babylon-*.cjs tests/test-game-art-admission.cjs tests/test-town-interiors.cjs tests/test-release-metadata.cjs tests/test-mesh-lod-and-simd.cjs tests/test-open-world-view.cjs",
+    "test:babylon-preview": "node --test tests/test-babylon-*.cjs tests/test-game-art-admission.cjs tests/test-town-interiors.cjs tests/test-release-metadata.cjs tests/test-mesh-lod-and-simd.cjs tests/test-open-world-view.cjs tests/test-tiles-streaming-lod.cjs tests/test-mesh-lod-screen.cjs",
     "assets": "node tools/run_assets.mjs"
   },
   "engines": {
