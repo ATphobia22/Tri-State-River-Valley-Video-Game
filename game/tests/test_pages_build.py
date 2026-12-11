@@ -130,6 +130,20 @@ class BabylonPagesBuildTests(unittest.TestCase):
             self.assertFalse(any(name.startswith("auto-3d-city-builder/viewer/") for name in names))
             self.assertFalse(any(name.startswith("auto-3d-city-builder/docker/") for name in names))
 
+    def test_project_pages_base_path_and_asset_urls_are_relative(self):
+        config = (ROOT / "babylon-preview" / "vite.config.mjs").read_text(encoding="utf-8")
+        self.assertIn("base: './'", config)
+        self.assertIn("modulePreload: false", config)
+        self.build()
+        for alias in ("index.html", "game.html", "babylon-preview.html"):
+            html = (self.output / alias).read_text(encoding="utf-8")
+            self.assertNotRegex(html, r"""(?:src|href)=[\\"']/(?!/)""",
+                                f"{alias} must not escape the GitHub Pages project prefix")
+            self.assertIn("./assets/index-A1.js", html)
+        manifest = json.loads((self.output / "game.webmanifest").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["start_url"], "./")
+        self.assertEqual(manifest["scope"], "./")
+
     def test_rejects_a_build_that_still_imports_three_js(self):
         (self.assets / "index-A1.js").write_text(
             "import * as THREE from 'three'; window.THREE = THREE;\n",
