@@ -31,10 +31,26 @@ export const HAVOK_RUNTIME_POLICY = Object.freeze({
   iosMinimumForWasmSimd: WASM_SIMD_POLICY.iosMinimum,
   simdDetection: WASM_SIMD_POLICY.method,
   simdReference: WASM_SIMD_POLICY.reference,
-  wasmLoading: 'npm package ESM asset resolved by its Vite-rewritten import.meta.url; no locateFile override or CDN',
+  wasmLoading: 'npm package + same-origin Vite asset; Emscripten locateFile resolves relative to scriptDirectory; no CDN',
   staticColliderPerf: 'freezeWorldMatrix + doNotSyncBoundingInfo on owned invisible colliders'
 });
 
+
+/**
+ * Resolve the Havok WebAssembly binary against Emscripten's scriptDirectory.
+ * Vite may split this wrapper module from the package loader, so import.meta.url
+ * alone can point at the wrong asset directory. The supplied prefix is authoritative.
+ */
+export function resolveHavokWasmUrl(file, prefix = import.meta.url) {
+  const name = typeof file === 'string' && file ? file : 'HavokPhysics.wasm';
+  if (!name.endsWith('.wasm')) return name;
+  const base = typeof prefix === 'string' && prefix ? prefix : import.meta.url;
+  try {
+    return new URL(name, base).href;
+  } catch {
+    return name;
+  }
+}
 
 function disabledRuntime(reason) {
   const snapshot = Object.freeze({
@@ -91,7 +107,9 @@ export async function createPhysicsRuntime(scene, {
   try {
     // The package ESM module owns the relative WASM URL. Vite rewrites its
     // import.meta.url reference to the emitted, hashed same-origin asset.
-    const havok = await HavokPhysics();
+    const havok = await HavokPhysics({
+      locateFile: (file, prefix) => resolveHavokWasmUrl(file, prefix),
+    });
     if (signal?.aborted || scene.isDisposed) return disabledRuntime('initialization-cancelled');
     // true = use delta time from the scene (Babylon recommended for games)
     plugin = new HavokPlugin(true, havok);
