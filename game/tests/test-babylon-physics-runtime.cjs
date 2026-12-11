@@ -154,7 +154,7 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
  assert.match(browser,/qa\.runPhysicsAcceptance\(\)\.then/);
  assert.ok(browser.includes("qa?.physicsAttachState==='attached'"),
   'post-probe acceptance must confirm the actual player controller remains attached');
- assert.ok(browser.includes('qa?.physics?.characterControllerCount>=1'),
+ assert.ok(browser.includes('qa?.physics?.characterControllerCount===1'),
   'multiple game controllers may coexist; do not require an exact global controller count');
  assert.ok(!browser.includes('characterControllerCount===1'),
   'the runtime may legitimately own more than one active character controller');
