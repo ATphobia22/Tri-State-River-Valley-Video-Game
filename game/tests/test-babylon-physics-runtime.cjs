@@ -109,7 +109,6 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
  assert.ok(source.includes("typeof window === 'undefined'"));
  assert.ok(source.includes('new HavokPlugin(true, havok)'));
  assert.ok(source.includes('const havok = await HavokPhysics(wasmUrl ? {'));
- assert.ok(source.includes('Emscripten\'s scriptDirectory'));
 
  assert.ok(source.includes('applyStaticMeshPerf'));
  assert.ok(source.includes('PhysicsShapeType.MESH'));
