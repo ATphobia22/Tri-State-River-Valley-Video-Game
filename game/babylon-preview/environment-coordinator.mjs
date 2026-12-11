@@ -43,7 +43,7 @@ export function installEnvironmentCoordinator({
     hour: 16,
     season: 'summer',
     weather: 'clear',
-    quality: 'medium',
+    quality: 'high',
     fogBias: 1,
     exposureBias: 1,
     vegetationDensity: 1,
@@ -149,7 +149,7 @@ export function installEnvironmentCoordinator({
   window.addEventListener('river-valley-environment-change', onExternal);
 
   // Seed from current QA hour if present.
-  setState({ hour: qa?.hour ?? 16, season: 'summer', weather: 'clear', quality: 'medium' });
+  setState({ hour: qa?.hour ?? 16, season: 'summer', weather: 'clear', quality: qa?.qualityPreset || 'high' });
 
   return Object.freeze({
     setState,

@@ -1,6 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
 const {pathToFileURL} = require('node:url');
 
@@ -29,4 +30,26 @@ test('preferVisualRung keeps high on unknown discrete GPUs', async () => {
   const {preferVisualRung} = await mod();
   assert.equal(preferVisualRung('NVIDIA GeForce RTX 3060', {preset: 'high'}), 4);
   assert.ok(preferVisualRung('Google SwiftShader', {preset: 'high'}) >= 9);
+});
+
+
+test('production Babylon entry restores local runtime and wires visual ambition', async () => {
+  const root = path.resolve(__dirname, '..');
+  const main = fs.readFileSync(path.join(root, 'babylon-preview', 'main.js'), 'utf8');
+  const page = fs.readFileSync(path.join(root, 'babylon-preview.html'), 'utf8');
+  assert.match(main, /from '\.\/visual-ambition\.mjs'/);
+  assert.match(main, /from '\.\/open-world-view\.mjs'/);
+  assert.match(main, /preferVisualRung\(/);
+  assert.match(main, /enableAllDomainLayers\(geography,ALL_LAYER_IDS\)/);
+  assert.match(main, /window\.valleyOpenWorld/);
+  assert.doesNotMatch(main, /cdn\.jsdelivr\.net/);
+  assert.match(page, /<option value="high" selected>High detail<\/option>/);
+  assert.match(page, /data-world-layer="tiles" checked/);
+});
+
+
+test('environment coordinator does not demote the selected production visual target', () => {
+  const source = fs.readFileSync(path.resolve(__dirname, '../babylon-preview/environment-coordinator.mjs'), 'utf8');
+  assert.match(source, /quality: 'high'/);
+  assert.match(source, /quality: qa\?\.qualityPreset \|\| 'high'/);
 });
