@@ -46,7 +46,7 @@ export function resolveHavokWasmUrl(file, prefix = import.meta.url) {
   if (!name.endsWith('.wasm')) return name;
   const base = typeof prefix === 'string' && prefix ? prefix : import.meta.url;
   try {
-    // Emscripten supplies scriptDirectory as prefix. It is authoritative:
+    // Emscripten's scriptDirectory is supplied as prefix and is authoritative:
     // Vite may split this wrapper from the package loader into another chunk.
     return new URL(name, base).href;
   } catch {
