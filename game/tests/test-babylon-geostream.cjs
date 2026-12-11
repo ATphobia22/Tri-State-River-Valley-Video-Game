@@ -53,6 +53,8 @@ test('NASA AMMOS HLOD mount requires game-art intake, not geodetic approval',asy
   technicallyUsable:true,integrityVerified:true,assetSha256:'a'.repeat(64),verifiedFileCount:2,totalBytes:136,
   tileCount:1,surveyApproved:false,verticalDatum:'PENDING_EVIDENCE'};
  assert.equal(mountOfficialTiles({scene,url:'/approved/tileset.json',origin:ORIGIN,TilesRendererClass:FakeRenderer}),null);
+ assert.equal(mountOfficialTiles({scene,url:'/approved/tileset.json',origin:ORIGIN,TilesRendererClass:FakeRenderer}),null,
+  'missing optional game-art metadata must not block the playable local world');
  assert.equal(mountOfficialTiles({scene,url:'/approved/tileset.json',origin:ORIGIN,asset:{...asset,integrityVerified:false},TilesRendererClass:FakeRenderer}),null);
  assert.equal(mountOfficialTiles({scene,url:'/approved/tileset.json',origin:ORIGIN,asset:{...asset,license:'unknown'},TilesRendererClass:FakeRenderer}),null);
  assert.throws(()=>mountOfficialTiles({scene:{...scene,useRightHandedSystem:false},url:'/approved/tileset.json',origin:ORIGIN,asset,TilesRendererClass:FakeRenderer}),/right-handed/);
