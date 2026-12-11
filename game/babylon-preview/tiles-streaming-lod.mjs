@@ -1,40 +1,25 @@
 /**
  * 3D Tiles streaming LOD for the Babylon game (NASA AMMOS 3DTilesRendererJS).
  *
- * References (techniques applied; not copied code):
- * - Babylon docs: Loading 3D Tiles via 3d-tiles-renderer
- * - NASA-AMMOS 3DTilesRendererJS: errorTarget, LRUCache maxSize / maxBytesSize
- * - loaders.gl / Cesium: maximumScreenSpaceError, progressive coverage,
- *   skip intermediate LOD, request concurrency
- * - Forum: throttle tiles.update, avoid addAllToScene thrash, isolate LRU
- *
- * Game policy: fail-open optional packs; quality ladder drives SSE + cache.
- * No survey authority — fictional game-art packs only.
+ * Visual ambition: production bias is finer SSE + larger cache. Cheap rungs
+ * still tighten under the quality ladder, but defaults favor the designed look.
+ * Fail-open: missing APIs never blank the player.
  */
 
-/** Default SSE / cache when quality does not specify a detail radius. */
 export const TILES_STREAMING_DEFAULTS = Object.freeze({
-  /** Higher errorTarget → coarser tiles (better perf). AMMOS uses errorTarget. */
-  errorTarget: 12,
-  maxTiles: 70,
-  maxBytesSize: 48 * 1024 * 1024,
-  minTiles: 8,
-  /** Soft concurrency hint for loaders that expose it. */
-  maxConcurrentRequests: 6,
+  /** Lower errorTarget → finer tiles (designed look). AMMOS uses errorTarget. */
+  errorTarget: 8,
+  maxTiles: 140,
+  maxBytesSize: 96 * 1024 * 1024,
+  minTiles: 12,
+  maxConcurrentRequests: 8,
 });
 
-/**
- * Map quality lodDetailM (meters of building detail radius) to tileset SSE + cache.
- * High detail (large lodDetailM) → lower errorTarget (finer tiles) + larger cache.
- * Cheap mobile rungs → higher errorTarget + smaller cache.
- */
 export function resolveTilesStreamingPolicy(lodDetailM = 800, overrides = {}) {
   const d = Number.isFinite(lodDetailM) ? Math.max(200, Math.min(3000, lodDetailM)) : 800;
-  // Map 200..3000 → errorTarget 24..6 (lower is finer)
   const t = (d - 200) / (3000 - 200);
-  const errorTarget = Math.round(24 - t * 18);
-  // Map detail to tile count 24..160
-  const maxTiles = Math.round(24 + t * 136);
+  const errorTarget = Math.round(18 - t * 14);
+  const maxTiles = Math.round(40 + t * 180);
   const maxBytesSize = Math.round((16 + t * 96) * 1024 * 1024);
   const maxConcurrentRequests = Math.max(2, Math.min(12, Math.round(3 + t * 9)));
   const policy = {
@@ -48,6 +33,7 @@ export function resolveTilesStreamingPolicy(lodDetailM = 800, overrides = {}) {
     ),
     surveyAuthority: false,
     failOpen: true,
+    visualAmbition: true,
   };
   return Object.freeze(policy);
 }
@@ -57,10 +43,6 @@ function clampInt(n, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
 }
 
-/**
- * Apply streaming LOD policy to a 3DTilesRendererJS instance + LRU cache.
- * Fail-open: missing APIs are skipped; never throws for optional fields.
- */
 export function applyTilesStreamingPolicy(renderer, policy, {CacheClass} = {}) {
   if (!renderer || !policy) {
     return Object.freeze({applied: false, reason: 'missing-renderer-or-policy'});
@@ -136,9 +118,6 @@ export function applyTilesStreamingPolicy(renderer, policy, {CacheClass} = {}) {
   });
 }
 
-/**
- * Snapshot for QA / HUD: safe to call every N frames.
- */
 export function snapshotTilesStreaming(renderer) {
   if (!renderer) return Object.freeze({state: 'absent'});
   const cache = renderer.lruCache;
@@ -154,6 +133,7 @@ export function snapshotTilesStreaming(renderer) {
 
 export const TILES_STREAMING_POLICY_META = Object.freeze({
   engine: '3d-tiles-renderer (NASA AMMOS) + Babylon.js',
+  visualAmbition: true,
   references: Object.freeze([
     'https://doc.babylonjs.com/features/featuresDeepDive/geospatial/loading3dTiles/',
     'https://github.com/NASA-AMMOS/3DTilesRendererJS',
