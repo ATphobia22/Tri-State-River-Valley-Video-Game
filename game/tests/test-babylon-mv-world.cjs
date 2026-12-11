@@ -317,5 +317,7 @@ test('NAIP terrain textures use optional self-hosted KTX2, safe JPEG fallback, a
   assert.ok(source.includes("setTextureQuality,"));
   assert.ok(stage.includes("terrain?.terrain?.setTextureQuality?.(level<=5?'high':'low')"));
   assert.ok(encoder.includes('"uastc"') && encoder.includes('"--zstd"'));
+  assert.ok(encoder.includes('"validate", dst'));
+  assert.ok(encoder.includes('\\\\xabKTX 20'));
   assert.ok(!encoder.includes('ETC1S'));
 });
