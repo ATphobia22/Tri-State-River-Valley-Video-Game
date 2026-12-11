@@ -11,6 +11,9 @@
  * A preset maps to a rung; the governor then moves one rung at a time.
  * Simulation (clock, AI, driving, quests) is identical on every rung —
  * only looks change.
+ *
+ * Visual ambition (2026-12-11): production default is high; architecture
+ * never permanently refuses layers or the cinematic ceiling.
  */
 export const SETTINGS = Object.freeze({
   low: {scale: .65, shadowMap: 512, maxTiles: 35, vegetation: .25, terrainResolution: 65, hardwareScaling: 1.5},
@@ -20,13 +23,13 @@ export const SETTINGS = Object.freeze({
   cinematic: {scale: 1.5, shadowMap: 4096, maxTiles: 220, vegetation: 1, terrainResolution: 257, hardwareScaling: .67},
 });
 export function resolve(name) {
-  return Object.freeze({name: SETTINGS[name] ? name : 'medium', ...(SETTINGS[name] || SETTINGS.medium)});
+  return Object.freeze({name: SETTINGS[name] ? name : 'high', ...(SETTINGS[name] || SETTINGS.high)});
 }
 
 /** Named preset -> ladder rung. */
 export const PRESET_RUNGS = Object.freeze({cinematic: 0, ultra: 2, high: 4, medium: 6, low: 9});
 export function rungForPreset(name) {
-  return PRESET_RUNGS[name] ?? PRESET_RUNGS.medium;
+  return PRESET_RUNGS[name] ?? PRESET_RUNGS.high;
 }
 export function presetForRung(rung) {
   const r = Math.max(0, Math.min(10, Math.round(rung)));
@@ -76,22 +79,20 @@ export function resolveRung(rung) {
 }
 
 /**
- * Initial rung from the GPU string (Nitro Legends pattern, own regexes).
- * Parses UNMASKED_RENDERER_WEBGL / engine.getGlInfo().renderer. Weak GPUs
- * and software renderers start 2-3 rungs down; unknown strings keep the
- * preset rung. `deviceMemory`/`hardwareConcurrency` only ever push down.
+ * Initial rung from the GPU string. Visual ambition: only demote on
+ * software / very weak mobile GPUs. Mid-range discrete keeps high target.
+ * Cinematic/ultra remain available in the settings menu.
  */
 const WEAK_GPU = /(swiftshader|software|llvmpipe|softpipe|adreno[^0-9]*6[0-3]\d|mali-g5\d|mali-t\d|powervr|apple\s*a1[0-2]\b|intel\s*\(r\)?\s*hd\s*graphics\s*4[0-9]00)/i;
 const MID_GPU = /(adreno[^0-9]*7\d\d|mali-g7\d|apple\s*a1[3-5]\b|intel\s*\(r\)?\s*uhd\s*graphics)/i;
 export function initialRungForRenderer(renderer, {
-  preset = 'medium', hardwareConcurrency = null, deviceMemory = null,
+  preset = 'high', hardwareConcurrency = null, deviceMemory = null,
 } = {}) {
   let rung = rungForPreset(preset);
   const text = typeof renderer === 'string' ? renderer : '';
   if (WEAK_GPU.test(text)) rung = Math.max(rung, 9);
-  else if (MID_GPU.test(text)) rung = Math.max(rung, 6);
-  if (Number.isFinite(deviceMemory) && deviceMemory <= 4) rung = Math.max(rung, 8);
-  else if (Number.isFinite(hardwareConcurrency) && hardwareConcurrency <= 4) rung = Math.max(rung, 7);
+  else if (/mali-4|adreno \(tm\) [23]|powervr sgx/i.test(text)) rung = Math.max(rung, 7);
+  if (Number.isFinite(deviceMemory) && deviceMemory > 0 && deviceMemory <= 2) rung = Math.max(rung, 8);
   return Math.max(0, Math.min(10, rung));
 }
 export const GPU_TIER_PATTERNS = Object.freeze({weak: WEAK_GPU, mid: MID_GPU});
