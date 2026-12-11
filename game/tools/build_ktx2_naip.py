@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""KTX2/ETC1S encode for the NAIP aerial tiles (Row 15).
+"""KTX2/UASTC encode for the NAIP aerial tiles (Row 15).
 
 Converts game/babylon-preview/data/naip-tile-*.jpg (1024x832) to
-game/babylon-preview/data/naip-tile-*.ktx2 with ETC1S compression, and
+game/babylon-preview/data/naip-tile-*.ktx2 with UASTC 4x4 compression, and
 the 512x416 low-tier tiles the same way. Uses `toktx` from
 Khronos KTX-Software (the same tool the ktx2-pilot workflow pins).
 If toktx is not installed, prints a clear skip message and exits 0 —
@@ -35,7 +35,7 @@ def main():
         if not os.path.exists(src):
             print(f"build_ktx2_naip: {tile}.jpg missing, skipping")
             continue
-        # ETC1S, sRGB, mipmaps, zstd supercompression.
+        # UASTC 4x4, sRGB, mipmaps and Zstd transfer-size supercompression.
         cmd = [toktx, "--encode", "uastc", "--zstd", "18", "--genmipmap",
                "--assign_oetf", "srgb", dst, src]
         result = subprocess.run(cmd, capture_output=True, text=True)
