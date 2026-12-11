@@ -29,13 +29,15 @@ def main():
         print("  Install Khronos KTX-Software (see .github/workflows/ktx2-pilot.yml) to enable this step.")
         return 0
     converted = 0
+    failures = []
     for tile in TILES:
         src = os.path.join(DATA, tile + ".jpg")
         dst = os.path.join(DATA, tile + ".ktx2")
         if not os.path.exists(src):
-            print(f"build_ktx2_naip: {tile}.jpg missing, skipping")
+            failures.append(f"{tile}: source JPEG missing")
+            print(f"build_ktx2_naip: {tile}.jpg missing")
             continue
-        # UASTC 4x4, sRGB, mipmaps and Zstd transfer-size supercompression.
+        # Explicit KTX2 container, UASTC 4x4, sRGB, mipmaps and Zstd.
         cmd = [toktx, "--t2", "--encode", "uastc", "--zcmp", "18", "--uastc_quality", "3", "--genmipmap",
                "--assign_oetf", "srgb", dst, src]
         if os.path.exists(dst):
@@ -45,6 +47,7 @@ def main():
             if os.path.exists(dst):
                 os.remove(dst)
             detail = "\\n".join(part.strip() for part in (result.stdout, result.stderr) if part and part.strip())
+            failures.append(f"{tile}: encoder exit {result.returncode}")
             print(f"build_ktx2_naip: {tile} FAILED: command={cmd!r}\\n{detail[-1200:]}")
             continue
         try:
@@ -59,11 +62,15 @@ def main():
         except (OSError, ValueError) as error:
             if os.path.exists(dst):
                 os.remove(dst)
+            failures.append(f"{tile}: validation failed")
             print(f"build_ktx2_naip: {tile} validation failed; JPEG fallback retained: {error}")
             continue
         converted += 1
         print(f"build_ktx2_naip: {tile}.jpg -> {tile}.ktx2 ({os.path.getsize(dst)} bytes)")
     print(f"build_ktx2_naip: converted {converted}/{len(TILES)} tiles")
+    if failures or converted != len(TILES):
+        print("build_ktx2_naip: production KTX2 build incomplete: " + "; ".join(failures))
+        return 1
     return 0
 
 
