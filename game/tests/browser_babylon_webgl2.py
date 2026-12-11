@@ -145,10 +145,18 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 click_pointer(page, "#panel-toggle")
                 assert panel_toggle.get_attribute("aria-expanded") == "false"
 
-                page.wait_for_function(
-                    "window.__RIVER_BABYLON_QA__?.physics?.enabled === true && typeof window.__RIVER_BABYLON_QA__?.runPhysicsAcceptance === 'function'",
-                    timeout=30000, polling=100
-                )
+                try:
+                    page.wait_for_function(
+                        "window.__RIVER_BABYLON_QA__?.physics?.enabled === true && typeof window.__RIVER_BABYLON_QA__?.runPhysicsAcceptance === 'function'",
+                        timeout=30000, polling=100
+                    )
+                except Exception:
+                    print(json.dumps({"physics_initialization_failure": name,
+                        "errors": errors,
+                        "status": page.locator("#status").inner_text(),
+                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
+                    page.screenshot(path=str(out / f"{name}-physics-initialization-failure.png"))
+                    raise
                 profile = page.evaluate("window.__RIVER_BABYLON_QA__?.capturePerformance?.()")
                 assert profile and profile.get("state") == "recording", profile
                 assert profile.get("sampleCount", 0) > 0, profile
