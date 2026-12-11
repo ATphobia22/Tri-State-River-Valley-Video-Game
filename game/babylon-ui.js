@@ -11,9 +11,23 @@ function closeDialog(dialog){if(dialog?.open)dialog.close();}
 // because the main thread was saturated).
 function announceSettings(open){window.dispatchEvent(new CustomEvent('river-settings-open',{detail:{open}}));}
 settings?.addEventListener('close',()=>announceSettings(false));
-function start(){started=true;document.body.classList.add("is-playing");menu.hidden=true;$("menu-resume").hidden=false;$("babylon-world").focus({preventScroll:true});}
+function setPanelCollapsed(collapsed){
+ if(!panel)return;
+ panel.classList.toggle("collapsed",collapsed);
+ const toggle=$("panel-toggle");
+ if(toggle){
+  toggle.setAttribute("aria-expanded",String(!collapsed));
+  toggle.setAttribute("aria-label",collapsed?"Open adventure panel":"Close adventure panel");
+ }
+}
+function start(){
+ // Every title-menu round trip returns gameplay to the accessible collapsed drawer.
+ // Settings shortcuts explicitly reopen their target section after this transition.
+ setPanelCollapsed(true);
+ started=true;document.body.classList.add("is-playing");menu.hidden=true;$("menu-resume").hidden=false;$("babylon-world").focus({preventScroll:true});
+}
 function openMenu(){menu.hidden=false;document.body.classList.remove("is-playing");$("menu-start").textContent=started?"Return to Valley":"Explore the Valley";$("menu-resume").hidden=!started;requestAnimationFrame(()=>$(started?"menu-resume":"menu-start")?.focus());}
-function togglePanel(){if(!panel)return;panel.classList.remove("collapsed");const toggle=$("panel-toggle");toggle?.setAttribute("aria-expanded","true");toggle?.setAttribute("aria-label","Close adventure panel");panel.scrollIntoView?.({block:"nearest"});}
+function togglePanel(){if(!panel)return;setPanelCollapsed(false);panel.scrollIntoView?.({block:"nearest"});}
 $("menu-start")?.addEventListener("click",start);
 $("menu-resume")?.addEventListener("click",start);
 $("open-menu")?.addEventListener("click",openMenu);
@@ -39,7 +53,7 @@ try{const savedQuality=localStorage.getItem("river-valley-quality");if(["low","m
 $("quality")?.addEventListener("change",event=>{try{localStorage.setItem("river-valley-quality",event.target.value);}catch{}});
 // Headless by default on every screen (2026-12-09): the adventure panel
 // starts collapsed and the gear toggle re-opens it.
-panel?.classList.add("collapsed");const toggle=$("panel-toggle");if(toggle){toggle.setAttribute("aria-expanded","false");toggle.setAttribute("aria-label","Open adventure panel");}
+setPanelCollapsed(true);
 requestAnimationFrame(()=>$("menu-start")?.focus());
 window.__RIVER_UI_READY__ = true;
 })();
