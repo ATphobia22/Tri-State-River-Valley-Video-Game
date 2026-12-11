@@ -53,3 +53,24 @@ test('environment coordinator does not demote the selected production visual tar
   assert.match(source, /quality: 'high'/);
   assert.match(source, /quality: qa\?\.qualityPreset \|\| 'high'/);
 });
+
+
+test('production quality rung applies texture detail to PBR and NAIP terrain maps', () => {
+  const root = path.resolve(__dirname, '..');
+  const main = fs.readFileSync(path.join(root, 'babylon-preview', 'main.js'), 'utf8');
+  const geo = fs.readFileSync(path.join(root, 'babylon-preview', 'geo-stage.mjs'), 'utf8');
+  assert.match(main, /geography\?\.setTextureQuality\?\.\(rung\)/);
+  assert.match(geo, /import \{applyTextureLodHints\} from '\.\/mesh-lod\.mjs'/);
+  assert.match(geo, /setTextureQuality\(rung=4\)/);
+  assert.match(geo, /terrain\?\.terrain\?\.setTextureQuality\?\.\(level<=5\?'high':'low'\)/);
+});
+
+test('late terrain mount inherits the latest adaptive quality rung', () => {
+  const root = path.resolve(__dirname, '..');
+  const main = fs.readFileSync(path.join(root, 'babylon-preview', 'main.js'), 'utf8');
+  const geo = fs.readFileSync(path.join(root, 'babylon-preview', 'geo-stage.mjs'), 'utf8');
+  assert.match(main, /getQualityRung:\(\)=>currentRung/);
+  assert.match(geo, /getQualityRung=\(\)=>4/);
+  assert.match(geo, /Number\(getQualityRung\(\)\)/);
+  assert.match(geo, /texture selection must not block world availability/);
+});
