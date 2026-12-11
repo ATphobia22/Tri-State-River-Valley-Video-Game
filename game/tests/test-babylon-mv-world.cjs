@@ -316,7 +316,8 @@ test('NAIP terrain textures use optional self-hosted KTX2, safe JPEG fallback, a
   assert.ok(source.includes("record.material.albedoTexture = jpegTexture"));
   assert.ok(source.includes("setTextureQuality,"));
   assert.ok(stage.includes("terrain?.terrain?.setTextureQuality?.(level<=5?'high':'low')"));
-  assert.ok(encoder.includes('"uastc"') && encoder.includes('"--zcmp=18"'));
+  assert.ok(encoder.includes('"--t2"') && encoder.includes('"uastc"'));
+  assert.ok(encoder.includes('"--zcmp", "18"'));
   assert.ok(encoder.includes('"--uastc_quality", "3"'));
   assert.ok(encoder.includes('"validate", dst'));
   assert.ok(encoder.includes('bytes.fromhex("AB4B54582030BB0D0A1A0A")'));
