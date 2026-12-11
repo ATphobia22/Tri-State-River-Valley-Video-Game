@@ -21,7 +21,8 @@ test('Havok Physics V2 dependency is exactly pinned with MIT package and SIMD fa
  assert.equal(supportsWasmSimd({validate:()=>false}),false);
  assert.equal(supportsWasmSimd({validate:()=>true}),true);
  assert.equal(typeof supportsWasmSimd(),'boolean');
- assert.ok(String(resolveHavokWasmUrl('HavokPhysics.wasm')).includes('HavokPhysics.wasm'));
+ assert.ok(String(resolveHavokWasmUrl('HavokPhysics.wasm')).endsWith('.wasm'));
+ assert.match(source,'HavokPhysics.wasm?url');
  assert.equal(resolveHavokWasmUrl('not-wasm.js'),'not-wasm.js');
 });
 
