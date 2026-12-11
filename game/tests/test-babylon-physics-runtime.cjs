@@ -160,7 +160,7 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
  assert.ok(browser.includes('qa?.physicsControllerAudit?.activeControllers===1'));
  assert.ok(browser.includes("qa?.physicsControllerAudit?.playerAttached===true"));
  assert.match(browser,/page\.wait_for_function\([\s\S]*timeout=45000/);
- const cleanupStart=probe.search(/}\\s*finally\\s*{/);
+ const cleanupStart=probe.indexOf('}finally{');
  const cleanupControllers=probe.indexOf('slopeController?.dispose()',cleanupStart);
  const cleanupSnapshot=probe.indexOf('qa.physics=finalPhysicsSnapshot',cleanupControllers);
  const cleanupAudit=probe.indexOf('qa.physicsControllerAudit=Object.freeze({',cleanupControllers);
