@@ -24,6 +24,7 @@ import {mountCourthouseInterior} from './courthouse-interior.mjs';
 import {mountCourthouseGrounds} from './courthouse-grounds.mjs';
 import {mountTownInteriors} from './town-interiors.mjs';
 import {isGamePositionWalkable} from './gameplay.mjs';
+import {applyTextureLodHints} from './mesh-lod.mjs';
 import {FACADE_PBR_PROFILES,FACADE_PBR_SOURCE,worldAlignedUvs} from './facade-materials.mjs';
 import bricksColorUrl from '../assets/external/imported/ambientcg/Bricks097/Bricks097_1K-JPG_Color.jpg?url';
 import bricksNormalUrl from '../assets/external/imported/ambientcg/Bricks097/Bricks097_1K-JPG_NormalGL.jpg?url';
@@ -468,6 +469,13 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129,onProgr
   // and every tile stayed in full detail — the LOD shells never activated.)
   get buildings(){return terrain?.buildings;},
   setTerrainResolution(value){const result=terrain?.setResolution(value)??0;regional.setLod(value);vegetation?.setDensity(densityForResolution(value));return result;},
+  setTextureQuality(rung=4){
+   const level=Math.max(0,Math.min(10,Math.round(Number(rung)||0)));
+   const anisotropic=level<=2?16:level<=4?12:level<=6?8:level<=8?4:2;
+   const textures=[...facadeTextures,...roadTextures];
+   for(const texture of textures)applyTextureLodHints(texture,{anisotropic});
+   return Object.freeze({state:'applied',rung:level,anisotropic,textures:textures.length});
+  },
   get vegetation(){return vegetation;},get interiors(){return interiors;},get townInteriors(){return townInteriors;},
   get interiorManager(){return Object.freeze({
    prompt(position){return townInteriors?.prompt(position)||interiors?.prompt(position)||null;},
