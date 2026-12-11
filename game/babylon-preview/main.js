@@ -169,6 +169,8 @@ function applyQualityByRung(rung){
   }
   blobShadows?.setEnabled(false);
  }
+ const textureQuality=geography?.setTextureQuality?.(rung);
+ if(qa&&textureQuality)qa.textureQuality=textureQuality;
  const terrainResolution=geography?.setTerrainResolution(p.terrainResolution);
  if(terrainResolution&&physicsRuntime?.enabled){physicsRuntime.replaceTerrain(geography?.terrain?.mesh);qa.physics=physicsRuntime.snapshot();}
  if(qa&&terrainResolution){qa.terrainResolution=terrainResolution;qa.meshCount=scene.meshes.length;qa.vegetation=geography?.vegetation?.metadata??qa.vegetation??null;}
@@ -201,14 +203,11 @@ const initialRung=preferVisualRung(engine.getGlInfo?.().renderer||'',{
   hardwareConcurrency:navigator.hardwareConcurrency,
   deviceMemory:navigator.deviceMemory,
 });
-if(engineWarning){
-  status.textContent=backendLabel+' · '+engineWarning;
-  applyQualityByRung(10);
-} else {
-  applyQualityByRung(initialRung);
-}
+const selectedInitialRung=engineWarning?10:initialRung;
+if(engineWarning)status.textContent=backendLabel+' · '+engineWarning;
+applyQualityByRung(selectedInitialRung);
 const qualityGovernor=createQualityGovernor({
-  initialRung,
+  initialRung:selectedInitialRung,
   onRungChange:(rung)=>{
     const steppedDown=rung>currentRung;
     applyQualityByRung(rung);
@@ -324,7 +323,14 @@ if(physicsQaMode){
    for(const id of ids)physicsRuntime.removeBody(id);
    // Refresh after deterministic cleanup: render-loop snapshots can observe
    // temporary acceptance capsules while the probe is still executing.
-   qa.physics=physicsRuntime.snapshot();
+   const finalPhysicsSnapshot=physicsRuntime.snapshot();
+   qa.physics=finalPhysicsSnapshot;
+   const playerAttached=playerPhysicsAttached&&qa.physicsCharacter==='havok-swept-capsule';
+   qa.physicsControllerAudit=Object.freeze({
+    activeControllers:finalPhysicsSnapshot.characterControllerCount,
+    playerAttached,
+    temporaryControllers:Math.max(0,finalPhysicsSnapshot.characterControllerCount-(playerAttached?1:0))
+   });
   }
  };
 }
@@ -384,15 +390,21 @@ function attachPhysicsRuntime(){
   activityPhysicsAttached=true;
  }
  qa.physics=physicsRuntime.snapshot();
+ const playerAttached=playerPhysicsAttached&&qa.physicsCharacter==='havok-swept-capsule';
+ qa.physicsControllerAudit=Object.freeze({
+  activeControllers:qa.physics.characterControllerCount,
+  playerAttached,
+  temporaryControllers:Math.max(0,qa.physics.characterControllerCount-(playerAttached?1:0))
+ });
 }
 scene.onAfterRenderObservable.addOnce(()=>{
  sceneHasRendered=true;
  attachPhysicsRuntime();
 });
 void createPhysicsRuntime(scene,{signal:physicsAbort.signal}).then(runtime=>{
- physicsRuntime=runtime;qa.physics=runtime.snapshot();attachPhysicsRuntime();
+ physicsRuntime=runtime;if(qa)qa.physics=runtime.snapshot();attachPhysicsRuntime();
 }).catch(error=>{
- qa.physics={state:'fallback',enabled:false,backend:'deterministic-gameplay-collision',
+ if(qa)qa.physics={state:'fallback',enabled:false,backend:'deterministic-gameplay-collision',
   reason:String(error?.message||error)};
 });
 // The geographic stage (terrain + buildings + roads) loads as its own
