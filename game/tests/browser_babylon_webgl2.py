@@ -57,9 +57,20 @@ def click_pointer(page, selector):
 ROOT = Path(os.environ.get("BABYLON_SITE_DIR", Path(__file__).resolve().parents[1] / "dist-babylon"))
 assert (ROOT / "babylon-preview.html").exists(), "Build the Babylon preview before testing"
 
+PROJECT_PREFIX = "/Tri-State-River-Valley-Video-Game"
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
+    def translate_path(self, path):
+        # Exercise the actual GitHub Pages project-site prefix. Relative
+        # Vite assets must stay below /<repo>/ rather than escape to /assets.
+        route = path.split("?", 1)[0]
+        if route == PROJECT_PREFIX:
+            route = "/"
+        elif route.startswith(PROJECT_PREFIX + "/"):
+            route = route[len(PROJECT_PREFIX):]
+        return super().translate_path(route)
     def log_message(self, format, *args):
         pass
 
@@ -69,7 +80,7 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
 with Server(("127.0.0.1", 0), Handler) as server:
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
-    url = f"http://127.0.0.1:{server.server_port}/babylon-preview.html?renderer=webgl2&qa=physics&profile=1"
+    url = f"http://127.0.0.1:{server.server_port}{PROJECT_PREFIX}/babylon-preview.html?renderer=webgl2&qa=physics&profile=1"
     out = Path(os.environ.get("BABYLON_QA_DIR", tempfile.gettempdir())) / "river-babylon-webgl2"
     out.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as playwright:
