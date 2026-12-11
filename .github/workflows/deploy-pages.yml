@@ -44,6 +44,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install checksum-pinned Khronos KTX encoder
+        run: |
+          curl --fail --location --retry 3 -o /tmp/ktx.deb https://github.com/KhronosGroup/KTX-Software/releases/download/v4.4.2/KTX-Software-4.4.2-Linux-x86_64.deb
+          echo 'ca635ed489d8bf54fac8d7687056c651193de0740830a7738cc034adc63e3027  /tmp/ktx.deb' | sha256sum --check
+          sudo apt-get install -y /tmp/ktx.deb
+          toktx --version
+          ktx --version
       - name: Install exact Babylon dependency lock
         run: npm --prefix game ci --no-audit --no-fund
       - name: Run Babylon gameplay, renderer, HUD and persistence tests
