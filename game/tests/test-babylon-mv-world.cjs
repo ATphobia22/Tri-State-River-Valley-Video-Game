@@ -320,6 +320,6 @@ test('NAIP terrain textures use optional self-hosted KTX2, safe JPEG fallback, a
   assert.ok(encoder.includes('"--zcmp", "18"'));
   assert.ok(encoder.includes('"--uastc_quality", "3"'));
   assert.ok(encoder.includes('"validate", dst'));
-  assert.ok(encoder.includes('bytes.fromhex("AB4B54582030BB0D0A1A0A")'));
+  assert.ok(encoder.includes('bytes.fromhex("AB4B5458203230BB0D0A1A0A")'));
   assert.ok(!encoder.includes('ETC1S'));
 });
