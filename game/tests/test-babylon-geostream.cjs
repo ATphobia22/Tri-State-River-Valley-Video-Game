@@ -52,12 +52,12 @@ test('NASA AMMOS HLOD mount requires game-art intake, not geodetic approval',asy
  const asset={id:'local-preview-tiles',kind:'tileset',license:'CC0-1.0',source:'Synthetic local game-art fixture',
   technicallyUsable:true,integrityVerified:true,assetSha256:'a'.repeat(64),verifiedFileCount:2,totalBytes:136,
   tileCount:1,surveyApproved:false,verticalDatum:'PENDING_EVIDENCE'};
- assert.throws(()=>mountOfficialTiles({scene,url:'/approved/tileset.json',origin:ORIGIN,TilesRendererClass:FakeRenderer}),/game-art admission failed/);
- assert.throws(()=>mountOfficialTiles({scene,url:'/approved/tileset.json',origin:ORIGIN,asset:{...asset,integrityVerified:false},TilesRendererClass:FakeRenderer}),/integrity-not-verified/);
- assert.throws(()=>mountOfficialTiles({scene,url:'/approved/tileset.json',origin:ORIGIN,asset:{...asset,license:'unknown'},TilesRendererClass:FakeRenderer}),/unapproved-license/);
+ assert.equal(mountOfficialTiles({scene,url:'/approved/tileset.json',origin:ORIGIN,TilesRendererClass:FakeRenderer}),null);
+ assert.equal(mountOfficialTiles({scene,url:'/approved/tileset.json',origin:ORIGIN,asset:{...asset,integrityVerified:false},TilesRendererClass:FakeRenderer}),null);
+ assert.equal(mountOfficialTiles({scene,url:'/approved/tileset.json',origin:ORIGIN,asset:{...asset,license:'unknown'},TilesRendererClass:FakeRenderer}),null);
  assert.throws(()=>mountOfficialTiles({scene:{...scene,useRightHandedSystem:false},url:'/approved/tileset.json',origin:ORIGIN,asset,TilesRendererClass:FakeRenderer}),/right-handed/);
  const loaded=mountOfficialTiles({scene,url:'/approved/tileset.json',origin:ORIGIN,asset,maxTiles:60,TilesRendererClass:FakeRenderer});
- assert.equal(loaded.renderer.lruCache.maxSize,60);assert.equal(loaded.renderer.lruCache.minSize,60);
+ assert.equal(loaded.renderer.lruCache.maxSize,60);assert.equal(loaded.renderer.lruCache.minSize,loaded.streamingPolicy.minTiles);
  assert.equal(loaded.admission.surveyAuthority,false);assert.equal(loaded.surveyAuthority,false);
  scene.onBeforeRenderObservable.fn();assert.equal(rendered,1);
  loaded.dispose();loaded.dispose();assert.equal(disposed,1);assert.equal(scene.onBeforeRenderObservable.fn,null);

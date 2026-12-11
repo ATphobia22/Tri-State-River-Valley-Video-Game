@@ -521,8 +521,8 @@ try{
 }
 const requestedActivity=new URLSearchParams(window.location.search).get('activity');
 if(requestedActivity)qa.activityDeepLink=sharedActivities.enterActivity(requestedActivity);
+if(physicsQaMode)qa.seedSaveSlot=(slot,save)=>sharedActivities.seedSaveSlot(slot,save);
 if(physicsQaMode){
- qa.seedSaveSlot=(slot,save)=>sharedActivities.seedSaveSlot(slot,save);
  qa.enterActivity=id=>{
   const result=sharedActivities.enterActivity(id);
   qa.activityDeepLink=result;

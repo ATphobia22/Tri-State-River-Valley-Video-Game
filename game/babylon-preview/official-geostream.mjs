@@ -55,10 +55,20 @@ export function createVerifiedPmtiles(url,options={}){
  return new PMTiles(createPmtilesRangeSource(url,options));
 }
 
+/** Pages-compatible reader: GitHub Pages sends Accept-Ranges, so the
+ * PMTiles client can pull header, directory and tile with HTTP 206. */
+export function createPmtilesReader(url,options={}){
+ const source=createPmtilesRangeSource(url,options);
+ return {reader:new PMTiles(source),source};
+}
+
 export function h3Index(lat,lon,resolution=9){
  if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<-90||lat>90||lon<-180||lon>180||
     !Number.isInteger(resolution)||resolution<0||resolution>15)throw Error('invalid H3 coordinate');
  return latLngToCell(lat,lon,resolution);
+}
+export function h3Cell(lat,lon,resolution=9){
+ return h3Index(lat,lon,resolution);
 }
 function assertGameArtAsset(asset){
  const report=assessTilesetGameArt(asset);

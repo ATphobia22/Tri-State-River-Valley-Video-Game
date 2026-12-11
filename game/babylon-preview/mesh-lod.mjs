@@ -81,11 +81,14 @@ export function applyDistanceLodLevels(root, levels = {}, bands = MESH_LOD_BANDS
     try { root.useLODScreenCoverage = true; } catch {}
   }
   let applied = 0;
+  const pick = (key) => (Object.hasOwn(levels, key) ? levels[key] : undefined);
   const pairs = [
-    [b.medium, levels.medium ?? undefined],
-    [b.low, levels.low ?? undefined],
-    [b.impostor, levels.impostor ?? undefined],
-    [b.cull, levels.cull === undefined ? null : levels.cull],
+    [b.medium, pick('medium')],
+    [b.low, pick('low')],
+    [b.impostor, pick('impostor')],
+    // Explicit null is Babylon's "stop drawing" LOD. `??` treated that
+    // null as missing and dropped the band, so a 4-level chain became 3.
+    [b.cull, Object.hasOwn(levels, 'cull') ? levels.cull : null],
   ];
   for (const [distance, mesh] of pairs) {
     if (!Number.isFinite(distance) || distance < 0) continue;

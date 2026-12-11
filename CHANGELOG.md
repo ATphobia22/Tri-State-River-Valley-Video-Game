@@ -6,6 +6,26 @@ All notable changes to the Vite Babylon full game. Versions follow
 
 ## [Unreleased]
 
+### Fixed
+
+- GitHub Pages deploy was blocked before the production build: the physics
+  QA save seed must stay a single expression the parity test can see;
+  PMTiles range reads and H3 cells are exported under the names the
+  geostream contract calls; an explicit `null` mesh LOD is registered
+  instead of being dropped; an unknown graphics preset follows the
+  production high target; unapproved 3D Tiles stay unmounted (the town
+  still plays) instead of throwing.
+
+### Changed
+
+- Production HTML no longer modulepreloads the entire Babylon chunk
+  graph. GitHub Pages cannot set long-lived cache headers (about 600
+  seconds) and a project site lives under
+  `/Tri-State-River-Valley-Video-Game/`, so the shell keeps relative
+  `./` URLs, a canonical link, and VideoGame structured data. The game
+  still boots from one deferred module. Threaded `SharedArrayBuffer`
+  builds stay off — Pages cannot send COOP/COEP.
+
 ## [2.0.0] — 2026-12-09
 
 The full game. Research application end to end (52-row checklist),
