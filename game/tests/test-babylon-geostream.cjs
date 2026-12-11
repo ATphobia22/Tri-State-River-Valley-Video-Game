@@ -52,9 +52,12 @@ test('NASA AMMOS HLOD mount requires game-art intake, not geodetic approval',asy
  const asset={id:'local-preview-tiles',kind:'tileset',license:'CC0-1.0',source:'Synthetic local game-art fixture',
   technicallyUsable:true,integrityVerified:true,assetSha256:'a'.repeat(64),verifiedFileCount:2,totalBytes:136,
   tileCount:1,surveyApproved:false,verticalDatum:'PENDING_EVIDENCE'};
- assert.equal(mountOfficialTiles({scene,url:'/approved/tileset.json',origin:ORIGIN,TilesRendererClass:FakeRenderer}),null);
- assert.equal(mountOfficialTiles({scene,url:'/approved/tileset.json',origin:ORIGIN,asset:{...asset,integrityVerified:false},TilesRendererClass:FakeRenderer}),null);
- assert.equal(mountOfficialTiles({scene,url:'/approved/tileset.json',origin:ORIGIN,asset:{...asset,license:'unknown'},TilesRendererClass:FakeRenderer}),null);
+ assert.equal(mountOfficialTiles({scene,url:'/approved/tileset.json',origin:ORIGIN,TilesRendererClass:FakeRenderer}),null,
+  'missing game-art admission fails open without blocking the local town');
+ assert.equal(mountOfficialTiles({scene,url:'/approved/tileset.json',origin:ORIGIN,asset:{...asset,integrityVerified:false},TilesRendererClass:FakeRenderer}),null,
+  'unverified packs are refused without throwing');
+ assert.equal(mountOfficialTiles({scene,url:'/approved/tileset.json',origin:ORIGIN,asset:{...asset,license:'unknown'},TilesRendererClass:FakeRenderer}),null,
+  'unlicensed packs are refused without throwing');
  assert.throws(()=>mountOfficialTiles({scene:{...scene,useRightHandedSystem:false},url:'/approved/tileset.json',origin:ORIGIN,asset,TilesRendererClass:FakeRenderer}),/right-handed/);
  const loaded=mountOfficialTiles({scene,url:'/approved/tileset.json',origin:ORIGIN,asset,maxTiles:60,TilesRendererClass:FakeRenderer});
  assert.equal(loaded.renderer.lruCache.maxSize,60);assert.equal(loaded.renderer.lruCache.minSize,loaded.streamingPolicy.minTiles);
