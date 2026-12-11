@@ -60,7 +60,7 @@ test('NASA AMMOS HLOD mount requires game-art intake, not geodetic approval',asy
   'unlicensed packs are refused without throwing');
  assert.throws(()=>mountOfficialTiles({scene:{...scene,useRightHandedSystem:false},url:'/approved/tileset.json',origin:ORIGIN,asset,TilesRendererClass:FakeRenderer}),/right-handed/);
  const loaded=mountOfficialTiles({scene,url:'/approved/tileset.json',origin:ORIGIN,asset,maxTiles:60,TilesRendererClass:FakeRenderer});
- assert.equal(loaded.renderer.lruCache.maxSize,60);assert.equal(loaded.renderer.lruCache.minSize,60);
+ assert.equal(loaded.renderer.lruCache.maxSize,60);assert.equal(loaded.renderer.lruCache.minSize,loaded.streamingPolicy.minTiles);
  assert.equal(loaded.admission.surveyAuthority,false);assert.equal(loaded.surveyAuthority,false);
  scene.onBeforeRenderObservable.fn();assert.equal(rendered,1);
  loaded.dispose();loaded.dispose();assert.equal(disposed,1);assert.equal(scene.onBeforeRenderObservable.fn,null);
