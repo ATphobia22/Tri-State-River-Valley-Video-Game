@@ -322,6 +322,9 @@ if(physicsQaMode){
   }finally{
    slopeController?.dispose();stepController?.dispose();wallController?.dispose();controlController?.dispose();
    for(const id of ids)physicsRuntime.removeBody(id);
+   // Refresh after deterministic cleanup: render-loop snapshots can observe
+   // temporary acceptance capsules while the probe is still executing.
+   qa.physics=physicsRuntime.snapshot();
   }
  };
 }
