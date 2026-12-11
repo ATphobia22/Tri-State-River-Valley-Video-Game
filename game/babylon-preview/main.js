@@ -401,7 +401,7 @@ const geographyProgress=(p)=>{
   const step=p.asset==='grid'||p.asset==='data'?'terrain':p.asset==='tiles'?'buildings':'roads';
   loadingScreen.mark(step,'Loading the town — '+step+' ('+p.done+'/'+p.total+')…');
 };
-geography=mountGeographicStage(scene,{getTerrainResolution:()=>resolve(quality.value).terrainResolution,onProgress:geographyProgress,lowDetail:loadingScreen.lowDetail});
+geography=mountGeographicStage(scene,{getTerrainResolution:()=>resolve(quality.value).terrainResolution,getQualityRung:()=>currentRung,onProgress:geographyProgress,lowDetail:loadingScreen.lowDetail});
 const layerControls=[...document.querySelectorAll('[data-world-layer]')];
 const layerVisibility=new Map(ALL_LAYER_IDS.map(id=>[id,true]));
 for(const control of layerControls)control.checked=true;
