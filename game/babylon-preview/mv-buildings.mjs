@@ -333,6 +333,7 @@ export function mountMvBuildings(scene, pack) {
     drawCalls: wallMeshes + roofMeshes + tileMeshes.length * 2,
     archetypes: Object.freeze(archetypeCounts),
     roofSkins: Object.freeze({...roofSkins}),
+    roofSkinNames: ROOF_SKINS,
     houseLike,
     flatRoof,
     surveyAuthority: false,
