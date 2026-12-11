@@ -148,7 +148,14 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 # adventure panel starts collapsed and the gear toggle opens
                 # and closes it. This holds on desktop as well as mobile.
                 panel_toggle = page.locator("#panel-toggle")
-                assert panel_toggle.get_attribute("aria-expanded") == "false"
+                panel_state = page.evaluate("""() => ({
+                  expanded:document.getElementById('panel-toggle')?.getAttribute('aria-expanded'),
+                  collapsed:document.getElementById('control-panel')?.classList.contains('collapsed'),
+                  label:document.getElementById('panel-toggle')?.getAttribute('aria-label'),
+                  menuHidden:document.getElementById('main-menu')?.hidden,
+                  uiReady:window.__RIVER_UI_READY__===true
+                })""")
+                assert panel_state["expanded"] == "false" and panel_state["collapsed"] is True, panel_state
                 click_pointer(page, "#panel-toggle")
                 assert panel_toggle.get_attribute("aria-expanded") == "true"
                 assert page.locator("#panel-content").is_visible()
