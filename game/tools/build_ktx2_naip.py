@@ -52,7 +52,7 @@ def main():
             continue
         try:
             with open(dst, "rb") as encoded:
-                if encoded.read(12) != bytes.fromhex("AB4B54582030BB0D0A1A0A"):
+                if encoded.read(12) != bytes.fromhex("AB4B5458203230BB0D0A1A0A"):
                     raise ValueError("invalid KTX2 file identifier")
             validator = shutil.which("ktx")
             if validator:
