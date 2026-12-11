@@ -1,4 +1,5 @@
 import HavokPhysics from '@babylonjs/havok';
+
 import {Vector3} from '@babylonjs/core/Maths/math.vector.js';
 import {MeshBuilder} from '@babylonjs/core/Meshes/meshBuilder.js';
 import {HavokPlugin} from '@babylonjs/core/Physics/v2/Plugins/havokPlugin.js';
@@ -31,28 +32,9 @@ export const HAVOK_RUNTIME_POLICY = Object.freeze({
   iosMinimumForWasmSimd: WASM_SIMD_POLICY.iosMinimum,
   simdDetection: WASM_SIMD_POLICY.method,
   simdReference: WASM_SIMD_POLICY.reference,
-  wasmLoading: 'npm package + same-origin Vite asset; Emscripten locateFile resolves relative to scriptDirectory; no CDN',
+  wasmLoading: 'npm package + explicit Vite ?url-imported same-origin WASM asset; no CDN',
   staticColliderPerf: 'freezeWorldMatrix + doNotSyncBoundingInfo on owned invisible colliders'
 });
-
-/**
- * Resolve Havok WASM for Vite production builds without CDN.
- * Tries import.meta.url-relative candidates used by @babylonjs/havok ESM,
- * then falls back to the default filename so the package's internal loader
- * can still resolve when the bundler inlines the path.
- */
-export function resolveHavokWasmUrl(file, prefix = import.meta.url) {
-  const name = typeof file === 'string' && file ? file : 'HavokPhysics.wasm';
-  if (!name.endsWith('.wasm')) return name;
-  const base = typeof prefix === 'string' && prefix ? prefix : import.meta.url;
-  try {
-    // Emscripten's scriptDirectory prefix is authoritative:
-    // Vite may split this wrapper from the package loader into another chunk.
-    return new URL(name, base).href;
-  } catch {
-    return name;
-  }
-}
 
 function disabledRuntime(reason) {
   const snapshot = Object.freeze({
@@ -107,9 +89,15 @@ export async function createPhysicsRuntime(scene, {
 
   let plugin;
   try {
-    const havok = await HavokPhysics({
-      locateFile: (file, prefix) => resolveHavokWasmUrl(file, prefix),
-    });
+    // Vite must emit the package WASM as a hashed same-origin asset. Merely
+    // marking .wasm as assetsInclude does not copy a package asset unless it is imported.
+    // Keep the Node test/runtime path on Emscripten's package-native resolver.
+    const wasmUrl = typeof window === 'undefined'
+      ? null
+      : (await import('@babylonjs/havok/lib/esm/HavokPhysics.wasm?url')).default;
+    const havok = await HavokPhysics(wasmUrl ? {
+      locateFile: (file) => file.endsWith('.wasm') ? wasmUrl : file,
+    } : {});
     if (signal?.aborted || scene.isDisposed) return disabledRuntime('initialization-cancelled');
     // true = use delta time from the scene (Babylon recommended for games)
     plugin = new HavokPlugin(true, havok);
