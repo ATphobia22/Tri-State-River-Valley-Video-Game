@@ -37,3 +37,12 @@ test('visual catalog separates shipped materials from unintegrated discovery can
  assert.match(html,/discovery candidates, not all installed assets/);
  assert.match(html,/CC0 1\.0/);
 });
+
+test('starting or resuming gameplay collapses the adventure drawer and synchronizes its ARIA state',()=>{
+ assert.match(ui,/function setPanelCollapsed\(collapsed\)/);
+ const start=ui.match(/function start\(\)\s*\{([\s\S]*?)\n\}/);
+ assert.ok(start,'the start/resume transition must be defined');
+ assert.match(start[1],/setPanelCollapsed\(true\)/,
+  'new and resumed gameplay must return to the collapsed drawer state');
+ assert.match(ui,/function setPanelCollapsed\(collapsed\)[\s\S]*?panel\.classList\.toggle\('collapsed',collapsed\)[\s\S]*?setAttribute\('aria-expanded',String\(!collapsed\)\)/);
+});
