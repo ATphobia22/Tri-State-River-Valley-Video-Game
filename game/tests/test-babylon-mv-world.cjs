@@ -283,6 +283,9 @@ test('Babylon MV buildings mount every archetype with worker-safe thin-instance 
     assert.equal(Object.keys(buildings.metadata.archetypes).length, 9);
     assert.ok(buildings.metadata.wallMeshes > 0);
     assert.ok(buildings.metadata.roofMeshes > 0);
+    assert.ok(buildings.metadata.flatCapMeshes > 0);
+    assert.ok(buildings.metadata.gableRoofMeshes > 0);
+    assert.ok(buildings.metadata.lod && buildings.metadata.lod.state);
     assert.equal(buildings.metadata.roofSkins.asphaltShingle, 1919);
     assert.equal(buildings.metadata.roofSkins.standingSeamMetal, 779);
     assert.equal(buildings.metadata.roofSkins.barrelTile, 383);
