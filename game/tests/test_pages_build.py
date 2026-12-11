@@ -130,6 +130,29 @@ class BabylonPagesBuildTests(unittest.TestCase):
             self.assertFalse(any(name.startswith("auto-3d-city-builder/viewer/") for name in names))
             self.assertFalse(any(name.startswith("auto-3d-city-builder/docker/") for name in names))
 
+    def test_pages_deployment_permissions_are_scoped_to_trusted_deploy_job(self):
+        workflow = (ROOT.parent / ".github" / "workflows" / "deploy-pages.yml").read_text(encoding="utf-8")
+        header = workflow.split("jobs:", 1)[0]
+        build = workflow.split("  build:", 1)[1].split("\n  deploy:", 1)[0]
+        deploy = workflow.split("  deploy:", 1)[1]
+        self.assertIn("permissions:\n  contents: read", header)
+        self.assertNotIn("pages: write", header)
+        self.assertNotIn("id-token: write", header)
+        self.assertNotIn("pages: write", build)
+        self.assertNotIn("id-token: write", build)
+        self.assertIn("pages: write", deploy)
+        self.assertIn("id-token: write", deploy)
+        self.assertIn("actions/configure-pages@v5", deploy)
+        self.assertIn("actions/deploy-pages@v4", deploy)
+
+    def test_pages_release_builds_all_optional_uastc_terrain_textures(self):
+        workflow = (ROOT.parent / ".github" / "workflows" / "deploy-pages.yml").read_text(encoding="utf-8")
+        self.assertIn("KTX-Software-4.4.2-Linux-x86_64.deb", workflow)
+        self.assertIn("ca635ed489d8bf54fac8d7687056c651193de0740830a7738cc034adc63e3027", workflow)
+        self.assertIn("python game/tools/build_ktx2_naip.py", workflow)
+        self.assertIn("assert len(assets) == 8", workflow)
+        self.assertIn("UASTC terrain imagery", workflow)
+
     def test_project_pages_base_path_and_asset_urls_are_relative(self):
         config = (ROOT / "babylon-preview" / "vite.config.mjs").read_text(encoding="utf-8")
         self.assertIn("base: './'", config)
