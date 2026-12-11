@@ -63,8 +63,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
     def translate_path(self, path):
-        # Exercise the actual GitHub Pages project-site prefix. Relative
-        # Vite assets must stay below /<repo>/ rather than escape to /assets.
+        # Exercise the actual GitHub Pages project-site prefix.
         route = path.split("?", 1)[0]
         if route == PROJECT_PREFIX:
             route = "/"
@@ -116,7 +115,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 except Exception:
                     print(json.dumps({"startup_failure": name, "errors": errors,
                         "status": page.locator("#status").inner_text(),
-                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
+                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str), flush=True)
                     page.screenshot(path=str(out / f"{name}-startup-failure.png"))
                     raise
 
@@ -156,10 +155,18 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 click_pointer(page, "#panel-toggle")
                 assert panel_toggle.get_attribute("aria-expanded") == "false"
 
-                page.wait_for_function(
-                    "window.__RIVER_BABYLON_QA__?.physics?.enabled === true && typeof window.__RIVER_BABYLON_QA__?.runPhysicsAcceptance === 'function'",
-                    timeout=30000, polling=100
-                )
+                try:
+                    page.wait_for_function(
+                        "window.__RIVER_BABYLON_QA__?.physics?.enabled === true && typeof window.__RIVER_BABYLON_QA__?.runPhysicsAcceptance === 'function'",
+                        timeout=30000, polling=100
+                    )
+                except Exception:
+                    print(json.dumps({"physics_initialization_failure": name,
+                        "errors": errors,
+                        "status": page.locator("#status").inner_text(),
+                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str), flush=True)
+                    page.screenshot(path=str(out / f"{name}-physics-initialization-failure.png"))
+                    raise
                 profile = page.evaluate("window.__RIVER_BABYLON_QA__?.capturePerformance?.()")
                 assert profile and profile.get("state") == "recording", profile
                 assert profile.get("sampleCount", 0) > 0, profile
@@ -178,18 +185,22 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     page.wait_for_function("() => { const g=window.__RIVER_BABYLON_QA__?.geography; return g?.state==='source-plotted' && g.terrain?.state==='loaded' && g.terrain.heightRangeMeters>0; }", timeout=180000, polling=100)
                 except Exception:
                     print(json.dumps({"geography_failure": name, "errors": errors,
-                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
+                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str), flush=True)
                     page.screenshot(path=str(out / f"{name}-geography-failure.png"))
                     raise
                 try:
                     page.wait_for_function("""() => {
                       const qa=window.__RIVER_BABYLON_QA__;
                       return qa?.physicsCharacter==='havok-swept-capsule' &&
-                        qa?.physics?.characterControllerCount===1;
+                        qa?.physicsAttachState==='attached' &&
+                        qa?.characterController?.state==='enabled' &&
+                        qa?.physics?.characterControllerCount===1 &&
+                        qa?.physicsControllerAudit?.activeControllers===1 &&
+                        qa?.physicsControllerAudit?.playerAttached===true;
                     }""", timeout=120000, polling=100)
                 except Exception:
                     print(json.dumps({"player_capsule_preflight_failure": name,
-                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
+                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str), flush=True)
                     raise
                 page.wait_for_function("""() => {
                   const qa=window.__RIVER_BABYLON_QA__;
@@ -219,7 +230,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     }""", timeout=45000, polling=100)
                 except Exception as probe_error:
                     print(json.dumps({"physics_acceptance_timeout": name,
-                        "error": str(probe_error), "qa": preflight_qa}, default=str))
+                        "error": str(probe_error), "qa": preflight_qa}, default=str), flush=True)
                     raise
                 probe_state=page.evaluate("""() => ({
                   result:window.__RIVER_BABYLON_QA__?.physicsAcceptanceResult,
@@ -236,7 +247,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert physics_acceptance.get("collisionRecovery", {}).get("passed") is True, physics_acceptance
                 assert physics_acceptance.get("clearLane", {}).get("passed") is True, physics_acceptance
                 assert physics_acceptance.get("allPassed") is True, physics_acceptance
-                print(json.dumps({"viewport": name, "physics_acceptance": physics_acceptance}, default=str))
+                print(json.dumps({"viewport": name, "physics_acceptance": physics_acceptance}, default=str), flush=True)
                 version = page.evaluate("""() => {
                   const canvas = document.getElementById('babylon-world');
                   const gl = canvas.getContext('webgl2');
@@ -253,7 +264,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     }""", timeout=30000, polling=100)
                 except Exception:
                     print(json.dumps({"facade_pbr_failure": name, "errors": errors,
-                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
+                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str), flush=True)
                     page.screenshot(path=str(out / f"{name}-facade-pbr-failure.png"))
                     raise
                 geo = page.evaluate("window.__RIVER_BABYLON_QA__.geography")
@@ -443,11 +454,13 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     page.wait_for_function("""() => {
                       const qa=window.__RIVER_BABYLON_QA__;
                       return qa?.physicsCharacter==='havok-swept-capsule' &&
+                        qa?.physicsAttachState==='attached' &&
+                        qa?.characterController?.state==='enabled' &&
                         qa?.physics?.characterControllerCount===1;
                     }""", timeout=30000, polling=100)
                 except Exception:
                     print(json.dumps({"player_capsule_attachment_failure": name,
-                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
+                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str), flush=True)
                     try:
                         page.screenshot(path=str(out / f"{name}-player-capsule-attachment-failure.png"), timeout=5000)
                     except Exception as screenshot_error:
@@ -455,6 +468,8 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     raise
                 physics = page.evaluate("window.__RIVER_BABYLON_QA__.physics")
                 assert physics["characterControllerCount"] == 1, physics
+                controller_audit = page.evaluate("window.__RIVER_BABYLON_QA__.physicsControllerAudit")
+                assert controller_audit == {"activeControllers": 1, "playerAttached": True, "temporaryControllers": 0}, controller_audit
                 capsule = physics.get("characterCapsule") or {}
                 assert capsule.get("height") == 3 and capsule.get("radius") == 0.8, capsule
                 assert capsule.get("maxSlopeDegrees") == 38 and capsule.get("stepHeightMeters") == 0.32, capsule
@@ -693,7 +708,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     print(json.dumps({"courthouse_enter_failure": name,
                         "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null"),
                         "buttonDisabled": interact_button.is_disabled(),
-                        "buttonText": interact_button.inner_text()}, default=str))
+                        "buttonText": interact_button.inner_text()}, default=str), flush=True)
                     try:
                         page.screenshot(path=str(out / f"{name}-courthouse-enter-failure.png"), timeout=5000)
                     except Exception as screenshot_error:
@@ -737,7 +752,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     print(json.dumps({"reload_bootstrap_failure": name, "errors": errors,
                         "readyState": page.evaluate("document.readyState"),
                         "status": page.locator("#status").inner_text() if page.locator("#status").count() else None,
-                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str))
+                        "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null")}, default=str), flush=True)
                     page.screenshot(path=str(out / f"{name}-reload-bootstrap-failure.png"))
                     raise
                 # A fresh navigation deliberately returns to the title menu. Wait for the
@@ -796,7 +811,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                         "value": world_time.input_value(),
                         "qa": page.evaluate("window.__RIVER_BABYLON_QA__ || null"),
                         "status": page.locator("#status").inner_text(),
-                        "outcome": page.locator("#activity-result").inner_text()}, default=str))
+                        "outcome": page.locator("#activity-result").inner_text()}, default=str), flush=True)
                     raise
                 click_pointer(page, "#cycle-time")
                 page.wait_for_function("window.__RIVER_BABYLON_QA__?.hour === 21", timeout=10000)
@@ -835,7 +850,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                           return audio ? {preload:audio.preload,readyState:audio.readyState,
                             networkState:audio.networkState,currentSrc:audio.currentSrc,
                             duration:audio.duration,error:audio.error?.message||null} : null;
-                        }""")}, default=str))
+                        }""")}, default=str), flush=True)
                     raise
                 click_pointer(page, "#soundtrack-play")
                 try:
@@ -854,7 +869,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                             currentSrc:audio.currentSrc,duration:audio.duration,
                             currentTime:audio.currentTime,error:audio.error?.message||null} : null;
                         }"""),
-                        "status": page.locator("#soundtrack-status").inner_text()}, default=str))
+                        "status": page.locator("#soundtrack-status").inner_text()}, default=str), flush=True)
                     raise
                 page.wait_for_function(
                     "document.getElementById('soundtrack-status')?.textContent.includes('Playing') === true",
