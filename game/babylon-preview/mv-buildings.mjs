@@ -151,7 +151,7 @@ function buildTileDetail(scene, tile, archetypeDefs, wallMaterial, roofMaterial,
         roofMaterial,
         'LOD1-flat-roof-cap',
       );
-      rendered.push({mesh: roofMesh, kind: 'roof', records: group.flatRoofs});
+      rendered.push({mesh: roofMesh, kind: 'roof', roofShape: 'flat', records: group.flatRoofs});
       meshes.push(roofMesh);
     }
     if (group.gableRoofs.length) {
@@ -162,7 +162,7 @@ function buildTileDetail(scene, tile, archetypeDefs, wallMaterial, roofMaterial,
         roofMaterial,
         'LOD1-pitched-roof',
       );
-      rendered.push({mesh: roofMesh, kind: 'roof', records: group.gableRoofs});
+      rendered.push({mesh: roofMesh, kind: 'roof', roofShape: 'gable', records: group.gableRoofs});
       meshes.push(roofMesh);
     }
   }
@@ -323,6 +323,8 @@ export function mountMvBuildings(scene, pack) {
 
   const wallMeshes = tileMeshes.reduce((count, tile) => count + tile.detailGroups.filter((group) => group.kind === 'wall').length, 0);
   const roofMeshes = tileMeshes.reduce((count, tile) => count + tile.detailGroups.filter((group) => group.kind === 'roof').length, 0);
+  const flatCapMeshes = tileMeshes.reduce((count, tile) => count + tile.detailGroups.filter((group) => group.roofShape === 'flat').length, 0);
+  const gableRoofMeshes = tileMeshes.reduce((count, tile) => count + tile.detailGroups.filter((group) => group.roofShape === 'gable').length, 0);
   const buildingCount = tileMeshes.reduce((count, tile) => count + tile.buildings.length, 0);
   const metadata = Object.freeze({
     state: 'loaded',
@@ -330,6 +332,9 @@ export function mountMvBuildings(scene, pack) {
     tileCount: tileMeshes.length,
     wallMeshes,
     roofMeshes,
+    flatCapMeshes,
+    gableRoofMeshes,
+    shellMeshes: tileMeshes.length * 2,
     drawCalls: wallMeshes + roofMeshes + tileMeshes.length * 2,
     archetypes: Object.freeze(archetypeCounts),
     roofSkins: Object.freeze({...roofSkins}),
@@ -337,7 +342,7 @@ export function mountMvBuildings(scene, pack) {
     houseLike,
     flatRoof,
     surveyAuthority: false,
-    lod: lodSnapshot,
+    lod: lodSnapshot(),
     source: 'IGIO Building Footprints of Indiana 2016-2020 + OGC 3D City Platform Mount Vernon LOD1',
     note: '4,429 real-data footprints, archetype thin instances, PBR roof skins and distance-swapped worker-built shells; derived heights are non-regulatory.',
   });
