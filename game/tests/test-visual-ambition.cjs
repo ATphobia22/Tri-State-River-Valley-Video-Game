@@ -64,3 +64,11 @@ test('production quality rung applies anisotropic texture quality to local PBR m
   assert.match(geo, /setTextureQuality\(rung=4\)/);
   assert.match(geo, /for\(const texture of textures\)applyTextureLodHints\(texture,\{anisotropic\}\)/);
 });
+
+
+test('WebGL fallback rung and adaptive governor share the same initial quality state', () => {
+  const source = fs.readFileSync(path.resolve(__dirname, '../babylon-preview/main.js'), 'utf8');
+  assert.match(source, /const selectedInitialRung=engineWarning\?10:initialRung/);
+  assert.match(source, /applyQualityByRung\(selectedInitialRung\)/);
+  assert.match(source, /initialRung:selectedInitialRung/);
+});
