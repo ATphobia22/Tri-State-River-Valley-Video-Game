@@ -162,3 +162,26 @@ test('live Havok capsule stays attached while its first physics position initial
  assert.match(source,/first Havok step can publish the capsule position one frame after creation/);
  assert.doesNotMatch(source,/if\(!moved\)\{physicsCharacterController\.dispose\(\);physicsCharacterController=null;return false;\}/);
 });
+
+test('live Mount Vernon pathing omits the synthetic demo grid but preserves imported building collisions',async()=>{
+ const {createAdventure}=await load;
+ const game=createAdventure({syntheticBuildingCollision:false});
+ assert.equal(game.snapshot().collisionPolicy.syntheticBuildings,false);
+ assert.equal(game.setPosition(1.88,1.75),true);
+ for(let frame=0;frame<6;frame++)game.move(0,1,.2,true);
+ const approach=game.snapshot().position;
+ assert.ok(approach.z>=19.5,{approach,expected:'walk through the clear real-world route to the courthouse portal'});
+ game.setWorldObstacles([{slug:'real-courthouse-frontage',centerX:1.88,centerZ:30,width:8,depth:8}]);
+ assert.equal(game.setPosition(1.88,30),false,'real imported building footprints must remain collision-safe');
+ assert.equal(game.setInteriorPosition(0,-40),true,'interior portal entry remains available');
+ assert.equal(game.setInteriorPosition(0,-32),false,'interior wall collision remains active');
+});
+
+test('synthetic demo building collisions stay enabled for standalone deterministic worlds',async()=>{
+ const {createAdventure}=await load;
+ const game=createAdventure();
+ assert.equal(game.snapshot().collisionPolicy.syntheticBuildings,true);
+ assert.equal(game.setPosition(1.88,1.75),true);
+ assert.equal(game.move(0,1,1,true).position.z,1.75);
+ assert.equal(game.move(0,1,1,true).position.z,1.75,'the standalone synthetic city grid still blocks building penetration');
+});
