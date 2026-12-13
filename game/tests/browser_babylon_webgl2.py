@@ -976,7 +976,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
             bootstrap_source = bootstrap_path.read_text(encoding="utf-8")
             assert "preferWebGPU" in bootstrap_source
             assert "WebGPUEngineClass.IsSupportedAsync" in bootstrap_source
-            assert "engine.webGLVersion!==2" in bootstrap_source
+            assert "engine.webGLVersion !== 2" in bootstrap_source
             print(json.dumps({"default_backend": "WebGPU-first with WebGL2 fallback",
                               "status": "production-backend-contract-passed"}))
         finally:
