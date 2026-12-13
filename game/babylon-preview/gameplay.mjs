@@ -53,28 +53,30 @@ function normalizeWorldObstacles(records){
 }
 const insideWorldObstacle=(x,z,obstacle)=>
  Math.abs(x-obstacle.x)<obstacle.halfWidth&&Math.abs(z-obstacle.z)<obstacle.halfDepth;
-const staticCollision=(x,z)=>BUILDINGS.some(b=>Math.abs(x-b.x)<b.width/2+2.5&&Math.abs(z-b.z)<b.depth/2+2.5)||
+const staticCollision=(x,z,includeSyntheticBuildings=true)=>(includeSyntheticBuildings&&
+ BUILDINGS.some(b=>Math.abs(x-b.x)<b.width/2+2.5&&Math.abs(z-b.z)<b.depth/2+2.5))||
  INTERIOR_WALL_COLLIDERS.some(w=>Math.abs(x-w.x)<w.width/2+w.padding&&Math.abs(z-w.z)<w.depth/2+w.padding);
-const collision=(x,z,worldObstacles=[])=>staticCollision(x,z)||
+const collision=(x,z,worldObstacles=[],includeSyntheticBuildings=true)=>staticCollision(x,z,includeSyntheticBuildings)||
  worldObstacles.some(obstacle=>insideWorldObstacle(x,z,obstacle));
-const validPosition=(x,z,worldObstacles=[])=>finite(x)&&finite(z)&&
- Math.abs(x)<=PLAYABLE_WORLD_BOUNDS&&Math.abs(z)<=PLAYABLE_WORLD_BOUNDS&&!collision(x,z,worldObstacles);
+const validPosition=(x,z,worldObstacles=[],includeSyntheticBuildings=true)=>finite(x)&&finite(z)&&
+ Math.abs(x)<=PLAYABLE_WORLD_BOUNDS&&Math.abs(z)<=PLAYABLE_WORLD_BOUNDS&&
+ !collision(x,z,worldObstacles,includeSyntheticBuildings);
 /**
  * Resolve a regional arrival point without spawning the player inside imported building
  * footprints. Search deterministic concentric rings and return the closest walkable point.
  */
-function nearestWalkablePosition(x,z,worldObstacles,maxRadius){
+function nearestWalkablePosition(x,z,worldObstacles,maxRadius,includeSyntheticBuildings=true){
  if(!finite(x)||!finite(z)||!finite(maxRadius)||maxRadius<0||maxRadius>120)return null;
  const originX=clamp(x,-PLAYABLE_WORLD_BOUNDS,PLAYABLE_WORLD_BOUNDS);
  const originZ=clamp(z,-PLAYABLE_WORLD_BOUNDS,PLAYABLE_WORLD_BOUNDS);
- if(validPosition(originX,originZ,worldObstacles))return {x:originX,z:originZ};
+ if(validPosition(originX,originZ,worldObstacles,includeSyntheticBuildings))return {x:originX,z:originZ};
  for(let radius=2;radius<=maxRadius;radius+=2){
   const samples=Math.max(16,Math.ceil(Math.PI*radius));
   for(let index=0;index<samples;index++){
    const angle=2*Math.PI*index/samples;
    const candidateX=clamp(originX+Math.cos(angle)*radius,-PLAYABLE_WORLD_BOUNDS,PLAYABLE_WORLD_BOUNDS);
    const candidateZ=clamp(originZ+Math.sin(angle)*radius,-PLAYABLE_WORLD_BOUNDS,PLAYABLE_WORLD_BOUNDS);
-   if(validPosition(candidateX,candidateZ,worldObstacles))return {x:candidateX,z:candidateZ};
+   if(validPosition(candidateX,candidateZ,worldObstacles,includeSyntheticBuildings))return {x:candidateX,z:candidateZ};
   }
  }
  return null;
@@ -99,8 +101,10 @@ export function isGamePositionWalkable(x,z,obstacles=[]){
  return validPosition(x,z,normalizeWorldObstacles(obstacles));
 }
 export function getBrowserStorage(host){try{return host?.localStorage??null;}catch{return null;}}
-export function createAdventure({storage=null,slot=0}={}){
+export function createAdventure({storage=null,slot=0,syntheticBuildingCollision=true}={}){
  if(!Number.isInteger(slot)||slot<0||slot>2)throw new RangeError('save slot must be 0, 1 or 2');
+ if(typeof syntheticBuildingCollision!=='boolean')throw new TypeError('syntheticBuildingCollision must be boolean');
+ const includeSyntheticBuildings=syntheticBuildingCollision;
  const ids=new Set(STOPS.map(s=>s.id));
  const keyFor=value=>value===0?KEY:KEY+'-slot-'+value;
  let activeSlot=slot,key=keyFor(slot),persisted={};
@@ -114,7 +118,7 @@ export function createAdventure({storage=null,slot=0}={}){
    if(ids.has(id))discovered.add(id);
   x=30;z=0;
   hour=finite(persisted.hour)&&persisted.hour>=0&&persisted.hour<24?persisted.hour:16;
-  if(validPosition(persisted.position?.x,persisted.position?.z,worldObstacles)){
+  if(validPosition(persisted.position?.x,persisted.position?.z,worldObstacles,includeSyntheticBuildings)){
    x=persisted.position.x;z=persisted.position.z;
   }
  }
@@ -131,9 +135,9 @@ export function createAdventure({storage=null,slot=0}={}){
   const distance=Math.min(dt,1)*(sprint?15:SPEED),ux=dx/n,uz=dz/n,steps=Math.ceil(distance/1.25);
   for(let i=0;i<steps;i++){
    const nx=clamp(x+ux*distance/steps,-PLAYABLE_WORLD_BOUNDS,PLAYABLE_WORLD_BOUNDS);
-   if(!staticCollision(nx,z)&&!worldObstacleBlocksMove(x,z,nx,z,worldObstacles))x=nx;
+   if(!staticCollision(nx,z,includeSyntheticBuildings)&&!worldObstacleBlocksMove(x,z,nx,z,worldObstacles))x=nx;
    const nz=clamp(z+uz*distance/steps,-PLAYABLE_WORLD_BOUNDS,PLAYABLE_WORLD_BOUNDS);
-   if(!staticCollision(x,nz)&&!worldObstacleBlocksMove(x,z,x,nz,worldObstacles))z=nz;
+   if(!staticCollision(x,nz,includeSyntheticBuildings)&&!worldObstacleBlocksMove(x,z,x,nz,worldObstacles))z=nz;
   }
   return snapshot();
  }
@@ -150,9 +154,9 @@ export function createAdventure({storage=null,slot=0}={}){
   return worldObstacles.length;
  }
  function getWorldObstacles(){return worldObstacles;}
- function setPosition(nx,nz,persist=true){if(!validPosition(nx,nz,worldObstacles))return false;x=nx;z=nz;if(persist)save();return true;}
+ function setPosition(nx,nz,persist=true){if(!validPosition(nx,nz,worldObstacles,includeSyntheticBuildings))return false;x=nx;z=nz;if(persist)save();return true;}
  function setPositionNearestWalkable(nx,nz,persist=true,maxRadius=48){
-  const candidate=nearestWalkablePosition(nx,nz,worldObstacles,maxRadius);
+  const candidate=nearestWalkablePosition(nx,nz,worldObstacles,maxRadius,includeSyntheticBuildings);
   if(!candidate)return false;
   x=candidate.x;z=candidate.z;if(persist)save();return true;
  }
@@ -160,11 +164,12 @@ export function createAdventure({storage=null,slot=0}={}){
  // It still respects the playable bounds and all authored interior wall colliders.
  function setInteriorPosition(nx,nz,persist=true){
   if(!finite(nx)||!finite(nz)||Math.abs(nx)>PLAYABLE_WORLD_BOUNDS||
-     Math.abs(nz)>PLAYABLE_WORLD_BOUNDS||staticCollision(nx,nz))return false;
+     Math.abs(nz)>PLAYABLE_WORLD_BOUNDS||staticCollision(nx,nz,includeSyntheticBuildings))return false;
   x=nx;z=nz;if(persist)save();return true;
  }
  function snapshot(){return {position:{x,z},hour,discovered:[...discovered],total:STOPS.length,
-  nearby:nearby()?.id||null,saveSlot:activeSlot,worldObstacleCount:worldObstacles.length};}
+  nearby:nearby()?.id||null,saveSlot:activeSlot,worldObstacleCount:worldObstacles.length,
+  collisionPolicy:Object.freeze({syntheticBuildings:includeSyntheticBuildings,importedBuildingFootprints:true,interiorWalls:true})};}
  return Object.freeze({move,nearby,discover,setTime,setPosition,setPositionNearestWalkable,setInteriorPosition,setSaveSlot,
   setWorldObstacles,addWorldObstacles,getWorldObstacles,snapshot});
 }
