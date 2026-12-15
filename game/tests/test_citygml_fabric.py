@@ -94,10 +94,16 @@ class CityJsonFabricTests(unittest.TestCase):
 
     def test_source_manifest_has_explicit_horizontal_and_vertical_reference(self):
         manifest = json.loads((ROOT / "reference_db" / "sources_manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(MODULE.validate_source_manifest(manifest), [])
+        self.assertEqual(MODULE.validate_source_manifest(manifest, ROOT.parent), [])
         self.assertEqual(manifest["engineeringReference"]["horizontalCrs"], "EPSG:2966")
         self.assertEqual(manifest["engineeringReference"]["verticalDatum"], "NAVD88")
         self.assertEqual(manifest["engineeringReference"]["geoidModel"], "GEOID18")
+
+    def test_manifest_verifies_local_artifact_sha256(self):
+        manifest = json.loads((ROOT / "reference_db" / "sources_manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(MODULE.validate_source_manifest(manifest, ROOT.parent), [])
+        manifest["datasets"][0]["sha256"] = "0" * 64
+        self.assertTrue(any("does not match materialized artifact" in error for error in MODULE.validate_source_manifest(manifest, ROOT.parent)))
 
     def test_manifest_rejects_missing_dataset_hash(self):
         manifest = json.loads((ROOT / "reference_db" / "sources_manifest.json").read_text(encoding="utf-8"))
