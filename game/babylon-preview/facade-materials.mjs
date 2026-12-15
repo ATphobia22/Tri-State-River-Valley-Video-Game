@@ -13,7 +13,7 @@ export const FACADE_PBR_PROFILES=Object.freeze({
 export const FACADE_PBR_SOURCE=Object.freeze({
  publisher:'ambientCG',
  license:'CC0-1.0',
- maps:Object.freeze(['Color','NormalGL','Roughness','AmbientOcclusion (brick and concrete)']),
+ maps:Object.freeze(['Color','NormalGL','Roughness']),
  materialSets:Object.freeze(['Bricks097','Concrete049','Wood099'])
 });
 
