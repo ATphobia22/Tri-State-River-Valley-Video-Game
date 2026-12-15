@@ -117,6 +117,28 @@ export async function installSharedActivities({scene,adventure,qa}){
  homeBox('homestead-chimney',.7,1.5,.7,[2.65,5.15,-1.2],homeTrim);
  for(const x of [-1.2,1.2])homeBox('homestead-porch-post',.16,2.6,.16,[x,1.65,4.65],homeTrim);
  let physicsRuntime=null,bobberAggregate=null;
+ let activeWaterSurfaceY=.1,lastBuoyancyState=null;
+ const bobberPhysicsOptions=Object.freeze({
+  mass:.18,friction:.22,restitution:.08,linearDamping:.48,angularDamping:.72,
+  buoyancyRadius:.175,buoyancyVolumeM3:.00045
+ });
+ function createBobberBody(){
+  return physicsRuntime?.enabled
+   ?physicsRuntime.addDynamicSphere('fishing-bobber',bobber,bobberPhysicsOptions)
+   :null;
+ }
+ function setWaterSurfaceY(value,{resetBobber=false}={}){
+  const next=value===null?.1:Number(value);
+  if(!Number.isFinite(next))throw new TypeError('local water surface Y must be finite or null');
+  activeWaterSurfaceY=next;
+  if(resetBobber){
+   if(bobberAggregate)physicsRuntime.removeBody('fishing-bobber');
+   bobber.position.set(ACTIVITY_SITES.fish.x,activeWaterSurfaceY+.035,ACTIVITY_SITES.fish.z+4);
+   bobberAggregate=createBobberBody();
+   lastBuoyancyState=null;
+  }
+  return Object.freeze({state:'applied',waterSurfaceY:activeWaterSurfaceY,bobberReset:Boolean(resetBobber),havok:Boolean(bobberAggregate)});
+ }
  const recipes=find('cook-recipe');
  for(const [id,recipe] of Object.entries(session.recipes())){
   const option=document.createElement('option');option.value=id;option.textContent=recipe.title;recipes?.append(option);
@@ -322,15 +344,12 @@ export async function installSharedActivities({scene,adventure,qa}){
     width:wall.width,height:5,depth:wall.depth,friction:.86,restitution:.01});
   }
   const site=ACTIVITY_SITES.fish;
-  runtime.addStaticBox('fishing-water-surface',{x:site.x,y:.1,z:site.z+4,
-   width:14,height:.2,depth:14,friction:.12,restitution:.02});
-  bobber.position.set(site.x,.9,site.z+4);
-  bobberAggregate=runtime.addDynamicSphere('fishing-bobber',bobber,{
-   mass:.18,friction:.22,restitution:.08,linearDamping:.48,angularDamping:.72
-  });
+  bobber.position.set(site.x,activeWaterSurfaceY+.035,site.z+4);
+  bobberAggregate=createBobberBody();
   qa.activitiesPhysics={state:bobberAggregate?'havok':'fallback',
    engine:'Havok Physics V2',bobberDynamic:Boolean(bobberAggregate),
-   staticWaterCollider:true};
+   staticWaterCollider:false,buoyancyModel:'Archimedean displaced-volume impulse',
+   waterSurfaceY:activeWaterSurfaceY};
   return Boolean(bobberAggregate);
  }
  const controls={fish:['fishing-cast','fishing-reel'],hunt:['hunting-track','hunting-shoot'],
@@ -352,6 +371,11 @@ export async function installSharedActivities({scene,adventure,qa}){
     ?'Tracking '+s.hunting.kind+' · aim '+Math.round(s.hunting.target*100)+'% · '+Math.max(0,Math.ceil((s.hunting.expiresAt-now)/1000))+' seconds'
     :'Use the aim slider for the original bite/reel and moving wildlife challenges.';
   const bobberState=bobberAggregate?physicsRuntime.getBodyState('fishing-bobber'):null;
+  qa.activitiesPhysics={state:bobberAggregate?'havok':'fallback',
+   engine:bobberAggregate?'Havok Physics V2':'deterministic visual float',
+   bobberDynamic:Boolean(bobberAggregate),staticWaterCollider:false,
+   buoyancyModel:'Archimedean displaced-volume impulse',
+   waterSurfaceY:activeWaterSurfaceY,buoyancy:lastBuoyancyState};
   const fishArt=fishLife.update(now,s.fishing,pos);
   qa.worldTime=s.save.time;
   qa.environment={season:s.save.season,weather:s.save.weather,region:s.save.countyRegion,time:s.save.time};
@@ -430,13 +454,18 @@ export async function installSharedActivities({scene,adventure,qa}){
  let lastUpdate=0;
  const observer=scene.onBeforeRenderObservable.add(()=>{
   const now=performance.now();
+  const deltaSeconds=Math.max(0,Math.min(.05,scene.getEngine().getDeltaTime()/1000));
+  if(bobberAggregate&&physicsRuntime?.enabled){
+   lastBuoyancyState=physicsRuntime.applyBuoyancy('fishing-bobber',activeWaterSurfaceY,deltaSeconds,{
+    waterDensity:1000,horizontalDrag:1.2,maxBuoyancyMultiplier:3
+   });
+  }else bobber.position.y=activeWaterSurfaceY+.035+Math.sin(now*.004)*.13;
   if(now-lastUpdate<100)return;
   lastUpdate=now;
   const position=adventure.snapshot().position,animals=session.wildlife(Date.now(),position);
   wildlife.update(animals,now,position);
   companion.setEnabled(Boolean(session.snapshot().save.pet));
   companion.update(position,now,Number.isFinite(qa.playerGroundY)?qa.playerGroundY:0);
-  if(!bobberAggregate)bobber.position.y=.45+Math.sin(now*.004)*.13;
   updateUI();
  });
  const initialSave=session.snapshot().save;
@@ -445,7 +474,7 @@ export async function installSharedActivities({scene,adventure,qa}){
  emitEnvironment();
  updateUI();
  return Object.freeze({
-  onDiscover,onInteract,enterActivity,session,setPhysicsRuntime,seedSaveSlot,
+  onDiscover,onInteract,enterActivity,session,setPhysicsRuntime,setWaterSurfaceY,seedSaveSlot,
   movementSpeedMultiplier:()=>session.movementSpeedMultiplier(),
   worldObstacles:()=>storefront.metadata.collisionFootprints,
   async dispose(){
