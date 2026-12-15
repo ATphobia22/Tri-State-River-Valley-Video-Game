@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import importlib.util
+import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -61,6 +63,35 @@ class HydrologyScenarioTests(unittest.TestCase):
         scenario["status"] = "verified"
         self.assertTrue(any("source.sha256" in error for error in MODULE.validate_scenario(scenario)))
         self.assertTrue(any("transformationReceipt" in error for error in MODULE.validate_scenario(scenario)))
+
+    def test_exports_citygml_30_dynamizer_with_inline_generic_timeseries(self):
+        scenario = valid_scenario()
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "water-dynamizer.xml"
+            MODULE.export_citygml_dynamizer(
+                scenario, output, "waterSurfaceElevation", "urn:ogc:def:phenomenon:OGC:waterSurfaceElevation"
+            )
+            root = ET.parse(output).getroot()
+            core = "http://www.opengis.net/citygml/3.0"
+            dyn = "http://www.opengis.net/citygml/dynamizer/3.0"
+            gml = "http://www.opengis.net/gml/3.2"
+            self.assertEqual(root.tag, f"{{{core}}}dynamizer")
+            dynamizer = root.find(f"{{{dyn}}}Dynamizer")
+            self.assertIsNotNone(dynamizer)
+            self.assertEqual(dynamizer.findtext(f"{{{dyn}}}attributeRef"), "waterSurfaceElevation")
+            self.assertTrue(dynamizer.attrib[f"{{{gml}}}id"].startswith("dynamizer_"))
+            series = dynamizer.find(f".//{{{dyn}}}GenericTimeseries")
+            self.assertEqual(series.findtext(f"{{{dyn}}}uom"), "m")
+            self.assertEqual(series.findtext(f"{{{dyn}}}valueType"), "double")
+            pairs = series.findall(f"{{{dyn}}}timeValuePair")
+            self.assertEqual(len(pairs), 2)
+            expected = 370 * MODULE.FOOT_TO_METRE
+            self.assertAlmostEqual(float(pairs[0].findtext(f".//{{{dyn}}}doubleValue")), expected)
+
+    def test_dynamizer_export_requires_target_attribute_reference(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            with self.assertRaises(MODULE.ScenarioError):
+                MODULE.export_citygml_dynamizer(valid_scenario(), Path(temporary) / "invalid.xml", "")
 
     def test_parses_hec_ras_date_stamp_with_explicit_model_timezone(self):
         self.assertEqual(
