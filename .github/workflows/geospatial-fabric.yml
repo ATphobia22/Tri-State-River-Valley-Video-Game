@@ -121,7 +121,7 @@ jobs:
           if not cityjson_files:
               raise SystemExit("No CityJSON 2.0 fixture outputs were produced")
           for path in cityjson_files:
-              subprocess.run(["cjval", "--summary", str(path)], check=True)
+              subprocess.run(["cjval", str(path)], check=True)
           PY
       - name: Tile both KIT fixtures as OGC 3D Tiles 1.1
         run: |
