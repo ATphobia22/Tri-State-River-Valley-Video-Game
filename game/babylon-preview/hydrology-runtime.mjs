@@ -160,8 +160,9 @@ export function createHydrologyRuntimeBinding({getGeography, getActivities, onSt
   function unload() {
     const geography = getGeography();
     const activities = getActivities();
-    geography?.resetWaterSurface?.();
-    activities?.setWaterSurfaceY?.(null, {resetBobber: true});
+    const reset = geography?.resetWaterSurface?.();
+    const baselineY = finite(reset?.localWaterY) ? reset.localWaterY : null;
+    activities?.setWaterSurfaceY?.(baselineY, {resetBobber: true});
     timeline = null;
     origin = null;
     currentTime = null;
