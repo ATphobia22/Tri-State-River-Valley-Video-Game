@@ -96,7 +96,7 @@ test('verified scenario drives Babylon water and Havok buoyancy from one local h
 test('runtime refuses candidate scenarios and unverified vertical origins',async()=>{
   const {createHydrologyRuntimeBinding}=await runtimePromise;
   const {binding}=makeBinding(createHydrologyRuntimeBinding);
-  assert.throws(()=>binding.loadScenario(scenario('candidate'),origin()),/only a verified hydrology scenario/);
+  assert.throws(()=>binding.loadScenario(scenario('candidate'),origin()),/only a named, verified hydrology scenario/);
   const badOrigin=origin();
   badOrigin.verification='unverified';
   assert.throws(()=>binding.loadScenario(scenario(),badOrigin),/verified vertical transformation receipt/);
