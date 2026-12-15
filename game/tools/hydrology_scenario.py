@@ -71,8 +71,11 @@ def validate_scenario(value: Any) -> list[str]:
             isinstance(vertical.get("transformationReceipt"), str) and vertical["transformationReceipt"].strip()
         ):
             errors.append("verticalReference.transformationReceipt: required for verified vertical conversion")
-        if value.get("status") == "verified" and vertical.get("verification") != "verified":
-            errors.append("status: verified scenarios require a verified vertical reference")
+        if value.get("status") == "verified":
+            if vertical.get("verification") != "verified":
+                errors.append("status: verified scenarios require a verified vertical reference")
+            if not isinstance(vertical.get("transformationReceipt"), str) or not vertical["transformationReceipt"].strip():
+                errors.append("status: verified scenarios require verticalReference.transformationReceipt")
 
     source = value.get("source")
     if not isinstance(source, dict):
@@ -165,7 +168,7 @@ def normalize_to_metres(scenario: dict[str, Any]) -> dict[str, Any]:
                 "time": sample["time"],
                 "waterSurfaceElevation": sample["waterSurfaceElevation"] * factor,
                 **({"discharge": sample["discharge"]} if "discharge" in sample else {}),
-                **({"gageHeight": sample["gageHeight"]} if "gageHeight" in sample else {}),
+                **({"gageHeight": sample["gageHeight"] * factor} if "gageHeight" in sample else {}),
             }
             for sample in scenario["timeSeries"]
         ],
