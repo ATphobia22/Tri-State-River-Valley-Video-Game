@@ -26,7 +26,10 @@
       "name": "OGC CityGML 3.0",
       "category": "standard",
       "url": "https://www.ogc.org/standards/citygml/",
-      "specifications": ["OGC 20-010", "OGC 21-006r2"],
+      "specifications": [
+        "OGC 20-010",
+        "OGC 21-006r2"
+      ],
       "license": "OGC standards terms",
       "role": "Semantic city-object model, interior spaces, versioning, and time-varying attributes"
     },
@@ -63,7 +66,9 @@
       "name": "OGC 3D Tiles 1.1",
       "category": "standard",
       "url": "https://www.ogc.org/standards/3DTiles/",
-      "specifications": ["OGC 22-025r4"],
+      "specifications": [
+        "OGC 22-025r4"
+      ],
       "license": "OGC standards terms",
       "role": "Hierarchical streaming of GLB/glTF city models, point clouds, and other 3D geospatial content"
     },
@@ -132,13 +137,139 @@
       "url": "https://www.citygmlwiki.org/index.php?title=KIT_CityGML_Examples",
       "license": "Unrestricted use with KIT attribution as stated by the provider",
       "role": "FZK Haus CityGML 3.0 and Modellbahnbruecke CityGML 2.0 conversion fixtures"
+    },
+    {
+      "id": "arcgis-developer-search-portal",
+      "name": "ArcGIS Developers search portal",
+      "category": "reference-portal",
+      "url": "https://developers.arcgis.com/search/",
+      "license": "Proprietary platform documentation; reference only",
+      "role": "Inspect GIS service interoperability and data access patterns; no ArcGIS runtime dependency is adopted"
+    },
+    {
+      "id": "usace-geospatial-open-data-portal",
+      "name": "USACE Geospatial Open Data search",
+      "category": "reference-portal",
+      "url": "https://geospatial-usace.opendata.arcgis.com/search",
+      "license": "Underlying dataset-specific terms; verify each item before ingestion",
+      "role": "Discover USACE geospatial datasets; portal shell is not treated as evidence of any dataset's license or CRS"
+    },
+    {
+      "id": "cesium-sandcastle",
+      "name": "Cesium Sandcastle",
+      "category": "reference-portal",
+      "url": "https://sandcastle.cesium.com/",
+      "license": "Cesium sample code and data terms apply individually",
+      "role": "Reference 3D Tiles, camera, and streaming examples only; no Cesium CDN or ion dependency in the Pages runtime"
+    },
+    {
+      "id": "arcgis-citygml-workflow-doc",
+      "name": "ArcGIS CityGML workflow documentation",
+      "category": "reference-documentation",
+      "url": "https://doc.arcgis.com/en/3d/workflows/content/citygml.htm",
+      "license": "Proprietary Esri documentation; reference only",
+      "role": "Compare CityGML feature-class mapping concepts; replaced by open conversion tools in the game build"
     }
   ],
-  "datasets": [],
+  "datasets": [
+    {
+      "id": "mount-vernon-igio-roads",
+      "provider": "Indiana Geographic Information Office",
+      "upstreamUrl": "https://gisdata.in.gov/server/rest/services/Hosted/Road_Centerlines_of_Indiana_Current/FeatureServer/0",
+      "retrievedAt": "2026-11-22T00:14:40.496517Z",
+      "license": "Indiana GIO open-data terms; verify the specific layer terms before redistribution",
+      "sourceCrs": "EPSG:4326",
+      "verticalDatum": "NOT_APPLICABLE_2D",
+      "sha256": "70ee190daba161eae496d3567d4a4273f5883e84c6b687aba62331f6cfbaffe3",
+      "artifactPath": "game/reference/mount-vernon/roads.geojson",
+      "classification": "CANDIDATE",
+      "notes": "Official road centerlines; project georeference is approximate and not survey control."
+    },
+    {
+      "id": "mount-vernon-igio-building-footprints",
+      "provider": "Indiana Geographic Information Office",
+      "upstreamUrl": "https://gisdata.in.gov/server/rest/services/Hosted/Building_Footprints/FeatureServer/0",
+      "retrievedAt": "2026-11-22T00:14:40.496517Z",
+      "license": "Indiana GIO open-data terms; verify the specific layer terms before redistribution",
+      "sourceCrs": "EPSG:4326",
+      "verticalDatum": "NOT_APPLICABLE_2D",
+      "sha256": "81bbc95cc5e284b4a0c46290f0d975931da30c453164a3e37165aa1ebaba5caa",
+      "artifactPath": "game/reference/mount-vernon/buildings.geojson",
+      "classification": "CANDIDATE",
+      "notes": "LiDAR-derived footprint geometry, broad 2016-2020 vintage; no verified roof or ground elevations."
+    },
+    {
+      "id": "mount-vernon-indiana-current-imagery",
+      "provider": "Indiana Geographic Information Office",
+      "upstreamUrl": "https://di-ingov.img.arcgis.com/arcgis/rest/services/DynamicWebMercator/Indiana_Current_Imagery/ImageServer",
+      "retrievedAt": "2026-11-22T00:14:40.496517Z",
+      "license": "CC0 - Indiana GIO (as recorded in the existing registration receipt)",
+      "sourceCrs": "EPSG:4326",
+      "verticalDatum": "NOT_APPLICABLE_2D",
+      "sha256": "072a7c6719c5afe6982bf1dc4ecd6c715c13c029c2b4e6550a0a1dd4f50fd6fb",
+      "artifactPath": "game/reference/mount-vernon/overhead.jpg",
+      "classification": "CANDIDATE",
+      "notes": "Downtown tile vintage identified as 2023; the stitched imagery may contain other vintages."
+    },
+    {
+      "id": "mount-vernon-game-control-point-proxies",
+      "provider": "Tri-State River Valley derived reference",
+      "upstreamUrl": "https://github.com/ATphobia22/Tri-State-River-Valley-Video-Game/blob/main/game/reference/mount-vernon/control-points.geojson",
+      "retrievedAt": "2026-11-22T00:14:40.496517Z",
+      "license": "Project-derived data; underlying road source terms apply",
+      "sourceCrs": "EPSG:4326",
+      "verticalDatum": "NOT_APPLICABLE_2D",
+      "sha256": "0751e29fd6dde2538f9ad1cf4d90a29eede346a1c5a6adbec32b93c3ec8f9782",
+      "artifactPath": "game/reference/mount-vernon/control-points.geojson",
+      "classification": "CANDIDATE",
+      "notes": "Nearest-road comparison points only; explicitly not surveyed ground-control points."
+    },
+    {
+      "id": "mount-vernon-usgs-3dep-source-dem",
+      "provider": "USGS 3D Elevation Program",
+      "upstreamUrl": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+      "retrievedAt": "2026-11-23T04:33:14.953545Z",
+      "license": "Public Domain - USGS federal data",
+      "sourceCrs": "EPSG:4326",
+      "verticalDatum": "UNVERIFIED - source receipt datumVerified=false",
+      "sha256": "514f4658667aba4e85b644c6a0e64a644641bf6ef5d1ee13aeb53d86b05ecc2b",
+      "artifactPath": "game/reference/mount-vernon/usgs-3dep-receipt.json",
+      "classification": "CANDIDATE",
+      "notes": "SHA-256 is the source TIFF digest recorded in the acquisition receipt; source vertical datum is not certified."
+    }
+  ],
   "ingestionRecordSchema": {
-    "requiredFields": ["id", "provider", "upstreamUrl", "retrievedAt", "license", "sourceCrs", "verticalDatum", "sha256", "byteLength", "classification"],
+    "requiredFields": [
+      "id",
+      "provider",
+      "upstreamUrl",
+      "retrievedAt",
+      "license",
+      "sourceCrs",
+      "verticalDatum",
+      "sha256",
+      "byteLength",
+      "classification"
+    ],
     "sha256Pattern": "^[a-f0-9]{64}$",
-    "classifications": ["CANDIDATE", "VERIFIED", "REJECTED"],
+    "classifications": [
+      "CANDIDATE",
+      "VERIFIED",
+      "REJECTED"
+    ],
     "rule": "A dataset may enter the runtime build only after its source, license, CRS, vertical datum, byte length, and SHA-256 have been verified."
-  }
+  },
+  "unmaterializedCandidates": [
+    {
+      "id": "usgs-posey-2013-ept",
+      "provider": "USGS",
+      "upstreamUrl": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_IN_WT_B12_Posey_2013_LAS_2016/ept.json",
+      "sourceCrsCandidate": "EPSG:3857",
+      "sourceCrsVerified": false,
+      "verticalDatumVerified": false,
+      "classification": "CANDIDATE",
+      "hashStatus": "not-materialized",
+      "admissionRule": "Acquire source metadata and bounded sample, then record exact source CRS, vertical datum, license, byte length, and SHA-256 before promotion."
+    }
+  ]
 }
