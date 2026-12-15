@@ -19,6 +19,29 @@ const vector = value => new Vector3(
   finite(value?.z) ? value.z : 0
 );
 
+export function computeBuoyancyImpulse({
+  mass, radius, volumeM3, waterSurfaceY, centerY, deltaSeconds,
+  waterDensity = 1000, gravity = 9.81, maxBuoyancyMultiplier = 3
+}) {
+  if (![mass, radius, volumeM3, waterSurfaceY, centerY, deltaSeconds,
+    waterDensity, gravity, maxBuoyancyMultiplier].every(finite) ||
+    mass <= 0 || radius <= 0 || volumeM3 <= 0 || deltaSeconds < 0 ||
+    waterDensity <= 0 || gravity <= 0 || maxBuoyancyMultiplier <= 0) {
+    throw new TypeError('invalid buoyancy inputs');
+  }
+  const dt = Math.min(deltaSeconds, 0.05);
+  const submergedDepth = clamp(waterSurfaceY - (centerY - radius), 0, radius * 2);
+  const submergedFraction = submergedDepth / (radius * 2);
+  const rawImpulse = waterDensity * volumeM3 * submergedFraction * gravity * dt;
+  const maximumImpulse = mass * gravity * dt * maxBuoyancyMultiplier;
+  return Object.freeze({
+    submergedFraction,
+    impulseY: Math.min(rawImpulse, maximumImpulse),
+    deltaSeconds: dt,
+    waterSurfaceY
+  });
+}
+
 export const HAVOK_RUNTIME_POLICY = Object.freeze({
   engine: 'Babylon Physics V2 / Havok',
   package: '@babylonjs/havok',
@@ -60,6 +83,7 @@ function disabledRuntime(reason) {
     addDynamicSphere: () => null,
     setLinearVelocity: () => false,
     applyImpulse: () => false,
+    applyBuoyancy: () => null,
     getBodyState: () => null,
     createCharacterController: () => null,
     dispose() {}
@@ -202,12 +226,21 @@ export async function createPhysicsRuntime(scene, {
 
   function addDynamicSphere(id, mesh, {
     mass = 0.18, friction = 0.22, restitution = 0.08,
-    linearDamping = 0.48, angularDamping = 0.72
+    linearDamping = 0.48, angularDamping = 0.72,
+    buoyancyRadius = null, buoyancyVolumeM3 = null
   } = {}) {
-    if (!mesh || mesh.isDisposed?.() || !finite(mass) || mass <= 0 || mass > 100) return null;
-    return addAggregate(id, mesh, PhysicsShapeType.SPHERE, {
+    if (!mesh || mesh.isDisposed?.() || !finite(mass) || mass <= 0 || mass > 100 ||
+        (buoyancyRadius !== null && (!finite(buoyancyRadius) || buoyancyRadius <= 0)) ||
+        (buoyancyVolumeM3 !== null && (!finite(buoyancyVolumeM3) || buoyancyVolumeM3 <= 0))) return null;
+    const aggregate = addAggregate(id, mesh, PhysicsShapeType.SPHERE, {
       mass, friction, restitution, linearDamping, angularDamping
     });
+    const record = records.get(id);
+    if (record) {
+      record.buoyancyRadius = buoyancyRadius;
+      record.buoyancyVolumeM3 = buoyancyVolumeM3;
+    }
+    return aggregate;
   }
 
   function registerWorld({
@@ -255,6 +288,33 @@ export async function createPhysicsRuntime(scene, {
     if (!record || record.mass <= 0 || ![impulse?.x,impulse?.y,impulse?.z].every(finite)) return false;
     record.aggregate.body.applyImpulse(vector(impulse),record.mesh.getAbsolutePosition());
     return true;
+  }
+
+  function applyBuoyancy(id, waterSurfaceY, deltaSeconds, {
+    waterDensity = 1000, horizontalDrag = 1.2, maxBuoyancyMultiplier = 3
+  } = {}) {
+    const record = records.get(id);
+    if (!record || record.mass <= 0 || !finite(waterSurfaceY) ||
+        !finite(deltaSeconds) || deltaSeconds < 0 ||
+        !finite(horizontalDrag) || horizontalDrag < 0) return null;
+    const bounds = record.mesh.getBoundingInfo?.()?.boundingBox?.extendSize;
+    const radius = record.buoyancyRadius ?? Math.max(bounds?.x ?? 0, bounds?.y ?? 0, bounds?.z ?? 0);
+    if (!finite(radius) || radius <= 0) return null;
+    const volumeM3 = record.buoyancyVolumeM3 ?? (4 / 3) * Math.PI * radius ** 3;
+    const position = record.mesh.getAbsolutePosition();
+    const result = computeBuoyancyImpulse({
+      mass:record.mass, radius, volumeM3, waterSurfaceY, centerY:position.y,
+      deltaSeconds, waterDensity, gravity, maxBuoyancyMultiplier
+    });
+    if (result.impulseY > 0) {
+      record.aggregate.body.applyImpulse(new Vector3(0, result.impulseY, 0), position);
+    }
+    const velocity = record.aggregate.body.getLinearVelocity();
+    const damping = clamp(horizontalDrag * result.deltaSeconds, 0, 1);
+    record.aggregate.body.setLinearVelocity(new Vector3(
+      velocity.x * (1 - damping), velocity.y, velocity.z * (1 - damping)
+    ));
+    return Object.freeze({...result, applied:true});
   }
 
   function getBodyState(id) {
@@ -383,6 +443,7 @@ export async function createPhysicsRuntime(scene, {
     addDynamicSphere,
     setLinearVelocity,
     applyImpulse,
+    applyBuoyancy,
     getBodyState,
     createCharacterController,
     dispose
