@@ -79,6 +79,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install official CityJSON validator
+        run: cargo install cjval --version 0.9.0 --features build-binary
       - name: Download and checksum KIT CityGML fixtures
         run: bash game/tests/fixtures/citygml/download-fixtures.sh
       - name: Validate and convert FZK Haus CityGML 3.0
@@ -99,6 +102,27 @@ jobs:
             --workspace game/tests/fixtures/citygml \
             --input upstream/modellbahnbruecke/Modellbahnbruecke-LoD1-V01.gml \
             --output build/modellbahnbruecke
+      - name: Validate converted CityJSON with official cjval
+        run: |
+          python - <<'PY'
+          import json
+          import subprocess
+          from pathlib import Path
+
+          root = Path("game/tests/fixtures/citygml/build")
+          cityjson_files = []
+          for path in sorted(root.rglob("*.json")):
+              try:
+                  document = json.loads(path.read_text(encoding="utf-8"))
+              except (OSError, UnicodeError, json.JSONDecodeError):
+                  continue
+              if isinstance(document, dict) and document.get("type") == "CityJSON":
+                  cityjson_files.append(path)
+          if not cityjson_files:
+              raise SystemExit("No CityJSON 2.0 fixture outputs were produced")
+          for path in cityjson_files:
+              subprocess.run(["cjval", "--summary", str(path)], check=True)
+          PY
       - name: Tile both KIT fixtures as OGC 3D Tiles 1.1
         run: |
           python game/tools/build_3dtiles.py build \
