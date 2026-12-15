@@ -14,6 +14,7 @@ import re
 import shutil
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -217,6 +218,25 @@ def _load_json(path: Path) -> Any:
         raise FabricError(f"cannot read JSON file {path}: {exc}") from exc
 
 
+def detect_citygml_version(path: Path) -> str:
+    """Detect CityGML 1.0, 2.0, or 3.0 from the actual XML element namespaces."""
+    versions: set[str] = set()
+    try:
+        for _, element in ET.iterparse(path, events=("start",)):
+            tag = element.tag
+            if isinstance(tag, str) and tag.startswith("{") and "}" in tag:
+                namespace = tag[1:].split("}", 1)[0]
+                for version in ("1.0", "2.0", "3.0"):
+                    if namespace.endswith("/" + version):
+                        versions.add(version)
+            element.clear()
+    except (ET.ParseError, OSError) as exc:
+        raise FabricError(f"cannot inspect CityGML XML namespaces: {exc}") from exc
+    if len(versions) != 1:
+        raise FabricError("CityGML version is ambiguous or unsupported; expected one of 1.0, 2.0, or 3.0")
+    return versions.pop()
+
+
 def _workspace_path(workspace: Path, value: str) -> tuple[Path, str]:
     root = workspace.resolve(strict=True)
     candidate = (root / value).resolve()
@@ -255,13 +275,18 @@ def convert_citygml(input_relative: str, workspace: Path, output_relative: str, 
     citygml_rel = citygml_dir.relative_to(workspace).as_posix()
     cityjson_rel = cityjson_dir.relative_to(workspace).as_posix()
 
-    _run_docker(image, workspace, ["upgrade", f"/data/{source_rel}", "--output", f"/data/{citygml_rel}"])
-    upgraded = sorted(citygml_dir.rglob("*.gml")) + sorted(citygml_dir.rglob("*.xml"))
-    if len(upgraded) != 1:
-        raise FabricError(f"expected exactly one upgraded CityGML file, found {len(upgraded)}")
-    upgraded_rel = upgraded[0].relative_to(workspace).as_posix()
+    _run_docker(image, workspace, ["validate", f"/data/{source_rel}"])
+    source_version = detect_citygml_version(source)
+    if source_version == "3.0":
+        citygml_input_rel = source_rel
+    else:
+        _run_docker(image, workspace, ["upgrade", f"/data/{source_rel}", "--output", f"/data/{citygml_rel}"])
+        upgraded = sorted(citygml_dir.rglob("*.gml")) + sorted(citygml_dir.rglob("*.xml"))
+        if len(upgraded) != 1:
+            raise FabricError(f"expected exactly one upgraded CityGML file, found {len(upgraded)}")
+        citygml_input_rel = upgraded[0].relative_to(workspace).as_posix()
 
-    _run_docker(image, workspace, ["to-cityjson", f"/data/{upgraded_rel}", "--output", f"/data/{cityjson_rel}"])
+    _run_docker(image, workspace, ["to-cityjson", f"/data/{citygml_input_rel}", "--output", f"/data/{cityjson_rel}"])
     outputs = sorted({path for pattern in ("*.city.json", "*.json") for path in cityjson_dir.rglob(pattern) if path.is_file()})
     if len(outputs) != 1:
         raise FabricError(f"expected exactly one CityJSON output, found {len(outputs)}")
