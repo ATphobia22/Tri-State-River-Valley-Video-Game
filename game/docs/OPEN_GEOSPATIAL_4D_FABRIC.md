@@ -141,3 +141,10 @@ The existing production build, desktop/mobile WebGL2 acceptance, asset admission
 - **KITModelViewer/FZKViewer** is freeware rather than a source-licensed open-source dependency. **Aristoteles** remains an unverified legacy viewer reference because a current source license and maintained release could not be confirmed.
 
 These tools are recorded in `reference_db/sources_manifest.json` with their roles and adoption status. No desktop freeware, proprietary GIS authoring application, AGPL server, or unverified legacy viewer is required to build or run the game.
+
+
+## CityGML ADE preservation gate
+
+The KIT Modellbahnbruecke fixture intentionally exercises an important conversion limitation. The upstream CityGML 2.5.0 upgrader reports that non-CityGML namespaces are skipped unless a matching ADE extension is loaded; the fixture includes WFS, SMIL, and German noise ADE namespaces. Its generated CityGML 3.0 and CityJSON outputs therefore prove core CityGML conversion, not lossless preservation of those ADE payloads.
+
+For authoritative municipal ingestion, always retain the immutable source GML and its SHA-256. Treat any converter warning about unsupported namespaces, ADE modules, external references, or discarded content as a non-lossless conversion receipt. Do not promote the derived CityJSON/GLB/3D Tiles as a complete authoritative municipal model until the affected ADE data has been mapped into supported CityJSON extensions or a separately validated sidecar and the source-to-output semantic inventory has been reconciled. The KIT fixture CI is a conversion compatibility test only; it does not waive this production admission gate.
