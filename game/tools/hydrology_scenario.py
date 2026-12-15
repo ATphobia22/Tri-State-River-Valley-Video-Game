@@ -71,6 +71,8 @@ def validate_scenario(value: Any) -> list[str]:
             isinstance(vertical.get("transformationReceipt"), str) and vertical["transformationReceipt"].strip()
         ):
             errors.append("verticalReference.transformationReceipt: required for verified vertical conversion")
+        if value.get("status") == "verified" and vertical.get("verification") != "verified":
+            errors.append("status: verified scenarios require a verified vertical reference")
 
     source = value.get("source")
     if not isinstance(source, dict):
@@ -92,6 +94,11 @@ def validate_scenario(value: Any) -> list[str]:
             errors.append("source.sha256: expected lowercase SHA-256")
         if "byteLength" in source and (type(source["byteLength"]) is not int or source["byteLength"] <= 0):
             errors.append("source.byteLength: expected positive integer")
+        if value.get("status") == "verified":
+            if not isinstance(source.get("sha256"), str) or not SHA256_RE.fullmatch(source["sha256"]):
+                errors.append("source.sha256: required for verified scenarios")
+            if type(source.get("byteLength")) is not int or source["byteLength"] <= 0:
+                errors.append("source.byteLength: required for verified scenarios")
 
     engine = value.get("engine")
     if not isinstance(engine, dict):
@@ -158,7 +165,7 @@ def normalize_to_metres(scenario: dict[str, Any]) -> dict[str, Any]:
                 "time": sample["time"],
                 "waterSurfaceElevation": sample["waterSurfaceElevation"] * factor,
                 **({"discharge": sample["discharge"]} if "discharge" in sample else {}),
-                **({"gageHeight": sample["gageHeight"] * factor} if "gageHeight" in sample else {}),
+                **({"gageHeight": sample["gageHeight"]} if "gageHeight" in sample else {}),
             }
             for sample in scenario["timeSeries"]
         ],
