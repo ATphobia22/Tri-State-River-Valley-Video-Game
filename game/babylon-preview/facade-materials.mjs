@@ -3,11 +3,11 @@
  * and roof caps use the horizontal plane. All heights and material assignments are game art.
  */
 export const FACADE_PBR_PROFILES=Object.freeze({
- 'red-brick':Object.freeze({set:'Bricks097',tileMeters:1.9,tint:Object.freeze([1,.9,.88])}),
- 'warm-brick':Object.freeze({set:'Bricks097',tileMeters:2.1,tint:Object.freeze([1,.96,.91])}),
- limestone:Object.freeze({set:'Concrete049',tileMeters:2.5,tint:Object.freeze([1,1,1])}),
- 'cream-stucco':Object.freeze({set:'Concrete049',tileMeters:2.8,tint:Object.freeze([1,.98,.91])}),
- 'painted-siding':Object.freeze({set:'Wood099',tileMeters:1.7,tint:Object.freeze([.82,.91,.85])})
+ 'red-brick':Object.freeze({set:'Bricks097',tileMeters:1.9,tint:Object.freeze([1,.9,.88]),roughness:.88,metallic:.01,normalStrength:.82}),
+ 'warm-brick':Object.freeze({set:'Bricks097',tileMeters:2.1,tint:Object.freeze([1,.96,.91]),roughness:.86,metallic:.01,normalStrength:.82}),
+ limestone:Object.freeze({set:'Concrete049',tileMeters:2.5,tint:Object.freeze([1,1,1]),roughness:.82,metallic:0,normalStrength:.68}),
+ 'cream-stucco':Object.freeze({set:'Concrete049',tileMeters:2.8,tint:Object.freeze([1,.98,.91]),roughness:.9,metallic:0,normalStrength:.52}),
+ 'painted-siding':Object.freeze({set:'Wood099',tileMeters:1.7,tint:Object.freeze([.82,.91,.85]),roughness:.76,metallic:.015,normalStrength:.58})
 });
 
 export const FACADE_PBR_SOURCE=Object.freeze({

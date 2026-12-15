@@ -67,7 +67,8 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129,onProgr
  };
  const facadeMaterials=Object.fromEntries(Object.entries(facadePalette).map(([style,color])=>{
   const facade=new PBRMaterial('downtown-facade-'+style,scene);
-  facade.albedoColor=color;facade.roughness=.91;facade.metallic=.015;facade.backFaceCulling=false;
+  facade.albedoColor=color;facade.roughness=profile.roughness;facade.metallic=profile.metallic;
+  facade.bumpTexture.level=profile.normalStrength;facade.backFaceCulling=false;
   return [style,facade];
  }));
  const facadeTextures=[];
@@ -81,6 +82,7 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129,onProgr
   const texture=new Texture(url,scene,false,false,Texture.TRILINEAR_SAMPLINGMODE);
   texture.name=name;texture.gammaSpace=gammaSpace;
   texture.wrapU=Texture.WRAP_ADDRESSMODE;texture.wrapV=Texture.WRAP_ADDRESSMODE;
+  texture.anisotropicFilteringLevel=8;
   facadeTextures.push(texture);return texture;
  }
  for(const [style,profile] of Object.entries(FACADE_PBR_PROFILES)){
@@ -105,7 +107,8 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129,onProgr
   facade.roughness=.91;facade.metallic=.015;
   facade.metadata=Object.freeze({gameArt:true,publisher:FACADE_PBR_SOURCE.publisher,
    materialSet:profile.set,license:FACADE_PBR_SOURCE.license,
-   tileMeters:profile.tileMeters,maps:FACADE_PBR_SOURCE.maps});
+   tileMeters:profile.tileMeters,roughness:profile.roughness,metallic:profile.metallic,
+   normalStrength:profile.normalStrength,maps:FACADE_PBR_SOURCE.maps});
  }
  const facadeMaterialsMetadata=Object.freeze({
   state:'configured',publisher:FACADE_PBR_SOURCE.publisher,license:FACADE_PBR_SOURCE.license,
