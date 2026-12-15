@@ -214,6 +214,84 @@
       "url": "https://opengeospatial.github.io/CityGML-3.0Encodings/xsd-doc/3.0/dynamizer/",
       "license": "OGC standards terms",
       "role": "Normative GML encoding reference for Dynamizer, GenericTimeseries, TabulatedFileTimeseries, and TimeValuePair"
+    },
+    {
+      "id": "cjval",
+      "name": "CityJSON official validator",
+      "version": "0.9.0",
+      "category": "cityjson-schema-validator",
+      "url": "https://github.com/cityjson/cjval",
+      "license": "MIT",
+      "role": "Official CityJSON and CityJSONSeq schema, extension, parent/child, vertex-index, semantics, material, and texture validator; run in CI after conversion."
+    },
+    {
+      "id": "cjio",
+      "name": "CityJSON/io",
+      "version": "0.10.1",
+      "category": "cityjson-processing",
+      "url": "https://github.com/cityjson/cjio",
+      "license": "MIT",
+      "role": "Optional CityJSON processing CLI for reprojection, subsetting, merging, cleaning, and GLB export; not required by browser runtime."
+    },
+    {
+      "id": "flatcitybuf",
+      "name": "FlatCityBuf",
+      "version": "0.6.0",
+      "category": "cloud-optimized-cityjson",
+      "url": "https://github.com/cityjson/flatcitybuf",
+      "license": "MIT",
+      "role": "Optional binary CityJSON encoding with spatial/attribute indexes and HTTP Range support; TypeScript reader is a candidate for browser streaming after a compatibility and bundle-size evaluation."
+    },
+    {
+      "id": "etiles",
+      "name": "etiles",
+      "version": "0.0.2-alpha.1",
+      "category": "point-cloud-3dtiles",
+      "url": "https://github.com/envis-space/etiles",
+      "license": "MIT OR Apache-2.0",
+      "role": "Optional early-stage LAS/LAZ/E57/XYZ to 3D Tiles 1.1 point-cloud converter; separate from the CityJSON mesh tiler and not yet used in production."
+    },
+    {
+      "id": "val3dity",
+      "name": "val3dity",
+      "version": "2.7.0",
+      "category": "3d-geometry-validator",
+      "url": "https://github.com/tudelft3d/val3dity",
+      "license": "GPL-3.0",
+      "role": "Optional ISO 19107 3D primitive validity check for CityJSON geometry; GPL-3.0 is isolated to QA tooling and is not linked into the game runtime."
+    },
+    {
+      "id": "geores",
+      "name": "GEORES SketchUp CityGML plugin",
+      "category": "authoring-reference",
+      "url": "https://github.com/GeoplexGIS/geores",
+      "license": "MIT",
+      "role": "Optional CityGML authoring bridge; requires SketchUp, so it is not part of the open-source build/runtime pipeline."
+    },
+    {
+      "id": "bimserver",
+      "name": "BIMserver",
+      "category": "ifc-source-management",
+      "url": "https://github.com/opensourceBIM/BIMserver",
+      "license": "AGPL-3.0",
+      "role": "Not adopted: server and CityGML components are AGPL-3.0, the plugin ecosystem has mixed licenses, and IFCEngine is identified as non-open-source."
+    },
+    {
+      "id": "kitmodelviewer",
+      "name": "KITModelViewer / FZKViewer",
+      "version": "KITModelViewer 7.5; FZKViewer 6.5.1",
+      "category": "desktop-inspection-reference",
+      "url": "https://www.iai.kit.edu/english/1302.php",
+      "license": "Freeware; source license not published",
+      "role": "Optional Windows desktop inspection only; not part of the reproducible open-source pipeline."
+    },
+    {
+      "id": "aristoteles",
+      "name": "Aristoteles CityGML viewer",
+      "category": "legacy-inspection-reference",
+      "url": "https://www.citygmlwiki.org/index.php/Freeware",
+      "license": "UNVERIFIED",
+      "role": "Legacy viewer reference only; no verifiable current source license or maintained release was identified, so it is not adopted."
     }
   ],
   "datasets": [
