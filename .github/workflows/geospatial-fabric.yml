@@ -56,7 +56,7 @@ jobs:
       - name: Syntax-check changed Python and Babylon modules
         run: |
           python -m compileall -q game/tools
-          node --check game/babylon-preview/main.js
+          node --input-type=module --check < game/babylon-preview/main.js
           node --check game/babylon-preview/hydrology-timeline.mjs
           node --check game/babylon-preview/hydrology-runtime.mjs
           node --check game/babylon-preview/physics-runtime.mjs
