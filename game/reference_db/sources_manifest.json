@@ -169,6 +169,25 @@
       "url": "https://doc.arcgis.com/en/3d/workflows/content/citygml.htm",
       "license": "Proprietary Esri documentation; reference only",
       "role": "Compare CityGML feature-class mapping concepts; replaced by open conversion tools in the game build"
+    },
+    {
+      "id": "tyler-cityjson-3dtiles",
+      "name": "3DGI Tyler",
+      "category": "cityjson-tiler",
+      "version": "0.4.1",
+      "url": "https://github.com/3DGI/tyler",
+      "containerImage": "3dgi/tyler:0.4.1",
+      "license": "Apache-2.0 source; published Docker image declares combined APACHE-2.0/GPL-3/AGPL-3 components and requires transitive notice review before redistribution",
+      "role": "Tile CityJSON datasets into OGC 3D Tiles 1.1 with GLB content, feature metadata, and optional implicit tiling"
+    },
+    {
+      "id": "nasa-ammos-3dtiles-renderer",
+      "name": "NASA AMMOS 3DTilesRendererJS",
+      "category": "babylon-runtime",
+      "version": "0.5.4",
+      "url": "https://github.com/NASA-AMMOS/3DTilesRendererJS",
+      "license": "Apache-2.0",
+      "role": "Existing game dependency with Babylon.js renderer; current Babylon implementation does not support geographic region bounding volumes and requires right-handed scenes"
     }
   ],
   "datasets": [
