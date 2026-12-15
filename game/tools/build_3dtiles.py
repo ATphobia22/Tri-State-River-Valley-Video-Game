@@ -83,9 +83,13 @@ def _validate_glb(path: Path) -> tuple[set[str], int]:
         document = json.loads(payload[20:20 + json_length].decode("utf-8").rstrip(" \t\r\n\0"))
     except (UnicodeError, json.JSONDecodeError) as exc:
         raise TilesetError(f"{path}: invalid GLB JSON chunk: {exc}") from exc
+    if not isinstance(document, dict):
+        raise TilesetError(f"{path}: GLB JSON chunk must contain an object")
     extensions = document.get("extensionsUsed", [])
-    if not isinstance(extensions, list) or not REQUIRED_GLTF_EXTENSIONS.issubset(set(extensions)):
-        missing = sorted(REQUIRED_GLTF_EXTENSIONS.difference(extensions if isinstance(extensions, list) else []))
+    if not isinstance(extensions, list) or not all(isinstance(extension, str) for extension in extensions):
+        raise TilesetError(f"{path}: extensionsUsed must be an array of strings")
+    if not REQUIRED_GLTF_EXTENSIONS.issubset(set(extensions)):
+        missing = sorted(REQUIRED_GLTF_EXTENSIONS.difference(extensions))
         raise TilesetError(f"{path}: missing 3D Tiles feature metadata extensions: {', '.join(missing)}")
     return set(extensions), len(payload)
 
