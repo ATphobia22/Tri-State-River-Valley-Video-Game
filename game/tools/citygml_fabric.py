@@ -105,6 +105,8 @@ def validate_cityjson(document: Any, expected_data_version: str = CITYJSON_VERSI
         parsed = urlparse(reference_system) if isinstance(reference_system, str) else None
         if parsed is None or parsed.scheme not in ("http", "https") or not parsed.netloc:
             errors.append("metadata.referenceSystem: expected an OGC CRS definition URL")
+        elif parsed.path.rstrip("/").endswith("/2966"):
+            errors.append("metadata.referenceSystem: EPSG:2966 is horizontal only; identify the actual 3D CRS")
 
     city_objects = document.get("CityObjects")
     if not isinstance(city_objects, dict):
@@ -137,11 +139,11 @@ def validate_cityjson(document: Any, expected_data_version: str = CITYJSON_VERSI
                 errors.append(f"{geometry_label}.type: unsupported CityJSON geometry type")
                 continue
             lod = geometry.get("lod")
-            if not isinstance(lod, (str, int, float)) or isinstance(lod, bool):
-                errors.append(f"{geometry_label}.lod: explicit level of detail required")
+            if not isinstance(lod, str):
+                errors.append(f"{geometry_label}.lod: string level of detail required")
             boundaries = geometry.get("boundaries")
-            if not isinstance(boundaries, list) or not boundaries:
-                errors.append(f"{geometry_label}.boundaries: nonempty array required")
+            if not isinstance(boundaries, list):
+                errors.append(f"{geometry_label}.boundaries: expected array")
                 continue
             indices: list[int] = []
             _walk_indices(boundaries, indices, geometry_label, errors)
@@ -154,9 +156,13 @@ def validate_cityjson(document: Any, expected_data_version: str = CITYJSON_VERSI
                 errors.append(f"{geometry_label}.semantics: expected object")
             if geometry.get("type") == "GeometryInstance":
                 template_index = geometry.get("template")
-                templates = document.get("geometry-templates", {}).get("templates", [])
+                template_object = document.get("geometry-templates")
+                templates = template_object.get("templates", []) if isinstance(template_object, dict) else []
                 if type(template_index) is not int or not isinstance(templates, list) or not 0 <= template_index < len(templates):
                     errors.append(f"{geometry_label}.template: invalid geometry template reference")
+                matrix = geometry.get("transformationMatrix")
+                if not isinstance(matrix, list) or len(matrix) != 16 or any(not _is_finite_number(value) for value in matrix):
+                    errors.append(f"{geometry_label}.transformationMatrix: sixteen finite numbers required")
 
     return errors
 
