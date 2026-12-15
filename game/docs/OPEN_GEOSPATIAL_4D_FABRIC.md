@@ -1,0 +1,95 @@
+# Open geospatial and 4D simulation fabric
+
+## Scope
+
+This implementation belongs to the Tri-State River Valley game repository. The browser runtime remains Babylon.js 9.37.2 with the existing Havok V2 integration. The static GitHub Pages deployment does not require PostgreSQL, PostGIS, a proprietary hosted GIS service, or a continuously running backend.
+
+The reference catalog lives in `game/reference_db/sources_manifest.json`. Source data are not considered production-ready merely because an upstream endpoint or dataset exists. Each materialized dataset must carry its upstream URL, retrieval timestamp, license, horizontal CRS, vertical datum, byte length, SHA-256 digest, and an explicit candidate/verified/rejected classification.
+
+## CityGML and CityJSON pipeline
+
+1. Preserve original CityGML source files and their license/provenance records.
+2. Validate source CityGML with the pinned `citygml4j/citygml-tools:v2.5.0` image.
+3. Upgrade CityGML 1.0/2.0 inputs to CityGML 3.0.
+4. Convert CityGML 3.0 to CityJSON 2.0.
+5. Run the project CityJSON structural validator before any rendering or downstream conversion.
+6. Convert accepted geometry to GLB and OGC 3D Tiles 1.1 in a separate asset-build stage. Preserve semantic attributes in feature metadata and glTF structural metadata where appropriate.
+7. Publish only validated, bounded, locally packaged assets to the Babylon runtime.
+
+The CityJSON specification's current published specification revision is 2.0.2; the `version` member in a CityJSON 2.0 data object remains `2.0`. CityJSON vertices are integer triplets transformed by the document's scale and translate arrays. Geometry boundaries reference the shared vertex array by zero-based index. The validator checks these invariants and the project CRS metadata contract.
+
+Example commands:
+
+```bash
+python game/tools/citygml_fabric.py validate-manifest game/reference_db/sources_manifest.json
+
+python game/tools/citygml_fabric.py convert \
+  --workspace data/citygml \
+  --input raw/posey_buildings.gml \
+  --output build/posey
+
+python game/tools/citygml_fabric.py validate-cityjson \
+  data/citygml/build/posey/cityjson/posey_buildings.city.json
+```
+
+The conversion command uses Docker and requires the workspace to exist. Its input and output paths are relative to that workspace. The pinned upstream image runs the `upgrade` and `to-cityjson` commands with an explicit output directory. The script fails if conversion produces zero or multiple output files or if CityJSON validation fails.
+
+## Coordinate and vertical reference policy
+
+- Engineering horizontal CRS: EPSG:2966, NAD83 / Indiana West (US survey feet).
+- Engineering vertical datum: NAVD88.
+- Geoid model: GEOID18, used only for supported NAD83(2011) ellipsoidal-to-orthometric height conversions.
+- Babylon render coordinates: local east-north-up metres relative to an explicit origin.
+
+EPSG:2966 is a horizontal projected CRS. It must not be treated as a complete 3D CRS. A CityJSON `metadata.referenceSystem` value must identify the actual CRS used by that CityJSON document; the source manifest separately records the project's horizontal and vertical reference. Every vertical conversion requires source-specific evidence. Unverified elevation data cannot be relabelled as NAVD88.
+
+## 4D hydrology and hydraulics
+
+The game consumes the canonical `tri-state-river-valley-hydrology-scenario/v1` contract. The schema is in `game/reference_db/hydrology-scenario.schema.json`; validation and feet-to-metres normalization are implemented by `game/tools/hydrology_scenario.py`. The Babylon timeline adapter is `game/babylon-preview/hydrology-timeline.mjs`.
+
+A scenario contains:
+
+- a stable scenario ID and classification (baseline, observed, forecast, design event, or hindcast);
+- source provider, source URL, source license, retrieval timestamp, source CRS, and optional source-file SHA-256;
+- model engine, exact engine version, model ID, and calibration status;
+- explicit NAVD88/GEOID18 vertical reference and a vertical-transformation receipt when verified;
+- strictly increasing RFC 3339 timestamps and water-surface elevations.
+
+The JavaScript adapter converts feet to metres, samples exact timestamps, linearly interpolates between adjacent samples in O(log n), and refuses to extrapolate beyond the supplied time interval. It returns absolute NAVD88 elevation. The renderer must subtract an explicitly documented NAVD88 local origin before assigning Babylon Y coordinates; it must never mix absolute orthometric elevation with the current local game frame.
+
+To ingest a HEC-RAS Mapper CSV export, prepare a metadata JSON file containing all required scenario fields except `timeSeries`, then run:
+
+```bash
+python game/tools/hydrology_scenario.py import-csv \
+  data/exports/posey_wse.csv \
+  --metadata data/exports/posey_scenario_metadata.json \
+  --output game/babylon-preview/data/hydrology/posey-design-event.json
+
+python game/tools/hydrology_scenario.py validate \
+  game/babylon-preview/data/hydrology/posey-design-event.json
+```
+
+HEC-RAS 2D HDF output includes time-series water-surface elevation and face-velocity datasets. Preserve the original HDF file and the exact HEC-RAS plan, geometry, projection, units, time window, and extraction method with the derived CSV. Do not infer vertical datum or station identity from the HDF filename.
+
+HEC-HMS 4.14 is currently the stable reference in the USACE downloads listing. HEC-HMS 4.15 is tracked as beta until the official downloads page confirms a final stable release. Both HEC-HMS and HEC-RAS are free USACE software, not OSI open-source projects; the data-processing and game-side adapters remain open-source and do not require these applications at runtime.
+
+## External live data
+
+USGS Water Data APIs provide observed streamflow, gage height, and monitoring-location metadata. NOAA NWPS provides official forecast stage/flow products and gauge metadata. Live observations and official forecasts must remain separate from modelled design-event simulations. Store provider approval/provisional status, retrieval time, units, and license/attribution in each ingestion record. A live API value is not automatically a surveyed water-surface elevation or a FEMA regulatory profile.
+
+## 3D Tiles and Babylon
+
+OGC 3D Tiles 1.1 supports glTF 2.0 content, metadata, and implicit tiling. The existing game already includes a tile streaming/LOD stack and a `3d-tiles-renderer` dependency. A new tileset must pass the existing tileset/pack integrity gates, include valid bounds and transforms, preserve provenance, and load from the same-origin Pages asset tree. No Cesium ion token or remote proprietary runtime is required.
+
+The CityGML/CityJSON conversion stage does not itself generate 3D Tiles. A separately tested open-source CityJSON-to-GLB/tiles exporter is required before claiming that a municipal dataset is renderable as a production tileset. The OGC specification defines the streaming format, not a universal exporter.
+
+## Validation
+
+The new GitHub Actions workflow runs:
+
+- CityJSON structural and geometry-index tests;
+- source-manifest and provenance policy tests;
+- hydrology scenario validation and unit-normalization tests;
+- deterministic Babylon timeline sampling/interpolation tests.
+
+The existing production build, desktop/mobile WebGL2 acceptance, asset admission, and Pages deployment gates remain independent and unchanged.
