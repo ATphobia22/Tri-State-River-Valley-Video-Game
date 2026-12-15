@@ -94,7 +94,7 @@ def validate_tileset(tileset_path: Path) -> dict[str, Any]:
     """Validate 3D Tiles 1.1 references, tile bounds, implicit subtree, and GLB feature metadata."""
     errors: list[str] = []
     if not tileset_path.is_file():
-        return {"ok": False, "errors": ["tileset.json does not exist"], "babylonCompatible": False}
+        return {"ok": False, "errors": ["tileset.json does not exist"], "babylonStructuralCompatibility": False, "babylonRuntimeAccepted": False}
     root_dir = tileset_path.parent.resolve()
     try:
         document = json.loads(tileset_path.read_text(encoding="utf-8"))
@@ -102,7 +102,7 @@ def validate_tileset(tileset_path: Path) -> dict[str, Any]:
         return {"ok": False, "errors": [f"cannot read tileset JSON: {exc}"], "babylonCompatible": False}
 
     if not isinstance(document, dict) or not isinstance(document.get("asset"), dict):
-        return {"ok": False, "errors": ["asset metadata is missing"], "babylonCompatible": False}
+        return {"ok": False, "errors": ["asset metadata is missing"], "babylonStructuralCompatibility": False, "babylonRuntimeAccepted": False}
     if document["asset"].get("version") != "1.1":
         errors.append("asset.version must be 1.1")
     if not _finite_number(document.get("geometricError")) or document["geometricError"] < 0:
@@ -110,7 +110,7 @@ def validate_tileset(tileset_path: Path) -> dict[str, Any]:
     tile_root = document.get("root")
     if not isinstance(tile_root, dict):
         errors.append("root tile is missing")
-        return {"ok": False, "errors": errors, "babylonCompatible": False}
+        return {"ok": False, "errors": errors, "babylonStructuralCompatibility": False, "babylonRuntimeAccepted": False}
 
     visited_contents: list[str] = []
     bound_kinds: set[str] = set()
@@ -184,12 +184,14 @@ def validate_tileset(tileset_path: Path) -> dict[str, Any]:
     # The current Babylon.js renderer in 3d-tiles-renderer 0.5.4 does not
     # implement geographic region bounding volumes. Never mark Tyler's
     # region-based output as directly attachable to the Babylon scene.
-    babylon_compatible = not implicit and "region" not in bound_kinds and not errors
+    babylon_structural_compatibility = not implicit and "region" not in bound_kinds and not errors
     return {
         "ok": not errors,
         "format": "OGC 3D Tiles 1.1",
         "classification": "FORMAT_VALIDATED_GEOGRAPHIC_REGISTRATION_REQUIRES_SEPARATE_CONTROL",
-        "babylonCompatible": babylon_compatible,
+        "babylonStructuralCompatibility": babylon_structural_compatibility,
+        "babylonRuntimeAccepted": False,
+        "babylonRuntimeGate": "Requires right-handed scene, supported bounding volumes, GLB extension decoding, and browser acceptance tests.",
         "usesImplicitTiling": implicit,
         "boundingVolumeKinds": sorted(bound_kinds),
         "referencedContentUris": len(visited_contents),
@@ -222,8 +224,23 @@ def build_tileset(
     output_dir, output_rel = _workspace_path(workspace, output_relative)
     if not input_dir.is_dir():
         raise TilesetError("CityJSON input must be an existing directory")
-    if not any(input_dir.rglob("*.city.json")) and not any(input_dir.rglob("*.json")):
-        raise TilesetError("input directory contains no CityJSON JSON documents")
+    cityjson_documents = []
+    candidates = sorted({path for pattern in ("*.city.json", "*.json") for path in input_dir.rglob(pattern) if path.is_file()})
+    for candidate in candidates:
+        try:
+            document = json.loads(candidate.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+            raise TilesetError(f"cannot inspect CityJSON input {candidate}: {exc}") from exc
+        if isinstance(document, dict) and document.get("type") == "CityJSON":
+            if document.get("version") != "2.0":
+                raise TilesetError(f"{candidate}: CityJSON data version 2.0 is required")
+            cityjson_documents.append(candidate)
+    if not cityjson_documents:
+        raise TilesetError("input directory contains no CityJSON 2.0 documents")
+    if output_dir == input_dir or output_dir.is_relative_to(input_dir) or input_dir.is_relative_to(output_dir):
+        raise TilesetError("input and output directories must not contain one another")
+    if output_dir.exists() and any(output_dir.iterdir()):
+        raise TilesetError("output directory must be empty to prevent stale tile payloads")
     if image != DEFAULT_IMAGE:
         raise TilesetError(f"tyler image must be pinned to {DEFAULT_IMAGE}")
     runtime = shutil.which("docker")
