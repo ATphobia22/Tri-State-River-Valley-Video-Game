@@ -128,7 +128,7 @@ export async function installSharedActivities({scene,adventure,qa}){
    :null;
  }
  function setWaterSurfaceY(value,{resetBobber=false}={}){
-  const next=value===null?.1:Number(value);
+  const next=value === null ? 0.1 : Number(value);
   if(!Number.isFinite(next))throw new TypeError('local water surface Y must be finite or null');
   activeWaterSurfaceY=next;
   if(resetBobber){
