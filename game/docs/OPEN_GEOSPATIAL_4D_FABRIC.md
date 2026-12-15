@@ -4,7 +4,7 @@
 
 This implementation belongs to the Tri-State River Valley game repository. The browser runtime remains Babylon.js 9.37.2 with the existing Havok V2 integration. The static GitHub Pages deployment does not require PostgreSQL, PostGIS, a proprietary hosted GIS service, or a continuously running backend.
 
-The reference catalog lives in `game/reference_db/sources_manifest.json`. Source data are not considered production-ready merely because an upstream endpoint or dataset exists. Each materialized dataset must carry its upstream URL, retrieval timestamp, license, horizontal CRS, vertical datum, byte length, SHA-256 digest, and an explicit candidate/verified/rejected classification.
+The reference catalog lives in `game/reference_db/sources_manifest.json`. It inventories the existing Mount Vernon IGIO roads, building footprints, imagery, derived control-point proxies, and the USGS 3DEP acquisition receipt, as well as the new standards and research portals. Checked-in artifacts with a materialized path are verified against their recorded SHA-256 during CI. The Posey 2013 USGS LiDAR EPT entry remains an unmaterialized candidate because its CRS and vertical datum are not yet verified. Source data are not considered production-ready merely because an upstream endpoint or dataset exists. Each materialized dataset must carry its upstream URL, retrieval timestamp, license, horizontal CRS, vertical datum, SHA-256 digest, and an explicit candidate/verified/rejected classification; byte length is recorded when the source artifact is available.
 
 ## CityGML and CityJSON pipeline
 
@@ -16,7 +16,7 @@ The reference catalog lives in `game/reference_db/sources_manifest.json`. Source
 6. Convert accepted geometry to GLB and OGC 3D Tiles 1.1 in a separate asset-build stage. Preserve semantic attributes in feature metadata and glTF structural metadata where appropriate.
 7. Publish only validated, bounded, locally packaged assets to the Babylon runtime.
 
-The CityJSON specification's current published specification revision is 2.0.2; the `version` member in a CityJSON 2.0 data object remains `2.0`. CityJSON vertices are integer triplets transformed by the document's scale and translate arrays. Geometry boundaries reference the shared vertex array by zero-based index. The validator checks these invariants and the project CRS metadata contract.
+The CityJSON specification's current published specification revision is 2.0.2; the `version` member in a CityJSON 2.0 data object remains `2.0`. CityJSON is a defined subset of the CityGML 3.0 conceptual model, not a lossless encoding of every CityGML module or ADE. Preserve the original CityGML 3.0 artifact as the semantic archive; test feature-by-feature conversion of storeys, building units, interior spaces, point clouds, appearances, versioning, and Dynamizers before treating the CityJSON/GLB output as equivalent. CityJSON vertices are integer triplets transformed by the document's scale and translate arrays. Geometry boundaries reference the shared vertex array by zero-based index. The validator checks these invariants and the project CRS metadata contract.
 
 Example commands:
 
@@ -55,7 +55,7 @@ A scenario contains:
 - explicit NAVD88/GEOID18 vertical reference and a vertical-transformation receipt when verified;
 - strictly increasing RFC 3339 timestamps and water-surface elevations.
 
-The JavaScript adapter converts feet to metres, samples exact timestamps, linearly interpolates between adjacent samples in O(log n), and refuses to extrapolate beyond the supplied time interval. It returns absolute NAVD88 elevation. The renderer must subtract an explicitly documented NAVD88 local origin before assigning Babylon Y coordinates; it must never mix absolute orthometric elevation with the current local game frame.
+The JavaScript adapter converts feet to metres, samples exact timestamps, linearly interpolates between adjacent samples in O(log n), and refuses to extrapolate beyond the supplied time interval. It returns absolute NAVD88 elevation. Gauge height remains relative to its gauge datum; a feet-to-metres conversion changes units only and does not transform the gauge datum to NAVD88. The renderer must subtract an explicitly documented NAVD88 local origin before assigning Babylon Y coordinates; it must never mix absolute orthometric elevation with the current local game frame.
 
 To ingest a HEC-RAS Mapper CSV export, prepare a metadata JSON file containing all required scenario fields except `timeSeries`, then run:
 
