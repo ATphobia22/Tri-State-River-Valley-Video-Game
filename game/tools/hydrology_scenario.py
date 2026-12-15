@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import math
 import re
@@ -177,6 +178,153 @@ def normalize_to_metres(scenario: dict[str, Any]) -> dict[str, Any]:
     return normalized
 
 
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def parse_hec_ras_timestamp(value: Any, timezone_offset: str) -> str:
+    """Convert HEC-RAS date strings to RFC 3339 using a caller-supplied offset."""
+    if timezone_offset != "Z" and not re.fullmatch(r"[+-](?:0[0-9]|1[0-4]):[0-5][0-9]", timezone_offset):
+        raise ScenarioError("timezone offset must be Z or an explicit ±HH:MM offset")
+    if isinstance(value, (bytes, bytearray)):
+        value = value.decode("utf-8")
+    if not isinstance(value, str):
+        raise ScenarioError("HEC-RAS time values must be strings")
+    value = value.strip()
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if parsed.tzinfo is not None:
+            return parsed.isoformat().replace("+00:00", "Z")
+    except ValueError:
+        parsed = None
+    if parsed is None:
+        for pattern in ("%d%b%Y %H:%M:%S", "%d%b%Y %H:%M:%S.%f"):
+            try:
+                parsed = datetime.strptime(value, pattern)
+                break
+            except ValueError:
+                continue
+    if parsed is None:
+        raise ScenarioError(f"unsupported HEC-RAS timestamp format: {value!r}")
+    suffix = "+00:00" if timezone_offset == "Z" else timezone_offset
+    return parsed.isoformat(timespec="seconds") + suffix
+
+
+def extract_hec_ras_cell_series(
+    time_values: Any,
+    water_surface: Any,
+    cell_index: int,
+    orientation: str,
+    timezone_offset: str,
+) -> list[dict[str, Any]]:
+    """Extract one 2D flow-area cell hydrograph without guessing matrix orientation."""
+    times = list(time_values)
+    shape = getattr(water_surface, "shape", None)
+    if shape is None:
+        if not isinstance(water_surface, (list, tuple)) or not water_surface:
+            raise ScenarioError("HEC-RAS water-surface matrix is empty")
+        first_row = water_surface[0]
+        if not isinstance(first_row, (list, tuple)):
+            raise ScenarioError("HEC-RAS water-surface matrix must be two-dimensional")
+        shape = (len(water_surface), len(first_row))
+    if len(shape) != 2 or any(type(size) is not int or size < 1 for size in shape):
+        raise ScenarioError("HEC-RAS water-surface dataset must be a nonempty 2D matrix")
+    if type(cell_index) is not int or cell_index < 0:
+        raise ScenarioError("cell index must be a nonnegative zero-based integer")
+    if orientation == "time-major":
+        if shape[0] != len(times) or cell_index >= shape[1]:
+            raise ScenarioError("time-major WSE shape must be [time, cell] and match the time vector")
+        values = [water_surface[index, cell_index] if hasattr(water_surface, "shape") else water_surface[index][cell_index] for index in range(len(times))]
+    elif orientation == "cell-major":
+        if shape[1] != len(times) or cell_index >= shape[0]:
+            raise ScenarioError("cell-major WSE shape must be [cell, time] and match the time vector")
+        values = [water_surface[cell_index, index] if hasattr(water_surface, "shape") else water_surface[cell_index][index] for index in range(len(times))]
+    else:
+        raise ScenarioError("matrix orientation must be time-major or cell-major")
+    samples = []
+    for index, (raw_time, raw_value) in enumerate(zip(times, values)):
+        try:
+            elevation = float(raw_value)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ScenarioError(f"HEC-RAS WSE sample {index} is not numeric") from exc
+        if not math.isfinite(elevation):
+            raise ScenarioError(f"HEC-RAS WSE sample {index} is not finite")
+        samples.append({
+            "time": parse_hec_ras_timestamp(raw_time, timezone_offset),
+            "waterSurfaceElevation": elevation,
+        })
+    return samples
+
+
+def inspect_hec_ras_hdf(input_path: Path) -> list[dict[str, Any]]:
+    """List HDF5 datasets and their attributes without loading the full result arrays."""
+    try:
+        import h5py
+    except ImportError as exc:
+        raise ScenarioError("HDF5 inspection requires h5py; install it with python -m pip install h5py") from exc
+    records: list[dict[str, Any]] = []
+    with h5py.File(input_path, "r") as handle:
+        def visitor(name: str, item: Any) -> None:
+            if isinstance(item, h5py.Dataset):
+                records.append({
+                    "path": "/" + name,
+                    "shape": list(item.shape),
+                    "dtype": str(item.dtype),
+                    "attributes": {str(key): str(value) for key, value in item.attrs.items()},
+                })
+        handle.visititems(visitor)
+    return records
+
+
+def import_hec_ras_hdf(
+    input_path: Path,
+    output_path: Path,
+    metadata: dict[str, Any],
+    wse_dataset_path: str,
+    time_dataset_path: str,
+    cell_index: int,
+    orientation: str,
+    timezone_offset: str,
+) -> None:
+    """Read a selected HEC-RAS 2D WSE cell from HDF5 into the canonical scenario contract."""
+    try:
+        import h5py
+    except ImportError as exc:
+        raise ScenarioError("HEC-RAS HDF5 import requires h5py; install it with python -m pip install h5py") from exc
+    with h5py.File(input_path, "r") as handle:
+        if wse_dataset_path not in handle:
+            raise ScenarioError(f"HEC-RAS WSE dataset not found: {wse_dataset_path}")
+        if time_dataset_path not in handle:
+            raise ScenarioError(f"HEC-RAS time dataset not found: {time_dataset_path}")
+        samples = extract_hec_ras_cell_series(
+            handle[time_dataset_path][()],
+            handle[wse_dataset_path],
+            cell_index,
+            orientation,
+            timezone_offset,
+        )
+    scenario = json.loads(json.dumps(metadata))
+    if not isinstance(scenario.get("source"), dict):
+        raise ScenarioError("metadata.source object is required")
+    scenario["source"]["sourceFile"] = input_path.name
+    scenario["source"]["sha256"] = sha256_file(input_path)
+    scenario["source"]["byteLength"] = input_path.stat().st_size
+    scenario["timeSeries"] = samples
+    extraction_note = (
+        f"HEC-RAS HDF5 dataset {wse_dataset_path}; time dataset {time_dataset_path}; "
+        f"zero-based cell {cell_index}; orientation {orientation}; timezone offset {timezone_offset}."
+    )
+    existing_notes = scenario.get("notes", "")
+    scenario["notes"] = (existing_notes + " " + extraction_note).strip()
+    normalized = normalize_to_metres(scenario)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(json.dumps(normalized, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
 def import_stage_csv(input_path: Path, output_path: Path, metadata: dict[str, Any]) -> None:
     """Convert a documented CSV export to the canonical scenario JSON contract."""
     samples: list[dict[str, Any]] = []
@@ -198,7 +346,13 @@ def import_stage_csv(input_path: Path, output_path: Path, metadata: dict[str, An
             except (TypeError, ValueError) as exc:
                 raise ScenarioError(f"CSV row {row_number}: invalid numeric sample") from exc
             samples.append(sample)
-    scenario = {**metadata, "timeSeries": samples}
+    scenario = json.loads(json.dumps(metadata))
+    if not isinstance(scenario.get("source"), dict):
+        raise ScenarioError("metadata.source object is required")
+    scenario["source"]["sourceFile"] = input_path.name
+    scenario["source"]["sha256"] = sha256_file(input_path)
+    scenario["source"]["byteLength"] = input_path.stat().st_size
+    scenario["timeSeries"] = samples
     normalized = normalize_to_metres(scenario)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(json.dumps(normalized, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -216,13 +370,33 @@ def main(argv: list[str] | None = None) -> int:
     csv_parser.add_argument("input", type=Path)
     csv_parser.add_argument("--output", type=Path, required=True)
     csv_parser.add_argument("--metadata", type=Path, required=True, help="JSON metadata excluding timeSeries")
+    inspect_parser = subparsers.add_parser("inspect-hec-ras-hdf")
+    inspect_parser.add_argument("input", type=Path)
+    hdf_parser = subparsers.add_parser("import-hec-ras-hdf")
+    hdf_parser.add_argument("input", type=Path)
+    hdf_parser.add_argument("--output", type=Path, required=True)
+    hdf_parser.add_argument("--metadata", type=Path, required=True, help="JSON scenario metadata excluding timeSeries")
+    hdf_parser.add_argument("--wse-dataset", required=True, help="exact HDF5 dataset path for the selected 2D area Water Surface matrix")
+    hdf_parser.add_argument("--time-dataset", default="/Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/Time Date Stamp")
+    hdf_parser.add_argument("--cell-index", type=int, required=True, help="zero-based 2D flow-area cell index")
+    hdf_parser.add_argument("--orientation", choices=("time-major", "cell-major"), required=True, help="explicit matrix axis order; never inferred")
+    hdf_parser.add_argument("--timezone-offset", required=True, help="explicit model-time offset, for example -06:00 or Z")
     args = parser.parse_args(argv)
     try:
-        if args.command == "import-csv":
+        if args.command == "inspect-hec-ras-hdf":
+            print(json.dumps(inspect_hec_ras_hdf(args.input), indent=2))
+            return 0
+        if args.command in ("import-csv", "import-hec-ras-hdf"):
             metadata = json.loads(args.metadata.read_text(encoding="utf-8"))
             if not isinstance(metadata, dict):
                 raise ScenarioError("metadata file must contain a JSON object")
-            import_stage_csv(args.input, args.output, metadata)
+            if args.command == "import-csv":
+                import_stage_csv(args.input, args.output, metadata)
+            else:
+                import_hec_ras_hdf(
+                    args.input, args.output, metadata, args.wse_dataset, args.time_dataset,
+                    args.cell_index, args.orientation, args.timezone_offset
+                )
             print(f"PASS: normalized scenario written to {args.output}")
             return 0
         scenario = json.loads(args.input.read_text(encoding="utf-8"))
