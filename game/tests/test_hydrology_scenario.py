@@ -50,11 +50,11 @@ class HydrologyScenarioTests(unittest.TestCase):
         self.assertEqual(normalized["verticalReference"]["unit"], "m")
         self.assertAlmostEqual(normalized["timeSeries"][0]["waterSurfaceElevation"], 370 * MODULE.FOOT_TO_METRE)
 
-    def test_gage_height_remains_in_source_units(self):
+    def test_gage_height_unit_conversion_does_not_change_its_gauge_datum(self):
         scenario = valid_scenario()
         scenario["timeSeries"][0]["gageHeight"] = 8.5
         normalized = MODULE.normalize_to_metres(scenario)
-        self.assertEqual(normalized["timeSeries"][0]["gageHeight"], 8.5)
+        self.assertAlmostEqual(normalized["timeSeries"][0]["gageHeight"], 8.5 * MODULE.FOOT_TO_METRE)
 
     def test_verified_scenario_requires_source_hash_and_vertical_receipt(self):
         scenario = valid_scenario()
