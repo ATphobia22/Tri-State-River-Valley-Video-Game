@@ -188,6 +188,16 @@
       "url": "https://github.com/NASA-AMMOS/3DTilesRendererJS",
       "license": "Apache-2.0",
       "role": "Existing game dependency with Babylon.js renderer; current Babylon implementation does not support geographic region bounding volumes and requires right-handed scenes"
+    },
+    {
+      "id": "3dcitydb-v5",
+      "name": "3D City Database v5",
+      "category": "optional-city-model-store",
+      "version": "5.2",
+      "url": "https://docs.3dcitydb.org/latest/",
+      "license": "Apache-2.0",
+      "requirements": "PostgreSQL >=15 and PostGIS >=3.3",
+      "role": "Optional local ETL/analysis store implementing the CityGML 3.0 conceptual model; not required by GitHub Pages runtime. Current v5 export tooling documents CityGML and CityJSON; do not assume a production 3D Tiles exporter is available."
     }
   ],
   "datasets": [
