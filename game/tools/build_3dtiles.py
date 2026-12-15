@@ -10,6 +10,8 @@ import shutil
 import struct
 import subprocess
 import sys
+from datetime import datetime, timezone
+import hashlib
 from pathlib import Path, PurePosixPath
 from typing import Any
 from urllib.parse import urlparse
@@ -215,6 +217,49 @@ def _workspace_path(workspace: Path, value: str) -> tuple[Path, str]:
     return target, target.relative_to(root).as_posix()
 
 
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def write_build_provenance(input_files: list[Path], output_dir: Path, reference_systems: list[str]) -> Path:
+    tile_files = sorted({
+        path for pattern in ("*.glb", "*.subtree", "*.subtree.json", "tileset.json")
+        for path in output_dir.rglob(pattern) if path.is_file()
+    })
+    document = {
+        "schema": "tri-state-river-valley-3dtiles-build/v1",
+        "createdAt": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "classification": "CANDIDATE",
+        "tool": {"name": "3DGI Tyler", "version": "0.4.1", "containerImage": DEFAULT_IMAGE},
+        "format": "OGC 3D Tiles 1.1",
+        "sourceFiles": [
+            {"path": path.name, "sha256": _sha256(path), "byteLength": path.stat().st_size}
+            for path in input_files
+        ],
+        "sourceReferenceSystems": sorted(set(reference_systems)),
+        "engineeringReference": {
+            "horizontalCrs": "EPSG:2966",
+            "verticalDatum": "NAVD88",
+            "geoidModel": "GEOID18",
+            "verticalStatus": "REQUIRES_SOURCE_SPECIFIC_VERIFICATION"
+        },
+        "outputFiles": [
+            {"path": path.relative_to(output_dir).as_posix(), "sha256": _sha256(path), "byteLength": path.stat().st_size}
+            for path in tile_files
+        ],
+        "licenseReviewRequiredBeforeRedistribution": True,
+        "babylonRuntimeAccepted": False,
+        "note": "Format validation does not certify geographic registration, vertical datum, source accuracy, or Babylon renderer compatibility."
+    }
+    provenance_path = output_dir / "tileset.provenance.json"
+    provenance_path.write_text(json.dumps(document, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return provenance_path
+
+
 def build_tileset(
     workspace: Path,
     input_relative: str,
@@ -229,6 +274,7 @@ def build_tileset(
     if not input_dir.is_dir():
         raise TilesetError("CityJSON input must be an existing directory")
     cityjson_documents = []
+    reference_systems: list[str] = []
     candidates = sorted({path for pattern in ("*.city.json", "*.json") for path in input_dir.rglob(pattern) if path.is_file()})
     for candidate in candidates:
         try:
@@ -238,7 +284,12 @@ def build_tileset(
         if isinstance(document, dict) and document.get("type") == "CityJSON":
             if document.get("version") != "2.0":
                 raise TilesetError(f"{candidate}: CityJSON data version 2.0 is required")
+            validator = Path(__file__).with_name("citygml_fabric.py")
+            subprocess.run([sys.executable, str(validator), "validate-cityjson", str(candidate)], check=True)
             cityjson_documents.append(candidate)
+            reference_system = document.get("metadata", {}).get("referenceSystem")
+            if isinstance(reference_system, str):
+                reference_systems.append(reference_system)
     if not cityjson_documents:
         raise TilesetError("input directory contains no CityJSON 2.0 documents")
     if output_dir == input_dir or output_dir.is_relative_to(input_dir) or input_dir.is_relative_to(output_dir):
@@ -269,6 +320,7 @@ def build_tileset(
     report = validate_tileset(output_dir / "tileset.json")
     if not report["ok"]:
         raise TilesetError("3D Tiles output failed validation: " + "; ".join(report["errors"]))
+    report["provenanceFile"] = write_build_provenance(cityjson_documents, output_dir, reference_systems).name
     return report
 
 
