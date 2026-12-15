@@ -44,6 +44,9 @@ test('rejects non-monotonic timestamps and wrong datums', () => {
   const wrongDatum = scenario();
   wrongDatum.verticalReference.datum = 'NGVD29';
   assert.throws(() => createHydrologyTimeline(wrongDatum), /NAVD88/);
+  const falselyVerified = scenario();
+  falselyVerified.status = 'verified';
+  assert.throws(() => createHydrologyTimeline(falselyVerified), /vertical-transformation receipt/);
 });
 
 test('converts absolute NAVD88 stage to an explicit local render origin', () => {
