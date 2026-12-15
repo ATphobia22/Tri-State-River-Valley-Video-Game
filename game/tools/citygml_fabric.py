@@ -315,6 +315,7 @@ def convert_citygml(input_relative: str, workspace: Path, output_relative: str, 
         if len(upgraded) != 1:
             raise FabricError(f"expected exactly one upgraded CityGML file, found {len(upgraded)}")
         citygml_input_rel = upgraded[0].relative_to(workspace).as_posix()
+        _run_docker(image, workspace, ["validate", f"/data/{citygml_input_rel}"])
 
     _run_docker(image, workspace, ["to-cityjson", f"/data/{citygml_input_rel}", "--output", f"/data/{cityjson_rel}"])
     outputs = sorted({path for pattern in ("*.city.json", "*.json") for path in cityjson_dir.rglob(pattern) if path.is_file()})
