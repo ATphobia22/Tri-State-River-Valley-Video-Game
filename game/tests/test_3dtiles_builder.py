@@ -138,10 +138,17 @@ class TilesetBuilderTests(unittest.TestCase):
                 "metadata": {"referenceSystem": "https://www.opengis.net/def/crs/EPSG/0/7415"},
             }), encoding="utf-8")
             docker_commands = []
+            staged_input_snapshots = []
 
             def fake_run(command, check):
                 if command[0] == "/usr/bin/docker":
                     docker_commands.append(command)
+                    image_index = command.index(MODULE.DEFAULT_IMAGE)
+                    staged_input = root / command[image_index + 2].removeprefix("/work/")
+                    staged_input_snapshots.append(sorted(
+                        path.relative_to(staged_input).as_posix()
+                        for path in staged_input.rglob("*.city.json")
+                    ))
                     output_dir = root / "tiles"
                     output_dir.mkdir(exist_ok=True)
                     (output_dir / "tileset.json").write_text(json.dumps(explicit_tileset()), encoding="utf-8")
@@ -158,7 +165,8 @@ class TilesetBuilderTests(unittest.TestCase):
             command = docker_commands[0]
             image_index = command.index(MODULE.DEFAULT_IMAGE)
             self.assertEqual(command[image_index + 1], "tyler")
-            self.assertEqual(command[image_index + 2], "/work/cityjson")
+            self.assertTrue(command[image_index + 2].startswith("/work/.tyler-cityjson-"))
+            self.assertEqual(staged_input_snapshots, [["sample.city.json"]])
 
     def test_rejects_unsafe_relative_uri(self):
         with self.assertRaises(MODULE.TilesetError):
