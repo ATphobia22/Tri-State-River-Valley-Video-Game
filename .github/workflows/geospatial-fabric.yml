@@ -37,8 +37,8 @@ jobs:
       - name: Validate CityJSON and source provenance contracts
         run: |
           python game/tools/citygml_fabric.py validate-manifest game/reference_db/sources_manifest.json
-          python -m unittest game/tests/test_citygml_fabric.py -v
+          python -m unittest discover -s game/tests -p "test_citygml_fabric.py" -v
       - name: Validate deterministic hydrology timeline contract
         run: |
-          python -m unittest game/tests/test_hydrology_scenario.py -v
+          python -m unittest discover -s game/tests -p "test_hydrology_scenario.py" -v
           node --test game/tests/test-hydrology-timeline.cjs
