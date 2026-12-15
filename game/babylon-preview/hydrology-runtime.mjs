@@ -104,9 +104,11 @@ export function createHydrologyRuntimeBinding({getGeography, getActivities, onSt
       throw new Error('Babylon water surface rejected the verified NAVD88 stage');
     }
     const physics = activities.setWaterSurfaceY(localWaterY, {resetBobber});
-    if (physics?.state !== 'applied') {
+    if (physics?.state !== 'applied' ||
+        !finite(physics.localWaterY) || Math.abs(physics.localWaterY - localWaterY) > 1e-9 ||
+        Math.abs(visual.localWaterY - localWaterY) > 1e-9) {
       geography.resetWaterSurface();
-      throw new Error('Havok buoyancy surface rejected the shared local water height');
+      throw new Error('Babylon water and Havok buoyancy did not accept the identical local water height');
     }
     lastSample = sample;
     currentTime = new Date(sample.time).toISOString();
@@ -121,8 +123,8 @@ export function createHydrologyRuntimeBinding({getGeography, getActivities, onSt
   }
 
   function loadScenario(scenario, localOrigin) {
-    if (!scenario || scenario.status !== 'verified') {
-      throw new TypeError('only a verified hydrology scenario can drive the live game');
+    if (!scenario || typeof scenario.id !== 'string' || !scenario.id.trim() || scenario.status !== 'verified') {
+      throw new TypeError('only a named, verified hydrology scenario can drive the live game');
     }
     if (!scenario.verticalReference ||
         scenario.verticalReference.verification !== 'verified' ||
