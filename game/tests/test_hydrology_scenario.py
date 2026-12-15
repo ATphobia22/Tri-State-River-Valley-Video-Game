@@ -88,6 +88,24 @@ class HydrologyScenarioTests(unittest.TestCase):
             expected = 370 * MODULE.FOOT_TO_METRE
             self.assertAlmostEqual(float(pairs[0].findtext(f".//{{{dyn}}}doubleValue")), expected)
 
+    def test_exports_citygml_tabulated_file_timeseries_and_companion_csv(self):
+        scenario = valid_scenario()
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "dynamizer.xml"
+            csv_output = Path(temporary) / "hydrology" / "stage.csv"
+            MODULE.export_citygml_dynamizer(
+                scenario, output, "waterSurfaceElevation", external_csv_path=csv_output
+            )
+            root = ET.parse(output).getroot()
+            dyn = "http://www.opengis.net/citygml/dynamizer/3.0"
+            series = root.find(f".//{{{dyn}}}TabulatedFileTimeseries")
+            self.assertIsNotNone(series)
+            self.assertEqual(series.findtext(f"{{{dyn}}}fileLocation"), "hydrology/stage.csv")
+            self.assertEqual(series.findtext(f"{{{dyn}}}valueType"), "double")
+            rows = csv_output.read_text(encoding="utf-8").splitlines()
+            self.assertEqual(len(rows), 3)
+            self.assertEqual(rows[0], "time,waterSurfaceElevation")
+
     def test_dynamizer_export_requires_target_attribute_reference(self):
         with tempfile.TemporaryDirectory() as temporary:
             with self.assertRaises(MODULE.ScenarioError):
