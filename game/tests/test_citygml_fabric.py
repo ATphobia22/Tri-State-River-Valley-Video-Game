@@ -58,6 +58,26 @@ class CityJsonFabricTests(unittest.TestCase):
         document["vertices"][0][0] = 0.25
         self.assertTrue(any("vertices[0]" in error for error in MODULE.validate_cityjson(document)))
 
+    def test_rejects_horizontal_only_epsg_2966_as_cityjson_3d_reference(self):
+        document = valid_cityjson()
+        document["metadata"]["referenceSystem"] = "https://www.opengis.net/def/crs/EPSG/0/2966"
+        self.assertTrue(any("horizontal only" in error for error in MODULE.validate_cityjson(document)))
+
+    def test_validates_geometry_instance_template_and_matrix(self):
+        document = valid_cityjson()
+        document["geometry-templates"] = {
+            "templates": [{"type": "MultiSurface", "lod": "2", "boundaries": [[[0, 1, 2]]]}],
+            "vertices-templates": [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]
+        }
+        document["CityObjects"]["building-1"]["geometry"] = [{
+            "type": "GeometryInstance",
+            "lod": "2",
+            "template": 0,
+            "boundaries": [0],
+            "transformationMatrix": [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+        }]
+        self.assertEqual(MODULE.validate_cityjson(document), [])
+
     def test_rejects_non_object_city_feature(self):
         document = valid_cityjson()
         document["CityObjects"]["building-1"] = "not-an-object"
