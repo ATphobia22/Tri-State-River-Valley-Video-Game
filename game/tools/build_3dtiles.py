@@ -10,6 +10,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 from datetime import datetime, timezone
 import hashlib
 from pathlib import Path, PurePosixPath
@@ -304,19 +305,34 @@ def build_tileset(
     output_dir.mkdir(parents=True, exist_ok=True)
     uid = os.getuid() if hasattr(os, "getuid") else 1000
     gid = os.getgid() if hasattr(os, "getgid") else 1000
-    command = [
-        runtime, "run", "--rm", "--network", "none", "--user", f"{uid}:{gid}",
-        "-v", f"{workspace}:/work", "-w", "/work",
-        image, "tyler", f"/work/{input_rel}", "--output", f"/work/{output_rel}",
-        "--include-parent-attributes",
-    ]
-    if implicit:
-        command.append("--3dtiles-implicit")
-    for object_type in object_types or []:
-        if not object_type or not object_type[0].isupper() or not object_type.isalnum():
-            raise TilesetError(f"invalid CityObject type filter: {object_type!r}")
-        command.extend(["--object-type", object_type])
-    subprocess.run(command, check=True)
+    with tempfile.TemporaryDirectory(prefix=".tyler-cityjson-", dir=workspace) as staging_name:
+        staging_dir = Path(staging_name)
+        for source in cityjson_documents:
+            relative = source.relative_to(input_dir)
+            filename = relative.name
+            if not filename.endswith(".city.json"):
+                filename = filename[:-5] + ".city.json" if filename.endswith(".json") else filename + ".city.json"
+            staged_file = staging_dir / relative.parent / filename
+            staged_file.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                os.link(source, staged_file)
+            except OSError:
+                shutil.copy2(source, staged_file)
+
+        staging_relative = staging_dir.relative_to(workspace).as_posix()
+        command = [
+            runtime, "run", "--rm", "--network", "none", "--user", f"{uid}:{gid}",
+            "-v", f"{workspace}:/work", "-w", "/work",
+            image, "tyler", f"/work/{staging_relative}", "--output", f"/work/{output_rel}",
+            "--include-parent-attributes",
+        ]
+        if implicit:
+            command.append("--3dtiles-implicit")
+        for object_type in object_types or []:
+            if not object_type or not object_type[0].isupper() or not object_type.isalnum():
+                raise TilesetError(f"invalid CityObject type filter: {object_type!r}")
+            command.extend(["--object-type", object_type])
+        subprocess.run(command, check=True)
     report = validate_tileset(output_dir / "tileset.json")
     if not report["ok"]:
         raise TilesetError("3D Tiles output failed validation: " + "; ".join(report["errors"]))
