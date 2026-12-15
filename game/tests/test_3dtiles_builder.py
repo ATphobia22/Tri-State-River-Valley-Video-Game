@@ -109,6 +109,22 @@ class TilesetBuilderTests(unittest.TestCase):
             self.assertFalse(report["ok"])
             self.assertTrue(any("version must be 1.1" in error for error in report["errors"]))
 
+    def test_build_provenance_hashes_cityjson_and_tile_outputs(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source.city.json"
+            output = root / "tiles"
+            output.mkdir()
+            source.write_text('{"type":"CityJSON","version":"2.0"}', encoding="utf-8")
+            (output / "tileset.json").write_text('{"asset":{"version":"1.1"}}', encoding="utf-8")
+            write_glb(output / "tile.glb")
+            provenance_path = MODULE.write_build_provenance([source], output, ["https://www.opengis.net/def/crs/EPSG/0/7415"])
+            provenance = json.loads(provenance_path.read_text(encoding="utf-8"))
+            self.assertEqual(provenance["classification"], "CANDIDATE")
+            self.assertEqual(provenance["sourceFiles"][0]["sha256"], __import__("hashlib").sha256(source.read_bytes()).hexdigest())
+            self.assertEqual(len(provenance["outputFiles"]), 2)
+            self.assertFalse(provenance["babylonRuntimeAccepted"])
+
     def test_rejects_unsafe_relative_uri(self):
         with self.assertRaises(MODULE.TilesetError):
             MODULE._safe_relative_uri("../outside.glb", "fixture")
