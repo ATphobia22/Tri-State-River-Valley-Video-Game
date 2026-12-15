@@ -26,6 +26,31 @@ test('Havok Physics V2 dependency is exactly pinned with MIT package and SIMD fa
 
 });
 
+test('buoyancy impulse is deterministic, bounded, and based on submerged volume',async()=>{
+ const {computeBuoyancyImpulse}=await runtimePromise;
+ const half=computeBuoyancyImpulse({
+  mass:.18,radius:.175,volumeM3:.00045,waterSurfaceY:0,centerY:0,
+  deltaSeconds:.016
+ });
+ assert.equal(half.submergedFraction,.5);
+ assert.ok(half.impulseY>0&&half.impulseY<.1,half);
+ const dry=computeBuoyancyImpulse({
+  mass:.18,radius:.175,volumeM3:.00045,waterSurfaceY:0,centerY:1,
+  deltaSeconds:.016
+ });
+ assert.equal(dry.submergedFraction,0);
+ assert.equal(dry.impulseY,0);
+ const capped=computeBuoyancyImpulse({
+  mass:.18,radius:.175,volumeM3:1,waterSurfaceY:1,centerY:0,
+  deltaSeconds:1,maxBuoyancyMultiplier:2
+ });
+ assert.ok(capped.deltaSeconds<=.05);
+ assert.ok(capped.impulseY<=.18*9.81*.05*2);
+ assert.throws(()=>computeBuoyancyImpulse({
+  mass:0,radius:.175,volumeM3:.00045,waterSurfaceY:0,centerY:0,deltaSeconds:.016
+ }),/invalid buoyancy inputs/);
+});
+
 test('Havok creates real static and dynamic bodies and reports bounded world colliders',async t=>{
  const {NullEngine,Scene,MeshBuilder}=await import('@babylonjs/core');
  const {createPhysicsRuntime}=await runtimePromise;
@@ -41,8 +66,12 @@ test('Havok creates real static and dynamic bodies and reports bounded world col
   assert.ok(ground,'static ground aggregate is created');
   const ball=MeshBuilder.CreateSphere('test-dynamic-ball',{diameter:.5,segments:12},scene);
   ball.position.set(0,3,0);
-  const dynamic=runtime.addDynamicSphere('test-dynamic-ball',ball,{mass:1,friction:.4,restitution:.05});
+  const dynamic=runtime.addDynamicSphere('test-dynamic-ball',ball,{
+   mass:1,friction:.4,restitution:.05,buoyancyRadius:.25,buoyancyVolumeM3:.001
+  });
   assert.ok(dynamic,'dynamic sphere aggregate is created');
+  const buoyancy=runtime.applyBuoyancy('test-dynamic-ball',3,.016);
+  assert.ok(buoyancy?.applied&&buoyancy.impulseY>0,buoyancy);
   assert.equal(runtime.setLinearVelocity('test-dynamic-ball',{x:0,y:2,z:0}),true);
   assert.ok(runtime.getBodyState('test-dynamic-ball').velocity.y>1.9);
   const world=runtime.registerWorld({

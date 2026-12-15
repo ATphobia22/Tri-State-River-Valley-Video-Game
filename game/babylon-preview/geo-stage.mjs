@@ -469,6 +469,11 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129,onProgr
   // and every tile stayed in full detail — the LOD shells never activated.)
   get buildings(){return terrain?.buildings;},
   setTerrainResolution(value){const result=terrain?.setResolution(value)??0;regional.setLod(value);vegetation?.setDensity(densityForResolution(value));return result;},
+  setWaterSurfaceElevationMeters(stageMeters,originNavd88Meters,transformationReceipt){
+   if(!terrain)throw new Error('Mount Vernon terrain is not ready');
+   return terrain.setWaterSurfaceElevationMeters(stageMeters,originNavd88Meters,transformationReceipt);
+  },
+  resetWaterSurface(){return terrain?.resetWaterSurface?.()??Object.freeze({state:'unavailable'});},
   setTextureQuality(rung=4){
    const level=Math.max(0,Math.min(10,Math.round(Number(rung)||0)));
    const anisotropic=level<=2?16:level<=4?12:level<=6?8:level<=8?4:2;

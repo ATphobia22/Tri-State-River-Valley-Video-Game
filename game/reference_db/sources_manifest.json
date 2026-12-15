@@ -1,0 +1,400 @@
+{
+  "schema": "tri-state-river-valley-source-manifest/v1",
+  "manifestVersion": "1.0.0",
+  "project": "Tri-State River Valley",
+  "policy": {
+    "runtimeDatabaseRequired": false,
+    "licenseReviewRequiredBeforeIngestion": true,
+    "sha256RequiredForEveryMaterializedDataset": true,
+    "preserveOriginalSourceFiles": true,
+    "preserveSourceCrsAndVerticalDatum": true,
+    "doNotPromoteUnverifiedSources": true
+  },
+  "engineeringReference": {
+    "horizontalCrs": "EPSG:2966",
+    "horizontalCrsName": "NAD83 / Indiana West (ftUS)",
+    "horizontalUnit": "US survey foot",
+    "verticalDatum": "NAVD88",
+    "geoidModel": "GEOID18",
+    "verticalStatus": "REQUIRES_SOURCE_SPECIFIC_VERIFICATION",
+    "gameRenderFrame": "local east-north-up metres relative to a documented origin",
+    "note": "EPSG:2966 is the horizontal engineering CRS. NAVD88/GEOID18 is a separate vertical reference. Do not label EPSG:2966 alone as a complete 3D CRS."
+  },
+  "toolchain": [
+    {
+      "id": "ogc-citygml-3",
+      "name": "OGC CityGML 3.0",
+      "category": "standard",
+      "url": "https://www.ogc.org/standards/citygml/",
+      "specifications": [
+        "OGC 20-010",
+        "OGC 21-006r2"
+      ],
+      "license": "OGC standards terms",
+      "role": "Semantic city-object model, interior spaces, versioning, and time-varying attributes"
+    },
+    {
+      "id": "citygml-tools-2-5-0",
+      "name": "citygml-tools",
+      "category": "conversion-tool",
+      "url": "https://github.com/citygml4j/citygml-tools",
+      "version": "2.5.0",
+      "containerImage": "citygml4j/citygml-tools:2.5.0",
+      "license": "Apache-2.0",
+      "role": "Validate, upgrade CityGML 1.0/2.0 to 3.0, and convert CityGML to CityJSON",
+      "containerRegistry": "Docker Hub official image"
+    },
+    {
+      "id": "cityjson-2-0",
+      "name": "CityJSON specification",
+      "category": "standard",
+      "url": "https://www.cityjson.org/specs/2.0.2/",
+      "dataVersion": "2.0",
+      "specificationVersion": "2.0.2",
+      "license": "CC0-1.0",
+      "role": "JSON encoding of the CityGML 3.0 conceptual model"
+    },
+    {
+      "id": "flatcitybuf",
+      "name": "FlatCityBuf",
+      "category": "data-format",
+      "url": "https://www.cityjson.org/flatcitybuf/",
+      "license": "Verify upstream repository license before adoption",
+      "role": "Optional cloud-optimised binary CityJSON representation; adopt only after compatibility and license verification"
+    },
+    {
+      "id": "ogc-3d-tiles-1-1",
+      "name": "OGC 3D Tiles 1.1",
+      "category": "standard",
+      "url": "https://www.ogc.org/standards/3DTiles/",
+      "specifications": [
+        "OGC 22-025r4"
+      ],
+      "license": "OGC standards terms",
+      "role": "Hierarchical streaming of GLB/glTF city models, point clouds, and other 3D geospatial content"
+    },
+    {
+      "id": "usgs-3dep",
+      "name": "USGS 3D Elevation Program",
+      "category": "data-source",
+      "url": "https://www.usgs.gov/3d-elevation-program",
+      "license": "Public Domain (U.S. Government data; verify individual product notices)",
+      "role": "Terrain and elevation source; inspect each DEM header for actual horizontal and vertical reference"
+    },
+    {
+      "id": "usgs-water-data",
+      "name": "USGS Water Data APIs",
+      "category": "data-source",
+      "url": "https://api.waterdata.usgs.gov/docs/",
+      "license": "Public Domain (U.S. Government data; verify individual product notices)",
+      "role": "Observed streamflow, gage height, monitoring-location metadata, and time-series observations"
+    },
+    {
+      "id": "noaa-nwps",
+      "name": "NOAA National Water Prediction Service API",
+      "category": "data-source",
+      "url": "https://api.water.noaa.gov/nwps/v1/docs/",
+      "license": "U.S. Government work; verify product-specific terms and attribution",
+      "role": "Official forecast stage/flow products, gauge metadata, and flood-impact context"
+    },
+    {
+      "id": "noaa-geoid18",
+      "name": "NOAA NGS GEOID18",
+      "category": "geodetic-model",
+      "url": "https://www.ngs.noaa.gov/GEOID/GEOID18/",
+      "license": "Public Domain (U.S. Government work)",
+      "role": "Hybrid geoid model for supported NAD83(2011) ellipsoidal-to-orthometric height conversion"
+    },
+    {
+      "id": "hec-hms-4-14",
+      "name": "USACE HEC-HMS",
+      "category": "hydrology-software",
+      "version": "4.14",
+      "url": "https://www.hec.usace.army.mil/software/hec-hms/downloads.aspx",
+      "license": "USACE HEC distribution policy; free of charge, not an OSI open-source license",
+      "role": "Stable hydrologic model reference pending verification of newer stable releases"
+    },
+    {
+      "id": "hec-hms-4-15-beta",
+      "name": "USACE HEC-HMS 4.15 Beta",
+      "category": "hydrology-software",
+      "version": "4.15 Beta 2",
+      "url": "https://www.hec.usace.army.mil/confluence/hmsdocs/hmsum/4.15",
+      "license": "USACE HEC distribution policy; free of charge, not an OSI open-source license",
+      "role": "Experimental model engine only; record exact beta build and never describe it as stable"
+    },
+    {
+      "id": "hec-ras-hdf",
+      "name": "USACE HEC-RAS HDF output documentation",
+      "category": "hydraulics-format",
+      "url": "https://www.hec.usace.army.mil/confluence/rasdocs/r2dum/6.2/viewing-2d-or-1d-2d-output-using-hec-ras-mapper/2d-output-file-hdf5-binary-file",
+      "license": "USACE HEC distribution policy; model outputs retain source-project provenance",
+      "role": "Water-surface elevation and velocity time-series source; preserve HDF file and extraction settings"
+    },
+    {
+      "id": "kit-citygml-examples",
+      "name": "KIT CityGML example datasets",
+      "category": "test-fixture",
+      "url": "https://www.citygmlwiki.org/index.php?title=KIT_CityGML_Examples",
+      "license": "Unrestricted use with KIT attribution as stated by the provider",
+      "role": "FZK Haus CityGML 3.0 and Modellbahnbruecke CityGML 2.0 conversion fixtures"
+    },
+    {
+      "id": "arcgis-developer-search-portal",
+      "name": "ArcGIS Developers search portal",
+      "category": "reference-portal",
+      "url": "https://developers.arcgis.com/search/",
+      "license": "Proprietary platform documentation; reference only",
+      "role": "Inspect GIS service interoperability and data access patterns; no ArcGIS runtime dependency is adopted"
+    },
+    {
+      "id": "usace-geospatial-open-data-portal",
+      "name": "USACE Geospatial Open Data search",
+      "category": "reference-portal",
+      "url": "https://geospatial-usace.opendata.arcgis.com/search",
+      "license": "Underlying dataset-specific terms; verify each item before ingestion",
+      "role": "Discover USACE geospatial datasets; portal shell is not treated as evidence of any dataset's license or CRS"
+    },
+    {
+      "id": "cesium-sandcastle",
+      "name": "Cesium Sandcastle",
+      "category": "reference-portal",
+      "url": "https://sandcastle.cesium.com/",
+      "license": "Cesium sample code and data terms apply individually",
+      "role": "Reference 3D Tiles, camera, and streaming examples only; no Cesium CDN or ion dependency in the Pages runtime"
+    },
+    {
+      "id": "arcgis-citygml-workflow-doc",
+      "name": "ArcGIS CityGML workflow documentation",
+      "category": "reference-documentation",
+      "url": "https://doc.arcgis.com/en/3d/workflows/content/citygml.htm",
+      "license": "Proprietary Esri documentation; reference only",
+      "role": "Compare CityGML feature-class mapping concepts; replaced by open conversion tools in the game build"
+    },
+    {
+      "id": "tyler-cityjson-3dtiles",
+      "name": "3DGI Tyler",
+      "category": "cityjson-tiler",
+      "version": "0.4.1",
+      "url": "https://github.com/3DGI/tyler",
+      "containerImage": "3dgi/tyler:0.4.1",
+      "license": "Apache-2.0 source; published Docker image declares combined APACHE-2.0/GPL-3/AGPL-3 components and requires transitive notice review before redistribution",
+      "role": "Tile CityJSON datasets into OGC 3D Tiles 1.1 with GLB content, feature metadata, and optional implicit tiling"
+    },
+    {
+      "id": "nasa-ammos-3dtiles-renderer",
+      "name": "NASA AMMOS 3DTilesRendererJS",
+      "category": "babylon-runtime",
+      "version": "0.5.4",
+      "url": "https://github.com/NASA-AMMOS/3DTilesRendererJS",
+      "license": "Apache-2.0",
+      "role": "Existing game dependency with Babylon.js renderer; current Babylon implementation does not support geographic region bounding volumes and requires right-handed scenes"
+    },
+    {
+      "id": "3dcitydb-v5",
+      "name": "3D City Database v5",
+      "category": "optional-city-model-store",
+      "version": "5.2",
+      "url": "https://docs.3dcitydb.org/latest/",
+      "license": "Apache-2.0",
+      "requirements": "PostgreSQL >=15 and PostGIS >=3.3",
+      "role": "Optional local ETL/analysis store implementing the CityGML 3.0 conceptual model; not required by GitHub Pages runtime. Current v5 export tooling documents CityGML and CityJSON; do not assume a production 3D Tiles exporter is available."
+    },
+    {
+      "id": "h5py-hec-ras-hdf5",
+      "name": "h5py",
+      "category": "optional-hdf5-reader",
+      "url": "https://github.com/h5py/h5py",
+      "license": "BSD-3-Clause",
+      "role": "Optional Python HDF5 reader used only by the HEC-RAS import utility; not a browser or game-runtime dependency"
+    },
+    {
+      "id": "ogc-citygml-dynamizer-xsd",
+      "name": "OGC CityGML 3.0 Dynamizer encoding schema documentation",
+      "category": "standard-schema",
+      "url": "https://opengeospatial.github.io/CityGML-3.0Encodings/xsd-doc/3.0/dynamizer/",
+      "license": "OGC standards terms",
+      "role": "Normative GML encoding reference for Dynamizer, GenericTimeseries, TabulatedFileTimeseries, and TimeValuePair"
+    },
+    {
+      "id": "cjval",
+      "name": "CityJSON official validator",
+      "version": "0.10.0",
+      "category": "cityjson-schema-validator",
+      "url": "https://github.com/cityjson/cjval",
+      "license": "MIT",
+      "role": "Official CityJSON and CityJSONSeq schema, extension, parent/child, vertex-index, semantics, material, and texture validator; run in CI after conversion."
+    },
+    {
+      "id": "cjio",
+      "name": "CityJSON/io",
+      "version": "0.10.1",
+      "category": "cityjson-processing",
+      "url": "https://github.com/cityjson/cjio",
+      "license": "MIT",
+      "role": "Optional CityJSON processing CLI for reprojection, subsetting, merging, cleaning, and GLB export; not required by browser runtime."
+    },
+    {
+      "id": "flatcitybuf",
+      "name": "FlatCityBuf",
+      "version": "0.6.0",
+      "category": "cloud-optimized-cityjson",
+      "url": "https://github.com/cityjson/flatcitybuf",
+      "license": "MIT",
+      "role": "Optional binary CityJSON encoding with spatial/attribute indexes and HTTP Range support; TypeScript reader is a candidate for browser streaming after a compatibility and bundle-size evaluation."
+    },
+    {
+      "id": "etiles",
+      "name": "etiles",
+      "version": "0.0.2-alpha.1",
+      "category": "point-cloud-3dtiles",
+      "url": "https://github.com/envis-space/etiles",
+      "license": "MIT OR Apache-2.0",
+      "role": "Optional early-stage LAS/LAZ/E57/XYZ to 3D Tiles 1.1 point-cloud converter; separate from the CityJSON mesh tiler and not yet used in production."
+    },
+    {
+      "id": "val3dity",
+      "name": "val3dity",
+      "version": "2.7.0",
+      "category": "3d-geometry-validator",
+      "url": "https://github.com/tudelft3d/val3dity",
+      "license": "GPL-3.0",
+      "role": "Optional ISO 19107 3D primitive validity check for CityJSON geometry; GPL-3.0 is isolated to QA tooling and is not linked into the game runtime."
+    },
+    {
+      "id": "geores",
+      "name": "GEORES SketchUp CityGML plugin",
+      "category": "authoring-reference",
+      "url": "https://github.com/GeoplexGIS/geores",
+      "license": "MIT",
+      "role": "Optional CityGML authoring bridge; requires SketchUp, so it is not part of the open-source build/runtime pipeline."
+    },
+    {
+      "id": "bimserver",
+      "name": "BIMserver",
+      "category": "ifc-source-management",
+      "url": "https://github.com/opensourceBIM/BIMserver",
+      "license": "AGPL-3.0",
+      "role": "Not adopted: server and CityGML components are AGPL-3.0, the plugin ecosystem has mixed licenses, and IFCEngine is identified as non-open-source."
+    },
+    {
+      "id": "kitmodelviewer",
+      "name": "KITModelViewer / FZKViewer",
+      "version": "KITModelViewer 7.5; FZKViewer 6.5.1",
+      "category": "desktop-inspection-reference",
+      "url": "https://www.iai.kit.edu/english/1302.php",
+      "license": "Freeware; source license not published",
+      "role": "Optional Windows desktop inspection only; not part of the reproducible open-source pipeline."
+    },
+    {
+      "id": "aristoteles",
+      "name": "Aristoteles CityGML viewer",
+      "category": "legacy-inspection-reference",
+      "url": "https://www.citygmlwiki.org/index.php/Freeware",
+      "license": "UNVERIFIED",
+      "role": "Legacy viewer reference only; no verifiable current source license or maintained release was identified, so it is not adopted."
+    }
+  ],
+  "datasets": [
+    {
+      "id": "mount-vernon-igio-roads",
+      "provider": "Indiana Geographic Information Office",
+      "upstreamUrl": "https://gisdata.in.gov/server/rest/services/Hosted/Road_Centerlines_of_Indiana_Current/FeatureServer/0",
+      "retrievedAt": "2026-11-22T00:14:40.496517Z",
+      "license": "Indiana GIO open-data terms; verify the specific layer terms before redistribution",
+      "sourceCrs": "EPSG:4326",
+      "verticalDatum": "NOT_APPLICABLE_2D",
+      "sha256": "70ee190daba161eae496d3567d4a4273f5883e84c6b687aba62331f6cfbaffe3",
+      "artifactPath": "game/reference/mount-vernon/roads.geojson",
+      "classification": "CANDIDATE",
+      "notes": "Official road centerlines; project georeference is approximate and not survey control."
+    },
+    {
+      "id": "mount-vernon-igio-building-footprints",
+      "provider": "Indiana Geographic Information Office",
+      "upstreamUrl": "https://gisdata.in.gov/server/rest/services/Hosted/Building_Footprints/FeatureServer/0",
+      "retrievedAt": "2026-11-22T00:14:40.496517Z",
+      "license": "Indiana GIO open-data terms; verify the specific layer terms before redistribution",
+      "sourceCrs": "EPSG:4326",
+      "verticalDatum": "NOT_APPLICABLE_2D",
+      "sha256": "81bbc95cc5e284b4a0c46290f0d975931da30c453164a3e37165aa1ebaba5caa",
+      "artifactPath": "game/reference/mount-vernon/buildings.geojson",
+      "classification": "CANDIDATE",
+      "notes": "LiDAR-derived footprint geometry, broad 2016-2020 vintage; no verified roof or ground elevations."
+    },
+    {
+      "id": "mount-vernon-indiana-current-imagery",
+      "provider": "Indiana Geographic Information Office",
+      "upstreamUrl": "https://di-ingov.img.arcgis.com/arcgis/rest/services/DynamicWebMercator/Indiana_Current_Imagery/ImageServer",
+      "retrievedAt": "2026-11-22T00:14:40.496517Z",
+      "license": "CC0 - Indiana GIO (as recorded in the existing registration receipt)",
+      "sourceCrs": "EPSG:4326",
+      "verticalDatum": "NOT_APPLICABLE_2D",
+      "sha256": "072a7c6719c5afe6982bf1dc4ecd6c715c13c029c2b4e6550a0a1dd4f50fd6fb",
+      "artifactPath": "game/reference/mount-vernon/overhead.jpg",
+      "classification": "CANDIDATE",
+      "notes": "Downtown tile vintage identified as 2023; the stitched imagery may contain other vintages."
+    },
+    {
+      "id": "mount-vernon-game-control-point-proxies",
+      "provider": "Tri-State River Valley derived reference",
+      "upstreamUrl": "https://github.com/ATphobia22/Tri-State-River-Valley-Video-Game/blob/main/game/reference/mount-vernon/control-points.geojson",
+      "retrievedAt": "2026-11-22T00:14:40.496517Z",
+      "license": "Project-derived data; underlying road source terms apply",
+      "sourceCrs": "EPSG:4326",
+      "verticalDatum": "NOT_APPLICABLE_2D",
+      "sha256": "0751e29fd6dde2538f9ad1cf4d90a29eede346a1c5a6adbec32b93c3ec8f9782",
+      "artifactPath": "game/reference/mount-vernon/control-points.geojson",
+      "classification": "CANDIDATE",
+      "notes": "Nearest-road comparison points only; explicitly not surveyed ground-control points."
+    },
+    {
+      "id": "mount-vernon-usgs-3dep-source-dem",
+      "provider": "USGS 3D Elevation Program",
+      "upstreamUrl": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+      "retrievedAt": "2026-11-23T04:33:14.953545Z",
+      "license": "Public Domain - USGS federal data",
+      "sourceCrs": "EPSG:4326",
+      "verticalDatum": "UNVERIFIED - source receipt datumVerified=false",
+      "sha256": "514f4658667aba4e85b644c6a0e64a644641bf6ef5d1ee13aeb53d86b05ecc2b",
+      "classification": "CANDIDATE",
+      "notes": "SHA-256 is the source TIFF digest recorded in the acquisition receipt; source vertical datum is not certified.",
+      "receiptPath": "game/reference/mount-vernon/usgs-3dep-receipt.json",
+      "sha256Scope": "upstream source TIFF digest recorded in receipt"
+    }
+  ],
+  "ingestionRecordSchema": {
+    "requiredFields": [
+      "id",
+      "provider",
+      "upstreamUrl",
+      "retrievedAt",
+      "license",
+      "sourceCrs",
+      "verticalDatum",
+      "sha256",
+      "byteLength",
+      "classification"
+    ],
+    "sha256Pattern": "^[a-f0-9]{64}$",
+    "classifications": [
+      "CANDIDATE",
+      "VERIFIED",
+      "REJECTED"
+    ],
+    "rule": "A dataset may enter the runtime build only after its source, license, CRS, vertical datum, byte length, and SHA-256 have been verified."
+  },
+  "unmaterializedCandidates": [
+    {
+      "id": "usgs-posey-2013-ept",
+      "provider": "USGS",
+      "upstreamUrl": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_IN_WT_B12_Posey_2013_LAS_2016/ept.json",
+      "sourceCrsCandidate": "EPSG:3857",
+      "sourceCrsVerified": false,
+      "verticalDatumVerified": false,
+      "classification": "CANDIDATE",
+      "hashStatus": "not-materialized",
+      "admissionRule": "Acquire source metadata and bounded sample, then record exact source CRS, vertical datum, license, byte length, and SHA-256 before promotion."
+    }
+  ]
+}

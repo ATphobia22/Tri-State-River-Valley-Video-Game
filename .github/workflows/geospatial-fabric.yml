@@ -1,0 +1,150 @@
+name: River Valley Geospatial and 4D Fabric
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'game/reference_db/**'
+      - 'game/tools/citygml_fabric.py'
+      - 'game/tools/build_3dtiles.py'
+      - 'game/tools/hydrology_scenario.py'
+      - 'game/babylon-preview/hydrology-timeline.mjs'
+      - 'game/babylon-preview/hydrology-runtime.mjs'
+      - 'game/babylon-preview/main.js'
+      - 'game/babylon-preview/mv-terrain.mjs'
+      - 'game/babylon-preview/mv-world.mjs'
+      - 'game/babylon-preview/geo-stage.mjs'
+      - 'game/babylon-preview/activities-ui.mjs'
+      - 'game/babylon-preview/physics-runtime.mjs'
+      - 'game/tests/test-babylon-physics-runtime.cjs'
+      - 'game/tests/test_citygml_fabric.py'
+      - 'game/tests/test_3dtiles_builder.py'
+      - 'game/tests/test_hydrology_scenario.py'
+      - 'game/tests/test-hydrology-timeline.cjs'
+      - 'game/tests/test-hydrology-runtime.cjs'
+      - 'game/tests/fixtures/citygml/**'
+      - '.github/workflows/geospatial-fabric.yml'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: river-valley-geospatial-fabric-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  geospatial-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned game runtime dependencies
+        run: npm ci --prefix game
+      - name: Validate CityJSON and source provenance contracts
+        run: |
+          python game/tools/citygml_fabric.py validate-manifest game/reference_db/sources_manifest.json
+          python -m unittest discover -s game/tests -p "test_citygml_fabric.py" -v
+          python -m unittest discover -s game/tests -p "test_3dtiles_builder.py" -v
+      - name: Syntax-check changed Python and Babylon modules
+        run: |
+          python -m compileall -q game/tools
+          node --input-type=module --check < game/babylon-preview/main.js
+          node --check game/babylon-preview/hydrology-timeline.mjs
+          node --check game/babylon-preview/hydrology-runtime.mjs
+          node --check game/babylon-preview/physics-runtime.mjs
+          node --check game/babylon-preview/activities-ui.mjs
+          node --check game/babylon-preview/mv-terrain.mjs
+          node --check game/babylon-preview/mv-world.mjs
+          node --check game/babylon-preview/geo-stage.mjs
+      - name: Validate deterministic hydrology timeline contract
+        run: |
+          python -m unittest discover -s game/tests -p "test_hydrology_scenario.py" -v
+          node --test game/tests/test-hydrology-timeline.cjs
+          node --test game/tests/test-hydrology-runtime.cjs
+          node --test game/tests/test-babylon-physics-runtime.cjs
+
+  citygml-kit-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install official CityJSON validator
+        run: cargo install cjval --version 0.10.0 --features build-binary
+      - name: Download and checksum KIT CityGML fixtures
+        run: bash game/tests/fixtures/citygml/download-fixtures.sh
+      - name: Validate and convert FZK Haus CityGML 3.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          FIXTURE_ROOT="game/tests/fixtures/citygml"
+          FZK_GML="$(find "$FIXTURE_ROOT/upstream/fzk-haus/extracted" -type f -iname '*.gml' -print -quit)"
+          test -n "$FZK_GML"
+          FZK_REL="${FZK_GML#"$FIXTURE_ROOT/"}"
+          python game/tools/citygml_fabric.py convert \
+            --workspace "$FIXTURE_ROOT" \
+            --input "$FZK_REL" \
+            --output build/fzk-haus
+      - name: Upgrade Modellbahnbruecke CityGML 2.0 and convert to CityJSON 2.0
+        run: |
+          python game/tools/citygml_fabric.py convert \
+            --workspace game/tests/fixtures/citygml \
+            --input upstream/modellbahnbruecke/Modellbahnbruecke-LoD1-V01.gml \
+            --output build/modellbahnbruecke
+      - name: Validate converted CityJSON with official cjval
+        run: |
+          python - <<'PY'
+          import json
+          import subprocess
+          from pathlib import Path
+
+          root = Path("game/tests/fixtures/citygml/build")
+          cityjson_files = []
+          for path in sorted(root.rglob("*.json")):
+              try:
+                  document = json.loads(path.read_text(encoding="utf-8"))
+              except (OSError, UnicodeError, json.JSONDecodeError):
+                  continue
+              if isinstance(document, dict) and document.get("type") == "CityJSON":
+                  cityjson_files.append(path)
+          if not cityjson_files:
+              raise SystemExit("No CityJSON 2.0 fixture outputs were produced")
+          for path in cityjson_files:
+              result = subprocess.run(
+                  ["cjval", "--report", str(path)],
+                  check=True,
+                  capture_output=True,
+                  text=True,
+              )
+              report = json.loads(result.stdout)
+              if report.get("valid") is not True:
+                  raise SystemExit(f"cjval rejected {path}: {json.dumps(report, sort_keys=True)}")
+          PY
+      - name: Tile both KIT fixtures as OGC 3D Tiles 1.1
+        run: |
+          python game/tools/build_3dtiles.py build \
+            --workspace game/tests/fixtures/citygml \
+            --input build/fzk-haus/cityjson \
+            --output build/fzk-haus/tiles
+          python game/tools/build_3dtiles.py build \
+            --workspace game/tests/fixtures/citygml \
+            --input build/modellbahnbruecke/cityjson \
+            --output build/modellbahnbruecke/tiles
+      - name: Preserve fixture acquisition hashes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kit-citygml-fixture-sha256
+          path: game/tests/fixtures/citygml/fixture-sha256.txt
+          if-no-files-found: warn

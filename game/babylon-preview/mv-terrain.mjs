@@ -434,6 +434,43 @@ export function mountMvTerrain(scene, pack, {lowDetail = false} = {}) {
 
   // Square tile (tx 0, ty 1) carries the courthouse: physics collision source.
   const squareTile = tileMeshes.find((m) => m.name === 'mv-terrain-tile-0-1') || tileMeshes[0];
+  let waterSurfaceOffsetY = 0;
+  function setWaterSurfaceElevationMeters(stageMeters, originNavd88Meters, transformationReceipt) {
+    if (!Number.isFinite(stageMeters) || !Number.isFinite(originNavd88Meters) ||
+        typeof transformationReceipt !== 'string' || !transformationReceipt.trim()) {
+      throw new TypeError('verified NAVD88 stage, local origin, and transformation receipt are required');
+    }
+    if (!waterMeshes.length) return Object.freeze({state:'unavailable',reason:'no channel water meshes'});
+    const localWaterY = stageMeters - originNavd88Meters;
+    waterSurfaceOffsetY = localWaterY - poolY;
+    for (const water of waterMeshes) {
+      water.unfreezeWorldMatrix?.();
+      water.position.y = waterSurfaceOffsetY;
+      water.computeWorldMatrix(true);
+      water.freezeWorldMatrix();
+    }
+    return Object.freeze({
+      state:'applied',
+      datum:'NAVD88',
+      stageMeters,
+      originNavd88Meters,
+      localWaterY,
+      offsetY:waterSurfaceOffsetY,
+      waterMeshCount:waterMeshes.length,
+      floodExtentUpdated:false
+    });
+  }
+  function resetWaterSurface() {
+    waterSurfaceOffsetY = 0;
+    for (const water of waterMeshes) {
+      water.unfreezeWorldMatrix?.();
+      water.position.y = 0;
+      water.computeWorldMatrix(true);
+      water.freezeWorldMatrix();
+    }
+    return Object.freeze({state:'reset',waterMeshCount:waterMeshes.length,localWaterY:poolY});
+  }
+
   const metadata = Object.freeze({
     state: 'loaded',
     source: 'USGS 3DEP DEM 200x200 + USDA NAIP graded aerial (v57 pack)',
@@ -482,6 +519,8 @@ export function mountMvTerrain(scene, pack, {lowDetail = false} = {}) {
     meshHeightAtLocal: meshGround.meshY,
     setResolution() { return 200; },
     setWaterTier,
+    setWaterSurfaceElevationMeters,
+    resetWaterSurface,
     setTextureQuality,
     updateWater,
     getWaterTier() { return waterTier; },
