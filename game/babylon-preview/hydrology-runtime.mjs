@@ -166,8 +166,17 @@ export function createHydrologyRuntimeBinding({getGeography, getActivities, onSt
     if (!timeline || !origin) throw new Error('load a verified hydrology scenario before scrubbing');
     const sample = sampleHydrologyTimeline(timeline, timestamp);
     if (!sample) throw new RangeError('timestamp is outside the scenario interval; extrapolation is disabled');
-    const applied = applySample(sample, false);
-    return Object.freeze({...publish(), applied});
+    try {
+      const applied = applySample(sample, false);
+      return Object.freeze({...publish(), applied});
+    } catch (error) {
+      timeline = null;
+      origin = null;
+      currentTime = null;
+      lastSample = null;
+      publish();
+      throw error;
+    }
   }
 
   function unload() {
