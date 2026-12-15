@@ -188,8 +188,9 @@ def sha256_file(path: Path) -> str:
 
 def parse_hec_ras_timestamp(value: Any, timezone_offset: str) -> str:
     """Convert HEC-RAS date strings to RFC 3339 using a caller-supplied offset."""
-    if timezone_offset != "Z" and not re.fullmatch(r"[+-](?:0[0-9]|1[0-4]):[0-5][0-9]", timezone_offset):
-        raise ScenarioError("timezone offset must be Z or an explicit ±HH:MM offset")
+    if timezone_offset != "Z":
+        if not re.fullmatch(r"[+-](?:0[0-9]|1[0-3]):[0-5][0-9]|[+-]14:00", timezone_offset):
+            raise ScenarioError("timezone offset must be Z or a valid explicit ±HH:MM offset")
     if isinstance(value, (bytes, bytearray)):
         value = value.decode("utf-8")
     if not isinstance(value, str):
@@ -231,18 +232,18 @@ def extract_hec_ras_cell_series(
         if not isinstance(first_row, (list, tuple)):
             raise ScenarioError("HEC-RAS water-surface matrix must be two-dimensional")
         shape = (len(water_surface), len(first_row))
-    if len(shape) != 2 or any(type(size) is not int or size < 1 for size in shape):
+    if len(shape) != 2 or any(int(size) < 1 for size in shape):
         raise ScenarioError("HEC-RAS water-surface dataset must be a nonempty 2D matrix")
     if type(cell_index) is not int or cell_index < 0:
         raise ScenarioError("cell index must be a nonnegative zero-based integer")
     if orientation == "time-major":
         if shape[0] != len(times) or cell_index >= shape[1]:
             raise ScenarioError("time-major WSE shape must be [time, cell] and match the time vector")
-        values = [water_surface[index, cell_index] if hasattr(water_surface, "shape") else water_surface[index][cell_index] for index in range(len(times))]
+        values = list(water_surface[:, cell_index]) if hasattr(water_surface, "shape") else [water_surface[index][cell_index] for index in range(len(times))]
     elif orientation == "cell-major":
         if shape[1] != len(times) or cell_index >= shape[0]:
             raise ScenarioError("cell-major WSE shape must be [cell, time] and match the time vector")
-        values = [water_surface[cell_index, index] if hasattr(water_surface, "shape") else water_surface[cell_index][index] for index in range(len(times))]
+        values = list(water_surface[cell_index, :]) if hasattr(water_surface, "shape") else [water_surface[cell_index][index] for index in range(len(times))]
     else:
         raise ScenarioError("matrix orientation must be time-major or cell-major")
     samples = []
