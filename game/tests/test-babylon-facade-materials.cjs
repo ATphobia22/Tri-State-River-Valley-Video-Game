@@ -11,7 +11,7 @@ test('facade style profiles map to local ambientCG CC0 materials with bounded wo
  assert.deepEqual(FACADE_PBR_SOURCE.materialSets,['Bricks097','Concrete049','Wood099']);
  assert.equal(FACADE_PBR_SOURCE.publisher,'ambientCG');
  assert.equal(FACADE_PBR_SOURCE.license,'CC0-1.0');
- assert.deepEqual(FACADE_PBR_SOURCE.maps,['Color','NormalGL','Roughness']);
+ assert.deepEqual(FACADE_PBR_SOURCE.maps,['Color','NormalGL','Roughness','AmbientOcclusion (brick and concrete)']);
  assert.deepEqual(FACADE_PBR_PROFILES['red-brick'].set,'Bricks097');
  assert.deepEqual(FACADE_PBR_PROFILES['warm-brick'].set,'Bricks097');
  assert.equal(FACADE_PBR_PROFILES.limestone.set,'Concrete049');
