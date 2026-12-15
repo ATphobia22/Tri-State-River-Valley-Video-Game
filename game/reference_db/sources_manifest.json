@@ -206,6 +206,14 @@
       "url": "https://github.com/h5py/h5py",
       "license": "BSD-3-Clause",
       "role": "Optional Python HDF5 reader used only by the HEC-RAS import utility; not a browser or game-runtime dependency"
+    },
+    {
+      "id": "ogc-citygml-dynamizer-xsd",
+      "name": "OGC CityGML 3.0 Dynamizer encoding schema documentation",
+      "category": "standard-schema",
+      "url": "https://opengeospatial.github.io/CityGML-3.0Encodings/xsd-doc/3.0/dynamizer/",
+      "license": "OGC standards terms",
+      "role": "Normative GML encoding reference for Dynamizer, GenericTimeseries, TabulatedFileTimeseries, and TimeValuePair"
     }
   ],
   "datasets": [
