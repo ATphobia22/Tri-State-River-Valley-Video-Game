@@ -168,7 +168,7 @@ def validate_cityjson(document: Any, expected_data_version: str = CITYJSON_VERSI
     return errors
 
 
-def validate_source_manifest(document: Any) -> list[str]:
+def validate_source_manifest(document: Any, repository_root: Path | None = None) -> list[str]:
     errors: list[str] = []
     if not isinstance(document, dict) or document.get("schema") != "tri-state-river-valley-source-manifest/v1":
         return ["manifest: unsupported source manifest schema"]
@@ -205,6 +205,36 @@ def validate_source_manifest(document: Any) -> list[str]:
                 errors.append(f"{label}.sha256: valid lowercase SHA-256 required")
             if "byteLength" in dataset and (type(dataset["byteLength"]) is not int or dataset["byteLength"] <= 0):
                 errors.append(f"{label}.byteLength: positive integer required")
+            artifact_path = dataset.get("artifactPath")
+            if artifact_path is not None:
+                if not isinstance(artifact_path, str) or not artifact_path or "\\" in artifact_path or ":" in artifact_path:
+                    errors.append(f"{label}.artifactPath: unsafe repository-relative path")
+                elif repository_root is not None:
+                    relative = Path(artifact_path)
+                    try:
+                        root = repository_root.resolve(strict=True)
+                        target = (root / relative).resolve(strict=True)
+                        if relative.is_absolute() or not target.is_relative_to(root) or (root / relative).is_symlink() or not target.is_file():
+                            raise ValueError("path must be an existing non-symlink file under repository root")
+                        if sha256_file(target) != digest:
+                            errors.append(f"{label}.sha256: does not match materialized artifact")
+                        if "byteLength" in dataset and target.stat().st_size != dataset["byteLength"]:
+                            errors.append(f"{label}.byteLength: does not match materialized artifact")
+                    except (OSError, RuntimeError, ValueError) as exc:
+                        errors.append(f"{label}.artifactPath: {exc}")
+            receipt_path = dataset.get("receiptPath")
+            if receipt_path is not None and repository_root is not None:
+                if not isinstance(receipt_path, str) or not receipt_path or "\\" in receipt_path or ":" in receipt_path:
+                    errors.append(f"{label}.receiptPath: unsafe repository-relative path")
+                else:
+                    try:
+                        root = repository_root.resolve(strict=True)
+                        relative = Path(receipt_path)
+                        target = (root / relative).resolve(strict=True)
+                        if relative.is_absolute() or not target.is_relative_to(root) or (root / relative).is_symlink() or not target.is_file():
+                            raise ValueError("receipt must be an existing non-symlink file under repository root")
+                    except (OSError, RuntimeError, ValueError) as exc:
+                        errors.append(f"{label}.receiptPath: {exc}")
             if dataset.get("classification") not in ("CANDIDATE", "VERIFIED", "REJECTED"):
                 errors.append(f"{label}.classification: invalid classification")
     return errors
@@ -315,7 +345,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "validate-cityjson":
             errors = validate_cityjson(_load_json(args.input))
         elif args.command == "validate-manifest":
-            errors = validate_source_manifest(_load_json(args.input))
+            errors = validate_source_manifest(_load_json(args.input), args.input.resolve().parents[2])
         else:
             output = convert_citygml(args.input, args.workspace, args.output, args.image)
             print(f"CityJSON validated: {output}")
