@@ -95,20 +95,31 @@ export function createHydrologyRuntimeBinding({getGeography, getActivities, onSt
       throw new Error('Havok fishing-water adapter is not ready');
     }
     const localWaterY = toLocalWaterHeight(sample, origin.elevationMeters);
-    const visual = geography.setWaterSurfaceElevationMeters(
-      sample.waterSurfaceElevationMeters,
-      origin.elevationMeters,
-      origin.transformationReceipt
-    );
-    if (visual?.state !== 'applied' || !finite(visual.localWaterY)) {
-      throw new Error('Babylon water surface rejected the verified NAVD88 stage');
-    }
-    const physics = activities.setWaterSurfaceY(localWaterY, {resetBobber});
-    if (physics?.state !== 'applied' ||
-        !finite(physics.localWaterY) || Math.abs(physics.localWaterY - localWaterY) > 1e-9 ||
-        Math.abs(visual.localWaterY - localWaterY) > 1e-9) {
-      geography.resetWaterSurface();
-      throw new Error('Babylon water and Havok buoyancy did not accept the identical local water height');
+    let visual;
+    let physics;
+    try {
+      visual = geography.setWaterSurfaceElevationMeters(
+        sample.waterSurfaceElevationMeters,
+        origin.elevationMeters,
+        origin.transformationReceipt
+      );
+      if (visual?.state !== 'applied' || !finite(visual.localWaterY) ||
+          Math.abs(visual.localWaterY - localWaterY) > 1e-9) {
+        throw new Error('Babylon water surface rejected the verified NAVD88 stage');
+      }
+      physics = activities.setWaterSurfaceY(localWaterY, {resetBobber});
+      if (physics?.state !== 'applied' || !finite(physics.localWaterY) ||
+          Math.abs(physics.localWaterY - localWaterY) > 1e-9) {
+        throw new Error('Havok buoyancy did not accept the identical local water height');
+      }
+    } catch (error) {
+      try {
+        const reset = geography.resetWaterSurface();
+        activities.setWaterSurfaceY(finite(reset?.localWaterY) ? reset.localWaterY : null, {resetBobber:true});
+      } catch (rollbackError) {
+        throw new AggregateError([error, rollbackError], 'hydrology update and rollback both failed');
+      }
+      throw error;
     }
     lastSample = sample;
     currentTime = new Date(sample.time).toISOString();
