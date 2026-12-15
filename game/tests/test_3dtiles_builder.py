@@ -6,6 +6,7 @@ import struct
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("build_3dtiles", ROOT / "tools" / "build_3dtiles.py")
@@ -124,6 +125,40 @@ class TilesetBuilderTests(unittest.TestCase):
             self.assertEqual(provenance["sourceFiles"][0]["sha256"], __import__("hashlib").sha256(source.read_bytes()).hexdigest())
             self.assertEqual(len(provenance["outputFiles"]), 2)
             self.assertFalse(provenance["babylonRuntimeAccepted"])
+
+    def test_build_invokes_tyler_executable_before_cityjson_input_directory(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            input_dir = root / "cityjson"
+            input_dir.mkdir()
+            source = input_dir / "sample.json"
+            source.write_text(json.dumps({
+                "type": "CityJSON",
+                "version": "2.0",
+                "metadata": {"referenceSystem": "https://www.opengis.net/def/crs/EPSG/0/7415"},
+            }), encoding="utf-8")
+            docker_commands = []
+
+            def fake_run(command, check):
+                if command[0] == "/usr/bin/docker":
+                    docker_commands.append(command)
+                    output_dir = root / "tiles"
+                    output_dir.mkdir(exist_ok=True)
+                    (output_dir / "tileset.json").write_text(json.dumps(explicit_tileset()), encoding="utf-8")
+                    write_glb(output_dir / "tile.glb")
+                return None
+
+            with patch.object(MODULE.shutil, "which", return_value="/usr/bin/docker"), patch.object(
+                MODULE.subprocess, "run", side_effect=fake_run
+            ):
+                report = MODULE.build_tileset(root, "cityjson", "tiles", implicit=False)
+
+            self.assertTrue(report["ok"], report["errors"])
+            self.assertEqual(len(docker_commands), 1)
+            command = docker_commands[0]
+            image_index = command.index(MODULE.DEFAULT_IMAGE)
+            self.assertEqual(command[image_index + 1], "tyler")
+            self.assertEqual(command[image_index + 2], "/work/cityjson")
 
     def test_rejects_unsafe_relative_uri(self):
         with self.assertRaises(MODULE.TilesetError):
