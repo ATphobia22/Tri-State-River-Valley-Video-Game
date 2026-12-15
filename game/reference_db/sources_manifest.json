@@ -198,6 +198,14 @@
       "license": "Apache-2.0",
       "requirements": "PostgreSQL >=15 and PostGIS >=3.3",
       "role": "Optional local ETL/analysis store implementing the CityGML 3.0 conceptual model; not required by GitHub Pages runtime. Current v5 export tooling documents CityGML and CityJSON; do not assume a production 3D Tiles exporter is available."
+    },
+    {
+      "id": "h5py-hec-ras-hdf5",
+      "name": "h5py",
+      "category": "optional-hdf5-reader",
+      "url": "https://github.com/h5py/h5py",
+      "license": "BSD-3-Clause",
+      "role": "Optional Python HDF5 reader used only by the HEC-RAS import utility; not a browser or game-runtime dependency"
     }
   ],
   "datasets": [
