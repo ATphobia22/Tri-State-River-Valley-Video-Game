@@ -179,6 +179,10 @@ export async function mountMvWorld(scene, {signal, onProgress, lowDetail = false
     meshHeightAtLocal: terrain.meshHeightAtLocal,
     groundHeightFt: pack.sampler.groundFt,
     setResolution() { return 200; },
+    setWaterSurfaceElevationMeters(stageMeters, originNavd88Meters, transformationReceipt) {
+      return terrain.setWaterSurfaceElevationMeters(stageMeters, originNavd88Meters, transformationReceipt);
+    },
+    resetWaterSurface() { return terrain.resetWaterSurface(); },
     dispose() {
       if (disposed) return;
       disposed = true;
