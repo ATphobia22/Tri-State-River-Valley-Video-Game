@@ -77,18 +77,7 @@ The JavaScript adapter converts feet to metres, samples exact timestamps, linear
 
 HEC-RAS HDF5 can be inspected and imported directly. The documented 2D output tree contains a `Water Surface` matrix under `Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/2D Flow Areas/<area>/` and a shared `Time Date Stamp` vector. Select the exact area dataset and zero-based cell index; explicitly declare matrix orientation and model timezone offset rather than guessing either.
 
-```bash
-python game/tools/hydrology_scenario.py inspect-hec-ras-hdf data/ras/posey.p01.hdf
-
-python game/tools/hydrology_scenario.py import-hec-ras-hdf data/ras/posey.p01.hdf \
-  --metadata data/ras/posey_scenario_metadata.json \
-  --wse-dataset "/Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/2D Flow Areas/Posey 2D Area/Water Surface" \
-  --time-dataset "/Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/Time Date Stamp" \
-  --cell-index 1250 \
-  --orientation time-major \
-  --timezone-offset -06:00 \
-  --output game/babylon-preview/data/hydrology/posey-hdf-cell-1250.json
-```
+Run `inspect-hec-ras-hdf` against the actual HEC-RAS output file first. Then pass the exact WSE dataset path, time dataset path, zero-based cell index, and matrix orientation reported by inspection to `import-hec-ras-hdf`. These values are model-specific; the importer deliberately does not guess a 2D flow area or cell index. Supply the model's explicit timezone offset (or UTC) and metadata containing the source CRS, vertical datum, units, license, model ID, and retrieval time.
 
 HDF5 support is optional and requires `python -m pip install h5py`. The importer records the HDF file's SHA-256 and byte length in scenario provenance. It does not infer vertical datum, CRS, model timezone, matrix orientation, cell identity, or regulatory validity; these must be supplied and reviewed in the metadata and extraction arguments.
 
