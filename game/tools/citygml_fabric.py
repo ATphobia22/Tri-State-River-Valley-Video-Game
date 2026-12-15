@@ -140,8 +140,8 @@ def validate_cityjson(document: Any, expected_data_version: str = CITYJSON_VERSI
             if not isinstance(lod, (str, int, float)) or isinstance(lod, bool):
                 errors.append(f"{geometry_label}.lod: explicit level of detail required")
             boundaries = geometry.get("boundaries")
-            if not isinstance(boundaries, list):
-                errors.append(f"{geometry_label}.boundaries: expected array")
+            if not isinstance(boundaries, list) or not boundaries:
+                errors.append(f"{geometry_label}.boundaries: nonempty array required")
                 continue
             indices: list[int] = []
             _walk_indices(boundaries, indices, geometry_label, errors)
@@ -256,8 +256,7 @@ def convert_citygml(input_relative: str, workspace: Path, output_relative: str, 
     upgraded_rel = upgraded[0].relative_to(workspace).as_posix()
 
     _run_docker(image, workspace, ["to-cityjson", f"/data/{upgraded_rel}", "--output", f"/data/{cityjson_rel}"])
-    outputs = sorted(cityjson_dir.rglob("*.city.json")) + sorted(cityjson_dir.rglob("*.json"))
-    outputs = [path for path in outputs if path.is_file()]
+    outputs = sorted({path for pattern in ("*.city.json", "*.json") for path in cityjson_dir.rglob(pattern) if path.is_file()})
     if len(outputs) != 1:
         raise FabricError(f"expected exactly one CityJSON output, found {len(outputs)}")
     output = outputs[0]
