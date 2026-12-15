@@ -1,0 +1,80 @@
+from __future__ import annotations
+
+import importlib.util
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location("hydrology_scenario", ROOT / "tools" / "hydrology_scenario.py")
+MODULE = importlib.util.module_from_spec(SPEC)
+assert SPEC.loader is not None
+SPEC.loader.exec_module(MODULE)
+
+
+def valid_scenario():
+    return {
+        "schema": MODULE.SCHEMA,
+        "id": "design-100yr",
+        "name": "Design 100-year event",
+        "kind": "design-event",
+        "status": "candidate",
+        "createdAt": "2026-12-15T12:00:00Z",
+        "verticalReference": {
+            "datum": "NAVD88",
+            "geoidModel": "GEOID18",
+            "unit": "ft",
+            "verification": "unverified"
+        },
+        "source": {
+            "provider": "USACE HEC-RAS",
+            "kind": "modelled",
+            "upstreamUrl": "https://www.hec.usace.army.mil/",
+            "license": "USACE HEC distribution policy",
+            "sourceCrs": "EPSG:2966",
+            "retrievedAt": "2026-12-15T12:00:00Z"
+        },
+        "engine": {"name": "HEC-RAS", "version": "6.x", "modelId": "posey-test"},
+        "timeSeries": [
+            {"time": "2026-12-15T00:00:00Z", "waterSurfaceElevation": 370.0},
+            {"time": "2026-12-15T01:00:00Z", "waterSurfaceElevation": 371.0}
+        ]
+    }
+
+
+class HydrologyScenarioTests(unittest.TestCase):
+    def test_valid_scenario_passes(self):
+        self.assertEqual(MODULE.validate_scenario(valid_scenario()), [])
+
+    def test_feet_are_normalized_to_metres(self):
+        normalized = MODULE.normalize_to_metres(valid_scenario())
+        self.assertEqual(normalized["verticalReference"]["unit"], "m")
+        self.assertAlmostEqual(normalized["timeSeries"][0]["waterSurfaceElevation"], 370 * MODULE.FOOT_TO_METRE)
+
+    def test_rejects_non_monotonic_time(self):
+        scenario = valid_scenario()
+        scenario["timeSeries"][1]["time"] = scenario["timeSeries"][0]["time"]
+        self.assertTrue(any("strictly increasing" in error for error in MODULE.validate_scenario(scenario)))
+
+    def test_rejects_naive_timestamp(self):
+        scenario = valid_scenario()
+        scenario["timeSeries"][0]["time"] = "2026-12-15T00:00:00"
+        self.assertTrue(any("explicit UTC offset" in error for error in MODULE.validate_scenario(scenario)))
+
+    def test_rejects_wrong_vertical_datum(self):
+        scenario = valid_scenario()
+        scenario["verticalReference"]["datum"] = "NGVD29"
+        self.assertTrue(any("NAVD88" in error for error in MODULE.validate_scenario(scenario)))
+
+    def test_verified_vertical_conversion_requires_receipt(self):
+        scenario = valid_scenario()
+        scenario["verticalReference"]["verification"] = "verified"
+        self.assertTrue(any("transformationReceipt" in error for error in MODULE.validate_scenario(scenario)))
+
+    def test_rejects_nan_stage(self):
+        scenario = valid_scenario()
+        scenario["timeSeries"][0]["waterSurfaceElevation"] = float("nan")
+        self.assertTrue(any("finite numeric" in error for error in MODULE.validate_scenario(scenario)))
+
+
+if __name__ == "__main__":
+    unittest.main()
