@@ -128,3 +128,16 @@ The new GitHub Actions workflow runs:
 - deterministic Babylon timeline sampling/interpolation tests.
 
 The existing production build, desktop/mobile WebGL2 acceptance, asset admission, and Pages deployment gates remain independent and unchanged.
+
+
+## Optional open-source tools and license boundaries
+
+- **cjval 0.9.0 (MIT)** is the official CityJSON/CityJSONSeq schema and structural validator. The KIT fixture CI job runs it after conversion. It does not validate 3D primitive topology.
+- **val3dity 2.7.0 (GPL-3.0)** is the separate ISO 19107 3D primitive validator. It is catalogued as optional QA only and is not linked into the game runtime.
+- **cjio 0.10.1 (MIT)** provides optional CityJSON reprojection, filtering, merge, cleaning, and GLB export operators. The current conversion path does not depend on it.
+- **FlatCityBuf 0.6.0 (MIT)** is the strongest future option for very large online-first city datasets: its TypeScript reader supports indexed HTTP Range access without a server. It is catalogued but not yet bundled into Babylon; benchmark its bundle size, browser memory, and semantics against the current 3D Tiles path before adoption.
+- **etiles 0.0.2-alpha.1 (MIT OR Apache-2.0)** handles LAS, LAZ, E57, and XYZ point clouds to implicit 3D Tiles 1.1. It is early-stage and is kept separate from Tyler's CityJSON mesh conversion until its outputs pass the same CRS, GLB, metadata, and browser acceptance gates.
+- **GEORES (MIT)** is an optional CityGML authoring bridge but requires SketchUp, so it is not part of the open-source runtime/build pipeline. **BIMserver (AGPL-3.0)** is not adopted because its plugin ecosystem has mixed licenses and its IFCEngine dependency is identified as non-open-source.
+- **KITModelViewer/FZKViewer** is freeware rather than a source-licensed open-source dependency. **Aristoteles** remains an unverified legacy viewer reference because a current source license and maintained release could not be confirmed.
+
+These tools are recorded in `reference_db/sources_manifest.json` with their roles and adoption status. No desktop freeware, proprietary GIS authoring application, AGPL server, or unverified legacy viewer is required to build or run the game.
