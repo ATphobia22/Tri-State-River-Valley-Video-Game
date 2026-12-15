@@ -10,3 +10,5 @@ The geospatial CI workflow downloads these fixtures into this directory at test 
 The fixture acquisition script records SHA-256 digests for the downloaded archive, extracted CityGML, and bridge source in `fixture-sha256.txt`. CI uploads this digest record as an artifact. The test workflow validates the CityGML 3.0 fixture directly and upgrades the CityGML 2.0 bridge before converting both to CityJSON 2.0 with the pinned citygml-tools container.
 
 These are test-only reference fixtures, not Posey County or Mount Vernon production data. They must never be presented as local municipal geometry.
+
+The checksum file captures the observed upstream bytes for each CI run; it is not a committed expected-digest allowlist. Treat these as upstream conversion regression fixtures, not as supply-chain-pinned production inputs. Any production ingestion must separately pin the expected digest and add the dataset to the source manifest.
