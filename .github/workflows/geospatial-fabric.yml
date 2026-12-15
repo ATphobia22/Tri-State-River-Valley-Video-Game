@@ -12,6 +12,7 @@ on:
       - 'game/tests/test_3dtiles_builder.py'
       - 'game/tests/test_hydrology_scenario.py'
       - 'game/tests/test-hydrology-timeline.cjs'
+      - 'game/tests/test-hydrology-runtime.cjs'
       - 'game/tests/fixtures/citygml/**'
       - '.github/workflows/geospatial-fabric.yml'
   pull_request:
@@ -46,6 +47,8 @@ jobs:
         run: |
           python -m unittest discover -s game/tests -p "test_hydrology_scenario.py" -v
           node --test game/tests/test-hydrology-timeline.cjs
+          node --test game/tests/test-hydrology-runtime.cjs
+          node --test game/tests/test-babylon-physics-runtime.cjs
 
   citygml-kit-fixtures:
     runs-on: ubuntu-latest
