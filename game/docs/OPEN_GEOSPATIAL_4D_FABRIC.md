@@ -132,7 +132,7 @@ The existing production build, desktop/mobile WebGL2 acceptance, asset admission
 
 ## Optional open-source tools and license boundaries
 
-- **cjval 0.9.0 (MIT)** is the official CityJSON/CityJSONSeq schema and structural validator. The KIT fixture CI job runs it after conversion. It does not validate 3D primitive topology.
+- **cjval 0.10.0 (MIT)** is the official CityJSON/CityJSONSeq schema and structural validator. The KIT fixture CI job runs it after conversion. It does not validate 3D primitive topology.
 - **val3dity 2.7.0 (GPL-3.0)** is the separate ISO 19107 3D primitive validator. It is catalogued as optional QA only and is not linked into the game runtime.
 - **cjio 0.10.1 (MIT)** provides optional CityJSON reprojection, filtering, merge, cleaning, and GLB export operators. The current conversion path does not depend on it.
 - **FlatCityBuf 0.6.0 (MIT)** is the strongest future option for very large online-first city datasets: its TypeScript reader supports indexed HTTP Range access without a server. It is catalogued but not yet bundled into Babylon; benchmark its bundle size, browser memory, and semantics against the current 3D Tiles path before adoption.
