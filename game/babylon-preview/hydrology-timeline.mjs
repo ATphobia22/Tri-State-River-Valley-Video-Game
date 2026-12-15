@@ -26,6 +26,10 @@ export function createHydrologyTimeline(scenario) {
     throw new TypeError('scenario must use the NAVD88 / GEOID18 vertical reference');
   }
   if (!['m', 'ft'].includes(reference.unit)) throw new TypeError('vertical unit must be m or ft');
+  if (scenario.status === 'verified' &&
+      (reference.verification !== 'verified' || typeof reference.transformationReceipt !== 'string' || !reference.transformationReceipt.trim())) {
+    throw new TypeError('verified scenarios require a vertical-transformation receipt');
+  }
   if (!Array.isArray(scenario.timeSeries) || scenario.timeSeries.length === 0) {
     throw new TypeError('scenario requires at least one time-series sample');
   }
@@ -37,6 +41,8 @@ export function createHydrologyTimeline(scenario) {
     if (time <= previous) throw new RangeError('hydrology timestamps must be strictly increasing');
     previous = time;
     if (!finite(sample.waterSurfaceElevation)) throw new TypeError('waterSurfaceElevation must be finite');
+    if (sample.discharge !== undefined && !finite(sample.discharge)) throw new TypeError('discharge must be finite');
+    if (sample.gageHeight !== undefined && !finite(sample.gageHeight)) throw new TypeError('gageHeight must be finite');
     return Object.freeze({
       time,
       waterSurfaceElevationMeters: sample.waterSurfaceElevation * factor,
