@@ -24,7 +24,7 @@ CITYJSON_GEOMETRIES = {
     "MultiPoint", "MultiLineString", "MultiSurface", "CompositeSurface",
     "Solid", "MultiSolid", "CompositeSolid", "GeometryInstance",
 }
-DEFAULT_IMAGE = "citygml-tools:v2.5.0"
+DEFAULT_IMAGE = "citygml4j/citygml-tools:2.5.0"
 SHA256_RE = re.compile(r"^[a-f0-9]{64}$")
 
 
