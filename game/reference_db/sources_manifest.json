@@ -55,7 +55,7 @@
       "name": "FlatCityBuf",
       "category": "data-format",
       "url": "https://www.cityjson.org/flatcitybuf/",
-      "license": "Apache-2.0",
+      "license": "Verify upstream repository license before adoption",
       "role": "Optional cloud-optimised binary CityJSON representation; adopt only after compatibility and license verification"
     },
     {
