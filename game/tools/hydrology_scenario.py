@@ -369,7 +369,6 @@ def export_citygml_dynamizer(
     external_csv_path: Path | None = None,
 ) -> None:
     """Write a CityGML 3.0 core:dynamizer property fragment with inline or tabulated time series."""
-"
     if not isinstance(attribute_ref, str) or not attribute_ref.strip():
         raise ScenarioError("attributeRef must identify a real property on the target CityGML feature")
     if not isinstance(observation_property, str) or not observation_property.strip():
