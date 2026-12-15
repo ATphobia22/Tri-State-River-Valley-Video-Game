@@ -429,15 +429,15 @@ def export_citygml_dynamizer(
         ET.SubElement(series, q(dynamizer_ns, "observationProperty")).text = observation_property.strip()
         ET.SubElement(series, q(dynamizer_ns, "uom")).text = "m"
         ET.SubElement(series, q(dynamizer_ns, "fileLocation")).text = csv_path.relative_to(output_parent).as_posix()
-        ET.SubElement(series, q(dynamizer_ns, "fileType"), {"codeSpace": "https://www.iana.org/assignments/media-types/"}).text = "text/csv"
-        ET.SubElement(series, q(dynamizer_ns, "mimeType"), {"codeSpace": "https://www.iana.org/assignments/media-types/"}).text = "text/csv"
+        ET.SubElement(series, q(dynamizer_ns, "fileType")).text = "CSV"
+        ET.SubElement(series, q(dynamizer_ns, "mimeType")).text = "text/csv"
         ET.SubElement(series, q(dynamizer_ns, "valueType")).text = "double"
         ET.SubElement(series, q(dynamizer_ns, "numberOfHeaderLines")).text = "1"
         ET.SubElement(series, q(dynamizer_ns, "fieldSeparator")).text = ","
         ET.SubElement(series, q(dynamizer_ns, "decimalSymbol")).text = "."
-        ET.SubElement(series, q(dynamizer_ns, "timeColumnNo")).text = "0"
+        ET.SubElement(series, q(dynamizer_ns, "timeColumnNo")).text = "1"
         ET.SubElement(series, q(dynamizer_ns, "timeColumnName")).text = "time"
-        ET.SubElement(series, q(dynamizer_ns, "valueColumnNo")).text = "1"
+        ET.SubElement(series, q(dynamizer_ns, "valueColumnNo")).text = "2"
         ET.SubElement(series, q(dynamizer_ns, "valueColumnName")).text = "waterSurfaceElevation"
     ET.indent(property_fragment, space="  ")
     ET.ElementTree(property_fragment).write(output_path, encoding="utf-8", xml_declaration=True)
