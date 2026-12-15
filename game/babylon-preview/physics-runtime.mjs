@@ -50,6 +50,7 @@ export const HAVOK_RUNTIME_POLICY = Object.freeze({
   gravityMetersPerSecondSquared: 9.81,
   worldColliderPolicy: 'one static terrain mesh plus bounded low-poly building boxes',
   dynamicGameplayProp: 'fishing-bobber',
+  buoyancyModel: 'Archimedean displaced-volume impulse; 1000 kg/m3 water density; 0.05 s maximum integration step; 3x body-weight impulse cap',
   fallback: 'existing deterministic game collision and ground sampling',
   simdRequired: true,
   iosMinimumForWasmSimd: WASM_SIMD_POLICY.iosMinimum,
