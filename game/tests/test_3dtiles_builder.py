@@ -45,7 +45,8 @@ class TilesetBuilderTests(unittest.TestCase):
             write_glb(root / "tile.glb")
             report = MODULE.validate_tileset(root / "tileset.json")
             self.assertTrue(report["ok"], report["errors"])
-            self.assertTrue(report["babylonCompatible"])
+            self.assertTrue(report["babylonStructuralCompatibility"])
+            self.assertFalse(report["babylonRuntimeAccepted"])
             self.assertEqual(report["format"], "OGC 3D Tiles 1.1")
 
     def test_implicit_region_tileset_is_valid_but_not_direct_babylon_compatible(self):
@@ -73,7 +74,7 @@ class TilesetBuilderTests(unittest.TestCase):
             write_glb(root / "t" / "0" / "0" / "0.glb")
             report = MODULE.validate_tileset(root / "tileset.json")
             self.assertTrue(report["ok"], report["errors"])
-            self.assertFalse(report["babylonCompatible"])
+            self.assertFalse(report["babylonStructuralCompatibility"])
             self.assertTrue(report["usesImplicitTiling"])
             self.assertIn("region", report["boundingVolumeKinds"])
 
