@@ -25,6 +25,15 @@ test('authorized interior portal entry bypasses exterior colliders but still res
  assert.equal(game.setInteriorPosition(561,0),false,'interior transitions remain inside world bounds');
 });
 
+test('courthouse exit portal can cross its own imported exterior building footprint',async()=>{
+ const {createAdventure}=await load;
+ const game=createAdventure({syntheticBuildingCollision:false});
+ game.setWorldObstacles([{slug:'courthouse-exterior',centerX:0,centerZ:19.5,width:18,depth:18}]);
+ assert.equal(game.setPosition(0,19.5),false,'ordinary movement must not enter the courthouse footprint');
+ assert.equal(game.setInteriorPosition(0,-40),true,'the player can enter the detached courthouse interior');
+ assert.equal(game.setInteriorPosition(0,19.5),true,'the authorized exit portal must return the player to the courthouse frontage');
+ assert.deepEqual(game.snapshot().position,{x:0,z:19.5});
+});
 test('slow renderer frames advance bounded simulation time without giant movement steps',async()=>{
  const {frameDeltaSeconds}=await load;
  assert.equal(frameDeltaSeconds(16),.016);
