@@ -9,6 +9,7 @@ import json
 import math
 import re
 import sys
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -359,6 +360,53 @@ def import_stage_csv(input_path: Path, output_path: Path, metadata: dict[str, An
     output_path.write_text(json.dumps(normalized, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
+def export_citygml_dynamizer(
+    scenario: dict[str, Any],
+    output_path: Path,
+    attribute_ref: str,
+    observation_property: str = "urn:ogc:def:phenomenon:OGC:waterSurfaceElevation",
+    gml_id: str | None = None,
+) -> None:
+    """Write a CityGML 3.0 core:dynamizer property fragment with inline GenericTimeseries."""
+    if not isinstance(attribute_ref, str) or not attribute_ref.strip():
+        raise ScenarioError("attributeRef must identify a real property on the target CityGML feature")
+    if not isinstance(observation_property, str) or not observation_property.strip():
+        raise ScenarioError("observationProperty must be a nonempty phenomenon identifier")
+    normalized = normalize_to_metres(scenario)
+    identifier = gml_id or re.sub(r"[^A-Za-z0-9_.-]", "_", normalized["id"])
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.-]*", identifier):
+        raise ScenarioError("GML identifier must be a valid XML NCName")
+    first_time = normalized["timeSeries"][0]["time"]
+    last_time = normalized["timeSeries"][-1]["time"]
+    core_ns = "http://www.opengis.net/citygml/3.0"
+    dynamizer_ns = "http://www.opengis.net/citygml/dynamizer/3.0"
+    gml_ns = "http://www.opengis.net/gml/3.2"
+    ET.register_namespace("core", core_ns)
+    ET.register_namespace("dyn", dynamizer_ns)
+    ET.register_namespace("gml", gml_ns)
+    q = lambda namespace, name: f"{{{namespace}}}{name}"
+    property_fragment = ET.Element(q(core_ns, "dynamizer"))
+    dynamizer = ET.SubElement(property_fragment, q(dynamizer_ns, "Dynamizer"), {q(gml_ns, "id"): "dynamizer_" + identifier})
+    ET.SubElement(dynamizer, q(dynamizer_ns, "attributeRef")).text = attribute_ref.strip()
+    ET.SubElement(dynamizer, q(dynamizer_ns, "startTime")).text = first_time
+    ET.SubElement(dynamizer, q(dynamizer_ns, "endTime")).text = last_time
+    dynamic_data = ET.SubElement(dynamizer, q(dynamizer_ns, "dynamicData"))
+    series = ET.SubElement(dynamic_data, q(dynamizer_ns, "GenericTimeseries"), {q(gml_ns, "id"): "timeseries_" + identifier})
+    ET.SubElement(series, q(dynamizer_ns, "firstTimestamp")).text = first_time
+    ET.SubElement(series, q(dynamizer_ns, "lastTimestamp")).text = last_time
+    ET.SubElement(series, q(dynamizer_ns, "observationProperty")).text = observation_property.strip()
+    ET.SubElement(series, q(dynamizer_ns, "uom")).text = "m"
+    ET.SubElement(series, q(dynamizer_ns, "valueType")).text = "double"
+    for sample in normalized["timeSeries"]:
+        pair_property = ET.SubElement(series, q(dynamizer_ns, "timeValuePair"))
+        pair = ET.SubElement(pair_property, q(dynamizer_ns, "TimeValuePair"))
+        ET.SubElement(pair, q(dynamizer_ns, "timestamp")).text = sample["time"]
+        ET.SubElement(pair, q(dynamizer_ns, "doubleValue")).text = format(sample["waterSurfaceElevation"], ".17g")
+    ET.indent(property_fragment, space="  ")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    ET.ElementTree(property_fragment).write(output_path, encoding="utf-8", xml_declaration=True)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -373,6 +421,12 @@ def main(argv: list[str] | None = None) -> int:
     csv_parser.add_argument("--metadata", type=Path, required=True, help="JSON metadata excluding timeSeries")
     inspect_parser = subparsers.add_parser("inspect-hec-ras-hdf")
     inspect_parser.add_argument("input", type=Path)
+    dynamizer_parser = subparsers.add_parser("export-citygml-dynamizer")
+    dynamizer_parser.add_argument("input", type=Path, help="validated canonical hydrology scenario JSON")
+    dynamizer_parser.add_argument("--output", type=Path, required=True)
+    dynamizer_parser.add_argument("--attribute-ref", required=True, help="existing property path on the target CityGML city object")
+    dynamizer_parser.add_argument("--observation-property", default="urn:ogc:def:phenomenon:OGC:waterSurfaceElevation")
+    dynamizer_parser.add_argument("--gml-id")
     hdf_parser = subparsers.add_parser("import-hec-ras-hdf")
     hdf_parser.add_argument("input", type=Path)
     hdf_parser.add_argument("--output", type=Path, required=True)
@@ -386,6 +440,13 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "inspect-hec-ras-hdf":
             print(json.dumps(inspect_hec_ras_hdf(args.input), indent=2))
+            return 0
+        if args.command == "export-citygml-dynamizer":
+            scenario = json.loads(args.input.read_text(encoding="utf-8"))
+            export_citygml_dynamizer(
+                scenario, args.output, args.attribute_ref, args.observation_property, args.gml_id
+            )
+            print(f"PASS: CityGML 3.0 Dynamizer property fragment written to {args.output}")
             return 0
         if args.command in ("import-csv", "import-hec-ras-hdf"):
             metadata = json.loads(args.metadata.read_text(encoding="utf-8"))
