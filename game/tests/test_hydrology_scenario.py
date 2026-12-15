@@ -62,6 +62,43 @@ class HydrologyScenarioTests(unittest.TestCase):
         self.assertTrue(any("source.sha256" in error for error in MODULE.validate_scenario(scenario)))
         self.assertTrue(any("transformationReceipt" in error for error in MODULE.validate_scenario(scenario)))
 
+    def test_parses_hec_ras_date_stamp_with_explicit_model_timezone(self):
+        self.assertEqual(
+            MODULE.parse_hec_ras_timestamp("15Nov2026 00:00:00", "-06:00"),
+            "2026-11-15T00:00:00-06:00"
+        )
+        with self.assertRaises(MODULE.ScenarioError):
+            MODULE.parse_hec_ras_timestamp("15Nov2026 00:00:00", "")
+
+    def test_extracts_hec_ras_time_major_cell_hydrograph(self):
+        samples = MODULE.extract_hec_ras_cell_series(
+            ["15Nov2026 00:00:00", "15Nov2026 01:00:00"],
+            [[100.0, 200.0], [110.0, 210.0]],
+            1,
+            "time-major",
+            "-06:00"
+        )
+        self.assertEqual([sample["waterSurfaceElevation"] for sample in samples], [200.0, 210.0])
+        self.assertEqual(samples[0]["time"], "2026-11-15T00:00:00-06:00")
+
+    def test_extracts_hec_ras_cell_major_hydrograph_and_rejects_ambiguous_axis(self):
+        samples = MODULE.extract_hec_ras_cell_series(
+            ["15Nov2026 00:00:00", "15Nov2026 01:00:00"],
+            [[100.0, 110.0], [200.0, 210.0]],
+            1,
+            "cell-major",
+            "Z"
+        )
+        self.assertEqual([sample["waterSurfaceElevation"] for sample in samples], [200.0, 210.0])
+        with self.assertRaises(MODULE.ScenarioError):
+            MODULE.extract_hec_ras_cell_series(
+                ["15Nov2026 00:00:00", "15Nov2026 01:00:00"],
+                [[100.0, 110.0], [200.0, 210.0]],
+                1,
+                "auto",
+                "Z"
+            )
+
     def test_rejects_non_monotonic_time(self):
         scenario = valid_scenario()
         scenario["timeSeries"][1]["time"] = scenario["timeSeries"][0]["time"]
