@@ -219,7 +219,7 @@
     {
       "id": "cjval",
       "name": "CityJSON official validator",
-      "version": "0.9.0",
+      "version": "0.10.0",
       "category": "cityjson-schema-validator",
       "url": "https://github.com/cityjson/cjval",
       "license": "MIT",
