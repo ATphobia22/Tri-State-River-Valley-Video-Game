@@ -56,6 +56,23 @@ A scenario contains:
 - explicit NAVD88/GEOID18 vertical reference and a vertical-transformation receipt when verified;
 - strictly increasing RFC 3339 timestamps and water-surface elevations.
 
+The scenario can also be exported as an OGC CityGML 3.0 Dynamizer property fragment. Small series use inline `GenericTimeseries` / `TimeValuePair` elements; larger series use an external CSV referenced by `TabulatedFileTimeseries`. The fragment is intended to be inserted under the target feature's `core:dynamizer` property. The supplied `--attribute-ref` must identify a real attribute on that CityGML feature; the exporter does not invent a CityGML property or a target feature.
+
+```bash
+python game/tools/hydrology_scenario.py export-citygml-dynamizer \
+  game/babylon-preview/data/hydrology/posey-design-event.json \
+  --attribute-ref waterSurfaceElevation \
+  --output data/citygml/fragments/posey-water-dynamizer.xml
+
+python game/tools/hydrology_scenario.py export-citygml-dynamizer \
+  game/babylon-preview/data/hydrology/posey-design-event.json \
+  --attribute-ref waterSurfaceElevation \
+  --external-csv data/citygml/fragments/posey-water-stage.csv \
+  --output data/citygml/fragments/posey-water-dynamizer.xml
+```
+
+The output is a GML property fragment, not a complete CityGML document. After embedding it in the correct CityGML 3.0 feature, validate the complete GML document with the pinned `citygml-tools validate` command. Keep the canonical JSON scenario as the runtime/provenance record because CityJSON conversion is not assumed to preserve every Dynamizer or other CityGML 3.0 module.
+
 The JavaScript adapter converts feet to metres, samples exact timestamps, linearly interpolates between adjacent samples in O(log n), and refuses to extrapolate beyond the supplied time interval. It returns absolute NAVD88 elevation. Gauge height remains relative to its gauge datum; a feet-to-metres conversion changes units only and does not transform the gauge datum to NAVD88. The renderer must subtract an explicitly documented NAVD88 local origin before assigning Babylon Y coordinates; it must never mix absolute orthometric elevation with the current local game frame.
 
 HEC-RAS HDF5 can be inspected and imported directly. The documented 2D output tree contains a `Water Surface` matrix under `Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/2D Flow Areas/<area>/` and a shared `Time Date Stamp` vector. Select the exact area dataset and zero-based cell index; explicitly declare matrix orientation and model timezone offset rather than guessing either.
