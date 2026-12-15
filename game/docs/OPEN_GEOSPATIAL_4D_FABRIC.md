@@ -13,8 +13,9 @@ The reference catalog lives in `game/reference_db/sources_manifest.json`. It inv
 3. Upgrade CityGML 1.0/2.0 inputs to CityGML 3.0.
 4. Convert CityGML 3.0 to CityJSON 2.0.
 5. Run the project CityJSON structural validator before any rendering or downstream conversion.
-6. Convert accepted geometry to GLB and OGC 3D Tiles 1.1 in a separate asset-build stage. Preserve semantic attributes in feature metadata and glTF structural metadata where appropriate.
-7. Publish only validated, bounded, locally packaged assets to the Babylon runtime.
+6. Tile accepted CityJSON with 3DGI Tyler 0.4.1 into OGC 3D Tiles 1.1. Tyler writes GLB payloads, per-CityObject feature metadata, and optional implicit tiling.
+7. Validate the tileset, local GLB payloads, and feature metadata before any publication.
+8. Do not attach Tyler output directly to the current Babylon renderer: Tyler emits geographic `region` bounding volumes, while the Babylon implementation in the existing NASA AMMOS `3d-tiles-renderer` 0.5.4 dependency does not support `region` bounds and requires a right-handed scene. The game-side region-to-local-box adapter and browser acceptance test are a separate compatibility gate; a format-valid tileset is not yet a Babylon-runtime acceptance result.
 
 The CityJSON specification's current published specification revision is 2.0.2; the `version` member in a CityJSON 2.0 data object remains `2.0`. CityJSON is a defined subset of the CityGML 3.0 conceptual model, not a lossless encoding of every CityGML module or ADE. Preserve the original CityGML 3.0 artifact as the semantic archive; test feature-by-feature conversion of storeys, building units, interior spaces, point clouds, appearances, versioning, and Dynamizers before treating the CityJSON/GLB output as equivalent. CityJSON vertices are integer triplets transformed by the document's scale and translate arrays. Geometry boundaries reference the shared vertex array by zero-based index. The validator checks these invariants and the project CRS metadata contract.
 
@@ -81,7 +82,18 @@ USGS Water Data APIs provide observed streamflow, gage height, and monitoring-lo
 
 OGC 3D Tiles 1.1 supports glTF 2.0 content, metadata, and implicit tiling. The existing game already includes a tile streaming/LOD stack and a `3d-tiles-renderer` dependency. A new tileset must pass the existing tileset/pack integrity gates, include valid bounds and transforms, preserve provenance, and load from the same-origin Pages asset tree. No Cesium ion token or remote proprietary runtime is required.
 
-The CityGML/CityJSON conversion stage does not itself generate 3D Tiles. A separately tested open-source CityJSON-to-GLB/tiles exporter is required before claiming that a municipal dataset is renderable as a production tileset. The OGC specification defines the streaming format, not a universal exporter.
+The CityGML/CityJSON conversion stage is followed by the pinned open-source Tyler 0.4.1 exporter. Tyler supports regular CityJSON and CityJSONSeq input and writes 3D Tiles 1.1 with GLB payloads and structural feature metadata. The Docker image's combined license metadata must be reviewed before redistribution. The OGC specification defines the streaming format, not a universal exporter.
+
+Build a tileset from a validated CityJSON directory:
+
+```bash
+python game/tools/build_3dtiles.py build \
+  --workspace data/citygml \
+  --input build/posey/cityjson \
+  --output build/posey/tiles
+```
+
+The builder runs the pinned `3dgi/tyler:0.4.1` image with networking disabled, validates the resulting 3D Tiles 1.1 manifest, checks every GLB header and required feature-metadata extension, and reports whether the output is directly compatible with the current Babylon renderer. The default implicit/geographic-region output is format-valid but intentionally reported as not directly Babylon-loadable until the renderer's region-bounds limitation is resolved.
 
 ## Validation
 
