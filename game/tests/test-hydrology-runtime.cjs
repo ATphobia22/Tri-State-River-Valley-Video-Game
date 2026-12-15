@@ -1,6 +1,9 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import {createHydrologyRuntimeBinding} from '../babylon-preview/hydrology-runtime.mjs';
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const {pathToFileURL} = require('node:url');
+const runtimePromise = import(pathToFileURL(path.resolve(__dirname, '../babylon-preview/hydrology-runtime.mjs')).href);
 
 const source = () => ({
   provider:'USGS test station',
@@ -47,7 +50,7 @@ function origin() {
   };
 }
 
-function makeBinding() {
+function makeBinding(createHydrologyRuntimeBinding) {
   const visualCalls=[];
   const physicsCalls=[];
   const states=[];
@@ -74,8 +77,9 @@ function makeBinding() {
   return {binding,visualCalls,physicsCalls,states};
 }
 
-test('verified scenario drives Babylon water and Havok buoyancy from one local height',()=>{
-  const {binding,visualCalls,physicsCalls,states}=makeBinding();
+test('verified scenario drives Babylon water and Havok buoyancy from one local height',async()=>{
+  const {createHydrologyRuntimeBinding}=await runtimePromise;
+  const {binding,visualCalls,physicsCalls,states}=makeBinding(createHydrologyRuntimeBinding);
   const loaded=binding.loadScenario(scenario(),origin());
   assert.equal(loaded.state,'loaded');
   assert.equal(visualCalls[0].localWaterY,10);
@@ -89,16 +93,18 @@ test('verified scenario drives Babylon water and Havok buoyancy from one local h
   assert.equal(states.at(-1).currentTime,'2026-12-15T00:30:00.000Z');
 });
 
-test('runtime refuses candidate scenarios and unverified vertical origins',()=>{
-  const {binding}=makeBinding();
+test('runtime refuses candidate scenarios and unverified vertical origins',async()=>{
+  const {createHydrologyRuntimeBinding}=await runtimePromise;
+  const {binding}=makeBinding(createHydrologyRuntimeBinding);
   assert.throws(()=>binding.loadScenario(scenario('candidate'),origin()),/only a verified hydrology scenario/);
   const badOrigin=origin();
   badOrigin.verification='unverified';
   assert.throws(()=>binding.loadScenario(scenario(),badOrigin),/verified vertical transformation receipt/);
 });
 
-test('runtime refuses missing source hashes and out-of-range extrapolation',()=>{
-  const {binding}=makeBinding();
+test('runtime refuses missing source hashes and out-of-range extrapolation',async()=>{
+  const {createHydrologyRuntimeBinding}=await runtimePromise;
+  const {binding}=makeBinding(createHydrologyRuntimeBinding);
   const missingHash=scenario();
   missingHash.source.sha256='not-a-digest';
   assert.throws(()=>binding.loadScenario(missingHash,origin()),/SHA-256 digest/);
@@ -106,8 +112,9 @@ test('runtime refuses missing source hashes and out-of-range extrapolation',()=>
   assert.throws(()=>binding.scrub('2026-12-15T02:00:00Z'),/extrapolation is disabled/);
 });
 
-test('unload restores the exact same visual and physics baseline',()=>{
-  const {binding,physicsCalls,visualCalls}=makeBinding();
+test('unload restores the exact same visual and physics baseline',async()=>{
+  const {createHydrologyRuntimeBinding}=await runtimePromise;
+  const {binding,physicsCalls,visualCalls}=makeBinding(createHydrologyRuntimeBinding);
   binding.loadScenario(scenario(),origin());
   const unloaded=binding.unload();
   assert.equal(unloaded.state,'unloaded');
