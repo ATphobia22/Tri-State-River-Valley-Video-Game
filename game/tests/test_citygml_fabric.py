@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -30,6 +31,14 @@ def valid_cityjson():
 
 
 class CityJsonFabricTests(unittest.TestCase):
+    def test_detects_legacy_citygml_20_and_citygml_30(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "source.gml"
+            source.write_text('<core:CityModel xmlns:core="http://www.opengis.net/citygml/3.0"/>', encoding="utf-8")
+            self.assertEqual(MODULE.detect_citygml_version(source), "3.0")
+            source.write_text('<core:CityModel xmlns:core="http://www.opengis.net/citygml/2.0"/>', encoding="utf-8")
+            self.assertEqual(MODULE.detect_citygml_version(source), "2.0")
+
     def test_valid_cityjson_20_passes(self):
         self.assertEqual(MODULE.validate_cityjson(valid_cityjson()), [])
 
