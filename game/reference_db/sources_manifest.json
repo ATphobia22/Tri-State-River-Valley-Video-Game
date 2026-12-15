@@ -233,9 +233,10 @@
       "sourceCrs": "EPSG:4326",
       "verticalDatum": "UNVERIFIED - source receipt datumVerified=false",
       "sha256": "514f4658667aba4e85b644c6a0e64a644641bf6ef5d1ee13aeb53d86b05ecc2b",
-      "artifactPath": "game/reference/mount-vernon/usgs-3dep-receipt.json",
       "classification": "CANDIDATE",
-      "notes": "SHA-256 is the source TIFF digest recorded in the acquisition receipt; source vertical datum is not certified."
+      "notes": "SHA-256 is the source TIFF digest recorded in the acquisition receipt; source vertical datum is not certified.",
+      "receiptPath": "game/reference/mount-vernon/usgs-3dep-receipt.json",
+      "sha256Scope": "upstream source TIFF digest recorded in receipt"
     }
   ],
   "ingestionRecordSchema": {
