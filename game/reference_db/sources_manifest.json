@@ -1,0 +1,144 @@
+{
+  "schema": "tri-state-river-valley-source-manifest/v1",
+  "manifestVersion": "1.0.0",
+  "project": "Tri-State River Valley",
+  "policy": {
+    "runtimeDatabaseRequired": false,
+    "licenseReviewRequiredBeforeIngestion": true,
+    "sha256RequiredForEveryMaterializedDataset": true,
+    "preserveOriginalSourceFiles": true,
+    "preserveSourceCrsAndVerticalDatum": true,
+    "doNotPromoteUnverifiedSources": true
+  },
+  "engineeringReference": {
+    "horizontalCrs": "EPSG:2966",
+    "horizontalCrsName": "NAD83 / Indiana West (ftUS)",
+    "horizontalUnit": "US survey foot",
+    "verticalDatum": "NAVD88",
+    "geoidModel": "GEOID18",
+    "verticalStatus": "REQUIRES_SOURCE_SPECIFIC_VERIFICATION",
+    "gameRenderFrame": "local east-north-up metres relative to a documented origin",
+    "note": "EPSG:2966 is the horizontal engineering CRS. NAVD88/GEOID18 is a separate vertical reference. Do not label EPSG:2966 alone as a complete 3D CRS."
+  },
+  "toolchain": [
+    {
+      "id": "ogc-citygml-3",
+      "name": "OGC CityGML 3.0",
+      "category": "standard",
+      "url": "https://www.ogc.org/standards/citygml/",
+      "specifications": ["OGC 20-010", "OGC 21-006r2"],
+      "license": "OGC standards terms",
+      "role": "Semantic city-object model, interior spaces, versioning, and time-varying attributes"
+    },
+    {
+      "id": "citygml-tools-2-5-0",
+      "name": "citygml-tools",
+      "category": "conversion-tool",
+      "url": "https://github.com/citygml4j/citygml-tools",
+      "version": "2.5.0",
+      "containerImage": "citygml4j/citygml-tools:v2.5.0",
+      "license": "Apache-2.0",
+      "role": "Validate, upgrade CityGML 1.0/2.0 to 3.0, and convert CityGML to CityJSON"
+    },
+    {
+      "id": "cityjson-2-0",
+      "name": "CityJSON specification",
+      "category": "standard",
+      "url": "https://www.cityjson.org/specs/2.0.2/",
+      "dataVersion": "2.0",
+      "specificationVersion": "2.0.2",
+      "license": "CC0-1.0",
+      "role": "JSON encoding of the CityGML 3.0 conceptual model"
+    },
+    {
+      "id": "flatcitybuf",
+      "name": "FlatCityBuf",
+      "category": "data-format",
+      "url": "https://www.cityjson.org/flatcitybuf/",
+      "license": "Apache-2.0",
+      "role": "Optional cloud-optimised binary CityJSON representation; adopt only after compatibility and license verification"
+    },
+    {
+      "id": "ogc-3d-tiles-1-1",
+      "name": "OGC 3D Tiles 1.1",
+      "category": "standard",
+      "url": "https://www.ogc.org/standards/3DTiles/",
+      "specifications": ["OGC 22-025r4"],
+      "license": "OGC standards terms",
+      "role": "Hierarchical streaming of GLB/glTF city models, point clouds, and other 3D geospatial content"
+    },
+    {
+      "id": "usgs-3dep",
+      "name": "USGS 3D Elevation Program",
+      "category": "data-source",
+      "url": "https://www.usgs.gov/3d-elevation-program",
+      "license": "Public Domain (U.S. Government data; verify individual product notices)",
+      "role": "Terrain and elevation source; inspect each DEM header for actual horizontal and vertical reference"
+    },
+    {
+      "id": "usgs-water-data",
+      "name": "USGS Water Data APIs",
+      "category": "data-source",
+      "url": "https://api.waterdata.usgs.gov/docs/",
+      "license": "Public Domain (U.S. Government data; verify individual product notices)",
+      "role": "Observed streamflow, gage height, monitoring-location metadata, and time-series observations"
+    },
+    {
+      "id": "noaa-nwps",
+      "name": "NOAA National Water Prediction Service API",
+      "category": "data-source",
+      "url": "https://api.water.noaa.gov/nwps/v1/docs/",
+      "license": "U.S. Government work; verify product-specific terms and attribution",
+      "role": "Official forecast stage/flow products, gauge metadata, and flood-impact context"
+    },
+    {
+      "id": "noaa-geoid18",
+      "name": "NOAA NGS GEOID18",
+      "category": "geodetic-model",
+      "url": "https://www.ngs.noaa.gov/GEOID/GEOID18/",
+      "license": "Public Domain (U.S. Government work)",
+      "role": "Hybrid geoid model for supported NAD83(2011) ellipsoidal-to-orthometric height conversion"
+    },
+    {
+      "id": "hec-hms-4-14",
+      "name": "USACE HEC-HMS",
+      "category": "hydrology-software",
+      "version": "4.14",
+      "url": "https://www.hec.usace.army.mil/software/hec-hms/downloads.aspx",
+      "license": "USACE HEC distribution policy; free of charge, not an OSI open-source license",
+      "role": "Stable hydrologic model reference pending verification of newer stable releases"
+    },
+    {
+      "id": "hec-hms-4-15-beta",
+      "name": "USACE HEC-HMS 4.15 Beta",
+      "category": "hydrology-software",
+      "version": "4.15 Beta 2",
+      "url": "https://www.hec.usace.army.mil/confluence/hmsdocs/hmsum/4.15",
+      "license": "USACE HEC distribution policy; free of charge, not an OSI open-source license",
+      "role": "Experimental model engine only; record exact beta build and never describe it as stable"
+    },
+    {
+      "id": "hec-ras-hdf",
+      "name": "USACE HEC-RAS HDF output documentation",
+      "category": "hydraulics-format",
+      "url": "https://www.hec.usace.army.mil/confluence/rasdocs/r2dum/6.2/viewing-2d-or-1d-2d-output-using-hec-ras-mapper/2d-output-file-hdf5-binary-file",
+      "license": "USACE HEC distribution policy; model outputs retain source-project provenance",
+      "role": "Water-surface elevation and velocity time-series source; preserve HDF file and extraction settings"
+    },
+    {
+      "id": "kit-citygml-examples",
+      "name": "KIT CityGML example datasets",
+      "category": "test-fixture",
+      "url": "https://www.citygmlwiki.org/index.php?title=KIT_CityGML_Examples",
+      "license": "Unrestricted use with KIT attribution as stated by the provider",
+      "role": "FZK Haus CityGML 3.0 and Modellbahnbruecke CityGML 2.0 conversion fixtures"
+    }
+  ],
+  "datasets": [],
+  "ingestionRecordSchema": {
+    "requiredFields": ["id", "provider", "upstreamUrl", "retrievedAt", "license", "sourceCrs", "verticalDatum", "sha256", "byteLength", "classification"],
+    "sha256Pattern": "^[a-f0-9]{64}$",
+    "classifications": ["CANDIDATE", "VERIFIED", "REJECTED"],
+    "rule": "A dataset may enter the runtime build only after its source, license, CRS, vertical datum, byte length, and SHA-256 have been verified."
+  }
+}
