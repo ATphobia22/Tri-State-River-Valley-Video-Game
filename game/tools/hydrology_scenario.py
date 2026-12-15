@@ -366,8 +366,10 @@ def export_citygml_dynamizer(
     attribute_ref: str,
     observation_property: str = "urn:ogc:def:phenomenon:OGC:waterSurfaceElevation",
     gml_id: str | None = None,
+    external_csv_path: Path | None = None,
 ) -> None:
-    """Write a CityGML 3.0 core:dynamizer property fragment with inline GenericTimeseries."""
+    """Write a CityGML 3.0 core:dynamizer property fragment with inline or tabulated time series."""
+"
     if not isinstance(attribute_ref, str) or not attribute_ref.strip():
         raise ScenarioError("attributeRef must identify a real property on the target CityGML feature")
     if not isinstance(observation_property, str) or not observation_property.strip():
@@ -385,25 +387,60 @@ def export_citygml_dynamizer(
     ET.register_namespace("dyn", dynamizer_ns)
     ET.register_namespace("gml", gml_ns)
     q = lambda namespace, name: f"{{{namespace}}}{name}"
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     property_fragment = ET.Element(q(core_ns, "dynamizer"))
+    provenance_comment = (
+        f"scenario={normalized['id']}; status={normalized['status']}; datum=NAVD88; "
+        f"geoid={normalized['verticalReference']['geoidModel']}; "
+        f"verticalVerification={normalized['verticalReference']['verification']}; "
+        f"sourceSha256={normalized['source'].get('sha256', 'not-recorded')}"
+    )
+    property_fragment.append(ET.Comment(provenance_comment))
     dynamizer = ET.SubElement(property_fragment, q(dynamizer_ns, "Dynamizer"), {q(gml_ns, "id"): "dynamizer_" + identifier})
     ET.SubElement(dynamizer, q(dynamizer_ns, "attributeRef")).text = attribute_ref.strip()
     ET.SubElement(dynamizer, q(dynamizer_ns, "startTime")).text = first_time
     ET.SubElement(dynamizer, q(dynamizer_ns, "endTime")).text = last_time
     dynamic_data = ET.SubElement(dynamizer, q(dynamizer_ns, "dynamicData"))
-    series = ET.SubElement(dynamic_data, q(dynamizer_ns, "GenericTimeseries"), {q(gml_ns, "id"): "timeseries_" + identifier})
-    ET.SubElement(series, q(dynamizer_ns, "firstTimestamp")).text = first_time
-    ET.SubElement(series, q(dynamizer_ns, "lastTimestamp")).text = last_time
-    ET.SubElement(series, q(dynamizer_ns, "observationProperty")).text = observation_property.strip()
-    ET.SubElement(series, q(dynamizer_ns, "uom")).text = "m"
-    ET.SubElement(series, q(dynamizer_ns, "valueType")).text = "double"
-    for sample in normalized["timeSeries"]:
-        pair_property = ET.SubElement(series, q(dynamizer_ns, "timeValuePair"))
-        pair = ET.SubElement(pair_property, q(dynamizer_ns, "TimeValuePair"))
-        ET.SubElement(pair, q(dynamizer_ns, "timestamp")).text = sample["time"]
-        ET.SubElement(pair, q(dynamizer_ns, "doubleValue")).text = format(sample["waterSurfaceElevation"], ".17g")
+    if external_csv_path is None:
+        series = ET.SubElement(dynamic_data, q(dynamizer_ns, "GenericTimeseries"), {q(gml_ns, "id"): "timeseries_" + identifier})
+        ET.SubElement(series, q(dynamizer_ns, "firstTimestamp")).text = first_time
+        ET.SubElement(series, q(dynamizer_ns, "lastTimestamp")).text = last_time
+        ET.SubElement(series, q(dynamizer_ns, "observationProperty")).text = observation_property.strip()
+        ET.SubElement(series, q(dynamizer_ns, "uom")).text = "m"
+        ET.SubElement(series, q(dynamizer_ns, "valueType")).text = "double"
+        for sample in normalized["timeSeries"]:
+            pair_property = ET.SubElement(series, q(dynamizer_ns, "timeValuePair"))
+            pair = ET.SubElement(pair_property, q(dynamizer_ns, "TimeValuePair"))
+            ET.SubElement(pair, q(dynamizer_ns, "timestamp")).text = sample["time"]
+            ET.SubElement(pair, q(dynamizer_ns, "doubleValue")).text = format(sample["waterSurfaceElevation"], ".17g")
+    else:
+        csv_path = external_csv_path.resolve()
+        output_parent = output_path.resolve().parent
+        if not csv_path.is_relative_to(output_parent) or csv_path == output_path.resolve():
+            raise ScenarioError("external CSV must be a separate file within the Dynamizer fragment directory")
+        csv_path.parent.mkdir(parents=True, exist_ok=True)
+        with csv_path.open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.writer(stream, lineterminator="\\n")
+            writer.writerow(["time", "waterSurfaceElevation"])
+            for sample in normalized["timeSeries"]:
+                writer.writerow([sample["time"], format(sample["waterSurfaceElevation"], ".17g")])
+        series = ET.SubElement(dynamic_data, q(dynamizer_ns, "TabulatedFileTimeseries"), {q(gml_ns, "id"): "timeseries_" + identifier})
+        ET.SubElement(series, q(dynamizer_ns, "firstTimestamp")).text = first_time
+        ET.SubElement(series, q(dynamizer_ns, "lastTimestamp")).text = last_time
+        ET.SubElement(series, q(dynamizer_ns, "observationProperty")).text = observation_property.strip()
+        ET.SubElement(series, q(dynamizer_ns, "uom")).text = "m"
+        ET.SubElement(series, q(dynamizer_ns, "fileLocation")).text = csv_path.relative_to(output_parent).as_posix()
+        ET.SubElement(series, q(dynamizer_ns, "fileType"), {"codeSpace": "https://www.iana.org/assignments/media-types/"}).text = "text/csv"
+        ET.SubElement(series, q(dynamizer_ns, "mimeType"), {"codeSpace": "https://www.iana.org/assignments/media-types/"}).text = "text/csv"
+        ET.SubElement(series, q(dynamizer_ns, "valueType")).text = "double"
+        ET.SubElement(series, q(dynamizer_ns, "numberOfHeaderLines")).text = "1"
+        ET.SubElement(series, q(dynamizer_ns, "fieldSeparator")).text = ","
+        ET.SubElement(series, q(dynamizer_ns, "decimalSymbol")).text = "."
+        ET.SubElement(series, q(dynamizer_ns, "timeColumnNo")).text = "0"
+        ET.SubElement(series, q(dynamizer_ns, "timeColumnName")).text = "time"
+        ET.SubElement(series, q(dynamizer_ns, "valueColumnNo")).text = "1"
+        ET.SubElement(series, q(dynamizer_ns, "valueColumnName")).text = "waterSurfaceElevation"
     ET.indent(property_fragment, space="  ")
-    output_path.parent.mkdir(parents=True, exist_ok=True)
     ET.ElementTree(property_fragment).write(output_path, encoding="utf-8", xml_declaration=True)
 
 
@@ -427,6 +464,7 @@ def main(argv: list[str] | None = None) -> int:
     dynamizer_parser.add_argument("--attribute-ref", required=True, help="existing property path on the target CityGML city object")
     dynamizer_parser.add_argument("--observation-property", default="urn:ogc:def:phenomenon:OGC:waterSurfaceElevation")
     dynamizer_parser.add_argument("--gml-id")
+    dynamizer_parser.add_argument("--external-csv", type=Path, help="write a companion CSV and use CityGML TabulatedFileTimeseries instead of inline values")
     hdf_parser = subparsers.add_parser("import-hec-ras-hdf")
     hdf_parser.add_argument("input", type=Path)
     hdf_parser.add_argument("--output", type=Path, required=True)
@@ -444,7 +482,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "export-citygml-dynamizer":
             scenario = json.loads(args.input.read_text(encoding="utf-8"))
             export_citygml_dynamizer(
-                scenario, args.output, args.attribute_ref, args.observation_property, args.gml_id
+                scenario, args.output, args.attribute_ref, args.observation_property, args.gml_id, args.external_csv
             )
             print(f"PASS: CityGML 3.0 Dynamizer property fragment written to {args.output}")
             return 0
