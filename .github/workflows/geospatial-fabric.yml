@@ -75,6 +75,16 @@ jobs:
             --workspace game/tests/fixtures/citygml \
             --input upstream/modellbahnbruecke/Modellbahnbruecke-LoD1-V01.gml \
             --output build/modellbahnbruecke
+      - name: Tile both KIT fixtures as OGC 3D Tiles 1.1
+        run: |
+          python game/tools/build_3dtiles.py build \
+            --workspace game/tests/fixtures/citygml \
+            --input build/fzk-haus/cityjson \
+            --output build/fzk-haus/tiles
+          python game/tools/build_3dtiles.py build \
+            --workspace game/tests/fixtures/citygml \
+            --input build/modellbahnbruecke/cityjson \
+            --output build/modellbahnbruecke/tiles
       - name: Preserve fixture acquisition hashes
         if: always()
         uses: actions/upload-artifact@v4
