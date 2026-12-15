@@ -18,6 +18,7 @@ import {EngineInstrumentation} from '@babylonjs/core/Instrumentation/engineInstr
 import {SceneInstrumentation} from '@babylonjs/core/Instrumentation/sceneInstrumentation.js';
 import {createBabylonPerformanceProfiler} from './performance-profiler.mjs';
 import {createPhysicsRuntime} from './physics-runtime.mjs';
+import {createHydrologyRuntimeBinding} from './hydrology-runtime.mjs';
 import {createCinematicLighting} from './cinematic-lighting.mjs';
 import {installEnvironmentCoordinator} from './environment-coordinator.mjs';
 import {detectBrowserCapabilities,chooseComputeProfile} from './runtime-capabilities.mjs';
@@ -417,6 +418,17 @@ const geographyProgress=(p)=>{
   loadingScreen.mark(step,'Loading the town — '+step+' ('+p.done+'/'+p.total+')…');
 };
 geography=mountGeographicStage(scene,{getTerrainResolution:()=>resolve(quality.value).terrainResolution,onProgress:geographyProgress,lowDetail:loadingScreen.lowDetail});
+const hydrologyRuntime=createHydrologyRuntimeBinding({
+ getGeography:()=>geography,
+ getActivities:()=>sharedActivities,
+ onState:state=>{if(qa)qa.hydrology=state;}
+});
+window.valleyHydrology=Object.freeze({
+ loadScenario:(scenario,localOrigin)=>hydrologyRuntime.loadScenario(scenario,localOrigin),
+ scrub:timestamp=>hydrologyRuntime.scrub(timestamp),
+ unload:()=>hydrologyRuntime.unload(),
+ snapshot:()=>hydrologyRuntime.snapshot()
+});
 const layerControls=[...document.querySelectorAll('[data-world-layer]')];
 const layerVisibility=new Map(ALL_LAYER_IDS.map(id=>[id,true]));
 for(const control of layerControls)control.checked=true;
