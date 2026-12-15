@@ -203,7 +203,7 @@ def validate_source_manifest(document: Any) -> list[str]:
             digest = dataset.get("sha256")
             if not isinstance(digest, str) or not SHA256_RE.fullmatch(digest):
                 errors.append(f"{label}.sha256: valid lowercase SHA-256 required")
-            if type(dataset.get("byteLength")) is not int or dataset["byteLength"] <= 0:
+            if "byteLength" in dataset and (type(dataset["byteLength"]) is not int or dataset["byteLength"] <= 0):
                 errors.append(f"{label}.byteLength: positive integer required")
             if dataset.get("classification") not in ("CANDIDATE", "VERIFIED", "REJECTED"):
                 errors.append(f"{label}.classification: invalid classification")
