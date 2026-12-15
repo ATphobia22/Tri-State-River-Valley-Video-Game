@@ -39,9 +39,10 @@
       "category": "conversion-tool",
       "url": "https://github.com/citygml4j/citygml-tools",
       "version": "2.5.0",
-      "containerImage": "citygml4j/citygml-tools:v2.5.0",
+      "containerImage": "citygml-tools:v2.5.0",
       "license": "Apache-2.0",
-      "role": "Validate, upgrade CityGML 1.0/2.0 to 3.0, and convert CityGML to CityJSON"
+      "role": "Validate, upgrade CityGML 1.0/2.0 to 3.0, and convert CityGML to CityJSON",
+      "containerRegistry": "Docker Hub official image"
     },
     {
       "id": "cityjson-2-0",
