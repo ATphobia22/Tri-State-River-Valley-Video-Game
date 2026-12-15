@@ -419,7 +419,7 @@ def export_citygml_dynamizer(
             raise ScenarioError("external CSV must be a separate file within the Dynamizer fragment directory")
         csv_path.parent.mkdir(parents=True, exist_ok=True)
         with csv_path.open("w", encoding="utf-8", newline="") as stream:
-            writer = csv.writer(stream, lineterminator="\\n")
+            writer = csv.writer(stream, lineterminator="\n")
             writer.writerow(["time", "waterSurfaceElevation"])
             for sample in normalized["timeSeries"]:
                 writer.writerow([sample["time"], format(sample["waterSurfaceElevation"], ".17g")])
