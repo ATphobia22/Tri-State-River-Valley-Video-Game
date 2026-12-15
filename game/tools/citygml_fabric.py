@@ -296,7 +296,7 @@ def convert_citygml(input_relative: str, workspace: Path, output_relative: str, 
     output_dir, output_rel = _workspace_path(workspace, output_relative)
     if not source.is_file() or source.suffix.lower() not in (".gml", ".xml"):
         raise FabricError("input must be an existing CityGML .gml or .xml file")
-    if not image.startswith("citygml4j/citygml-tools:v2.5.0"):
+    if image != DEFAULT_IMAGE:
         raise FabricError("conversion image must be pinned to citygml-tools v2.5.0")
     citygml_dir = output_dir / "citygml3"
     cityjson_dir = output_dir / "cityjson"
