@@ -81,7 +81,7 @@ jobs:
           python-version: '3.12'
       - uses: dtolnay/rust-toolchain@stable
       - name: Install official CityJSON validator
-        run: cargo install cjval --version 0.9.0 --features build-binary
+        run: cargo install cjval --version 0.10.0 --features build-binary
       - name: Download and checksum KIT CityGML fixtures
         run: bash game/tests/fixtures/citygml/download-fixtures.sh
       - name: Validate and convert FZK Haus CityGML 3.0
