@@ -307,7 +307,7 @@ def build_tileset(
     command = [
         runtime, "run", "--rm", "--network", "none", "--user", f"{uid}:{gid}",
         "-v", f"{workspace}:/work", "-w", "/work",
-        image, f"/work/{input_rel}", "--output", f"/work/{output_rel}",
+        image, "tyler", f"/work/{input_rel}", "--output", f"/work/{output_rel}",
         "--include-parent-attributes",
     ]
     if implicit:
