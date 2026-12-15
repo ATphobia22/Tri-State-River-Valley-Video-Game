@@ -8,6 +8,14 @@ on:
       - 'game/tools/build_3dtiles.py'
       - 'game/tools/hydrology_scenario.py'
       - 'game/babylon-preview/hydrology-timeline.mjs'
+      - 'game/babylon-preview/hydrology-runtime.mjs'
+      - 'game/babylon-preview/main.js'
+      - 'game/babylon-preview/mv-terrain.mjs'
+      - 'game/babylon-preview/mv-world.mjs'
+      - 'game/babylon-preview/geo-stage.mjs'
+      - 'game/babylon-preview/activities-ui.mjs'
+      - 'game/babylon-preview/physics-runtime.mjs'
+      - 'game/tests/test-babylon-physics-runtime.cjs'
       - 'game/tests/test_citygml_fabric.py'
       - 'game/tests/test_3dtiles_builder.py'
       - 'game/tests/test_hydrology_scenario.py'
@@ -38,6 +46,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install pinned game runtime dependencies
+        run: npm ci --prefix game
       - name: Validate CityJSON and source provenance contracts
         run: |
           python game/tools/citygml_fabric.py validate-manifest game/reference_db/sources_manifest.json
