@@ -29,9 +29,11 @@ import {FACADE_PBR_PROFILES,FACADE_PBR_SOURCE,worldAlignedUvs} from './facade-ma
 import bricksColorUrl from '../assets/external/imported/ambientcg/Bricks097/Bricks097_1K-JPG_Color.jpg?url';
 import bricksNormalUrl from '../assets/external/imported/ambientcg/Bricks097/Bricks097_1K-JPG_NormalGL.jpg?url';
 import bricksRoughnessUrl from '../assets/external/imported/ambientcg/Bricks097/Bricks097_1K-JPG_Roughness.jpg?url';
+import bricksAoUrl from '../assets/external/imported/ambientcg/Bricks097/Bricks097_1K-JPG_AmbientOcclusion.jpg?url';
 import concreteColorUrl from '../assets/external/imported/ambientcg/Concrete049/Concrete049_1K-JPG_Color.jpg?url';
 import concreteNormalUrl from '../assets/external/imported/ambientcg/Concrete049/Concrete049_1K-JPG_NormalGL.jpg?url';
 import concreteRoughnessUrl from '../assets/external/imported/ambientcg/Concrete049/Concrete049_1K-JPG_Roughness.jpg?url';
+import concreteAoUrl from '../assets/external/imported/ambientcg/Concrete049/Concrete049_1K-JPG_AmbientOcclusion.jpg?url';
 import woodColorUrl from '../assets/external/imported/ambientcg/Wood099/Wood099_1K-JPG_Color.jpg?url';
 import woodNormalUrl from '../assets/external/imported/ambientcg/Wood099/Wood099_1K-JPG_NormalGL.jpg?url';
 import woodRoughnessUrl from '../assets/external/imported/ambientcg/Wood099/Wood099_1K-JPG_Roughness.jpg?url';
@@ -72,8 +74,8 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129,onProgr
  }));
  const facadeTextures=[];
  const facadeTextureUrls=Object.freeze({
-  Bricks097:{color:bricksColorUrl,normal:bricksNormalUrl,roughness:bricksRoughnessUrl},
-  Concrete049:{color:concreteColorUrl,normal:concreteNormalUrl,roughness:concreteRoughnessUrl},
+  Bricks097:{color:bricksColorUrl,normal:bricksNormalUrl,roughness:bricksRoughnessUrl,ao:bricksAoUrl},
+  Concrete049:{color:concreteColorUrl,normal:concreteNormalUrl,roughness:concreteRoughnessUrl,ao:concreteAoUrl},
   Wood099:{color:woodColorUrl,normal:woodNormalUrl,roughness:woodRoughnessUrl}
  });
  const facadeTextureSets=new Map();
@@ -81,6 +83,7 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129,onProgr
   const texture=new Texture(url,scene,false,false,Texture.TRILINEAR_SAMPLINGMODE);
   texture.name=name;texture.gammaSpace=gammaSpace;
   texture.wrapU=Texture.WRAP_ADDRESSMODE;texture.wrapV=Texture.WRAP_ADDRESSMODE;
+  texture.anisotropicFilteringLevel=8;
   facadeTextures.push(texture);return texture;
  }
  for(const [style,profile] of Object.entries(FACADE_PBR_PROFILES)){
@@ -91,7 +94,8 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129,onProgr
    maps=Object.freeze({
     color:makeFacadeTexture(urls.color,profile.set+'-albedo',true),
     normal:makeFacadeTexture(urls.normal,profile.set+'-normal-gl',false),
-    roughness:makeFacadeTexture(urls.roughness,profile.set+'-roughness',false)
+    roughness:makeFacadeTexture(urls.roughness,profile.set+'-roughness',false),
+    ao:urls.ao?makeFacadeTexture(urls.ao,profile.set+'-ambient-occlusion',false):null
    });
    facadeTextureSets.set(profile.set,maps);
   }
@@ -99,13 +103,18 @@ export function mountGeographicStage(scene,{getTerrainResolution=()=>129,onProgr
   facade.albedoColor=new Color3(...profile.tint);
   facade.albedoTexture=maps.color;
   facade.bumpTexture=maps.normal;
+  facade.bumpTexture.level=profile.normalStrength;
+  facade.ambientTexture=maps.ao;
+  facade.useAmbientInGrayScale=true;
+  facade.ambientTextureStrength=maps.ao ? 0.72 : 0;
   facade.metallicTexture=maps.roughness;
   facade.useRoughnessFromMetallicTextureGreen=true;
   facade.useMetallnessFromMetallicTextureBlue=false;
-  facade.roughness=.91;facade.metallic=.015;
+  facade.roughness=profile.roughness;facade.metallic=profile.metallic;
   facade.metadata=Object.freeze({gameArt:true,publisher:FACADE_PBR_SOURCE.publisher,
    materialSet:profile.set,license:FACADE_PBR_SOURCE.license,
-   tileMeters:profile.tileMeters,maps:FACADE_PBR_SOURCE.maps});
+   tileMeters:profile.tileMeters,roughness:profile.roughness,metallic:profile.metallic,
+   normalStrength:profile.normalStrength,maps:FACADE_PBR_SOURCE.maps});
  }
  const facadeMaterialsMetadata=Object.freeze({
   state:'configured',publisher:FACADE_PBR_SOURCE.publisher,license:FACADE_PBR_SOURCE.license,
