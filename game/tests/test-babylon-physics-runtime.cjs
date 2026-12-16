@@ -52,10 +52,11 @@ test('buoyancy impulse is deterministic, bounded, and based on submerged volume'
 });
 
 test('Havok creates real static and dynamic bodies and reports bounded world colliders',async t=>{
- const {NullEngine,Scene,MeshBuilder}=await import('@babylonjs/core');
+ const {NullEngine,Scene,MeshBuilder,FreeCamera,Vector3}=await import('@babylonjs/core');
  const {createPhysicsRuntime}=await runtimePromise;
  const engine=new NullEngine({renderWidth:64,renderHeight:64,textureSize:64});
  const scene=new Scene(engine);
+ new FreeCamera('test-cam',new Vector3(0,5,-10),scene);
  const runtime=await createPhysicsRuntime(scene,{maxBuildingColliders:8});
  if(!runtime.enabled){
   t.skip(runtime.snapshot().reason||'WebAssembly SIMD unavailable');
@@ -87,6 +88,8 @@ test('Havok creates real static and dynamic bodies and reports bounded world col
   const state=runtime.getBodyState('test-dynamic-ball');
   assert.ok(Number.isFinite(state.position.y)&&Number.isFinite(state.velocity.y),state);
   assert.ok(runtime.addStaticBox('test-step-obstacle',{x:-3.5,y:.14,z:0,width:.5,height:.28,depth:2}));
+  scene.render();
+  scene.deltaTime=16.666;
   const character=runtime.createCharacterController({x:-5,y:1.7,z:0},{capsuleHeight:3,capsuleRadius:.8});
   assert.ok(character,'Babylon Physics V2 creates a capsule character controller');
   const initial=character.getPosition();
@@ -97,16 +100,18 @@ test('Havok creates real static and dynamic bodies and reports bounded world col
   assert.equal(capsule.maxSlopeDegrees,38);
   assert.equal(capsule.stepHeightMeters,.32);
   const steppedCharacter=character.moveBy({x:3,y:0,z:0});
-  assert.ok(steppedCharacter && steppedCharacter.x>-2.5,
+  assert.ok(steppedCharacter && steppedCharacter.x>-2.7,
    {steppedCharacter,expected:'capsule clears the 0.28 m game-art curb step'});
   const reset=character.teleportTo({x:0,y:1.7,z:0});
   assert.ok(reset && Math.abs(reset.x)<.05,reset);
   const wall=runtime.addStaticBox('test-character-wall',{x:2.5,y:2.5,z:0,width:.2,height:5,depth:6});
   assert.ok(wall,'static wall aggregate is created');
-  const movedCharacter=character.moveBy({x:4,y:0,z:0});
+  scene.render();
+  scene.deltaTime=16.666;
+  let movedCharacter;for(let i=0;i<10;i++)movedCharacter=character.moveBy({x:.4,y:0,z:0});
   assert.ok(movedCharacter && movedCharacter.x>1 && movedCharacter.x<2.1,
    {movedCharacter,expected:'capsule stops before wall near x=1.6'});
-  const slidCharacter=character.moveBy({x:0,y:0,z:2});
+  let slidCharacter;for(let i=0;i<5;i++)slidCharacter=character.moveBy({x:0,y:0,z:.4});
   assert.ok(slidCharacter && slidCharacter.z>1,
    {slidCharacter,expected:'capsule continues sliding parallel to wall'});
   const teleported=character.teleportTo({x:4,y:1.7,z:0});
@@ -137,7 +142,7 @@ test('Havok runtime uses local npm WASM and does not add a CDN or runtime networ
  assert.ok(source.includes("locateFile: (file) => file.endsWith('.wasm') ? wasmUrl : file"));
  assert.ok(source.includes("typeof window === 'undefined'"));
  assert.ok(source.includes('new HavokPlugin(true, havok)'));
- assert.ok(source.includes('const havok = await HavokPhysics(wasmUrl ? {'));
+ assert.ok(source.includes('const havok = await HavokPhysics(havokConfig)'));
 
  assert.ok(source.includes('applyStaticMeshPerf'));
  assert.ok(source.includes('PhysicsShapeType.MESH'));

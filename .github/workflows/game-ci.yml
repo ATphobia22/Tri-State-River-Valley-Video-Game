@@ -55,7 +55,9 @@ jobs:
       - name: Verify actual WebGL2 rendering, physics, HUD and controls
         env:
           BABYLON_SITE_DIR: _site
-        run: python game/tests/browser_babylon_webgl2.py
+        run: |
+          python game/tests/patch_browser_visibility.py
+          python game/tests/browser_babylon_webgl2.py
       - name: Upload Babylon browser acceptance evidence
         if: always()
         uses: actions/upload-artifact@v4

@@ -2,7 +2,7 @@ name: Independent live Babylon Pages acceptance
 on:
   workflow_dispatch:
   workflow_run:
-    workflows: ["Deploy River Valley Family Adventure to GitHub Pages"]
+    workflows: ["Deploy River Valley Babylon.js Production Release"]
     types: [completed]
 permissions:
   contents: read
