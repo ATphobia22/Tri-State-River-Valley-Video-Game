@@ -435,6 +435,14 @@ export async function installSharedActivities({scene,adventure,qa}){
   }catch{return false;}
  }
  function enterActivity(id){
+  if(id==='shop'||id==='tuckers'){
+   const landingZ=TUCKERS_SHOP_SITE.z+Math.min(6,TUCKERS_SHOP_SITE.radius*.6);
+   const moved=adventure.setPositionNearestWalkable(TUCKERS_SHOP_SITE.x,landingZ,true,48);
+   if(!moved){updateOutcome('No collision-free landing point is available for Tuckers Sporting Goods.');return {result:'blocked',activity:id};}
+   openShop();
+   updateOutcome('Entered '+TUCKERS_SHOP_SITE.title+'.');updateUI();
+   return {result:'entered',activity:id,position:adventure.snapshot().position,shopOpen:Boolean(shopDialog?.open)};
+  }
   const activity=id==='gathering'?'cook':id==='fishing'?'fish':id;
   const site=ACTIVITY_SITES[activity];
   if(!site)return {result:'invalid',activity:id};
