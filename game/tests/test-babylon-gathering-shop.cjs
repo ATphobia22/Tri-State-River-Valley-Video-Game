@@ -291,3 +291,10 @@ test('Scout whistle and partnership skill improve real shared-wallet training re
  assert.equal(session.snapshot().save.progression.equipped.scout,'scout-whistle');
  assert.equal(session.snapshot().save.progression.skills.scout,1);
 });
+
+test('enterActivity deep-link supports shop and tuckers routes',()=>{
+ const ui=fs.readFileSync(path.resolve(__dirname,'../babylon-preview/activities-ui.mjs'),'utf8');
+ assert.match(ui,/if\(id==='shop'\|\|id==='tuckers'\)/);
+ assert.match(ui,/TUCKERS_SHOP_SITE\.x/);
+ assert.match(ui,/openShop\(\);/);
+});
