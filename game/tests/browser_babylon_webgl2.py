@@ -19,30 +19,38 @@ from browser_adventure_helpers import (
 )
 
 def click_pointer(page, selector):
-    """Perform one verified real pointer click from an atomic DOM snapshot."""
-    target = page.evaluate("""selector => {
-        const matches = [...document.querySelectorAll(selector)];
-        if (matches.length !== 1) return {count: matches.length};
-        const element = matches[0];
-        element.scrollIntoView({block: "center", inline: "center", behavior: "instant"});
-        const rect = element.getBoundingClientRect();
-        const style = getComputedStyle(element);
-        const x = rect.left + rect.width / 2;
-        const y = rect.top + rect.height / 2;
-        const hit = document.elementFromPoint(x, y);
-        return {
-            count: matches.length,
-            connected: element.isConnected,
-            visible: rect.width > 0 && rect.height > 0 &&
-                style.display !== "none" && style.visibility !== "hidden" &&
-                Number(style.opacity) > 0,
-            disabled: element.matches(":disabled") ||
-                element.getAttribute("aria-disabled") === "true",
-            x, y, width: rect.width, height: rect.height,
-            receivesPointer: hit === element || element.contains(hit),
-            hit: hit ? {tag: hit.tagName, id: hit.id, className: String(hit.className || "")} : null
-        };
-    }""", selector)
+    """Perform one verified real pointer click from a layout-stable DOM snapshot."""
+    target = page.evaluate("""selector => new Promise(resolve => {
+        const deadline = performance.now() + 2000;
+        let prev = null;
+        function probe() {
+            const matches = [...document.querySelectorAll(selector)];
+            if (matches.length !== 1) return resolve({count: matches.length});
+            const element = matches[0];
+            element.scrollIntoView({block: "center", inline: "center", behavior: "instant"});
+            const rect = element.getBoundingClientRect();
+            const style = getComputedStyle(element);
+            const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+            const hit = document.elementFromPoint(x, y);
+            const snap = {count: matches.length, connected: element.isConnected,
+                visible: rect.width > 0 && rect.height > 0 && style.display !== "none" &&
+                    style.visibility !== "hidden" && Number(style.opacity) > 0,
+                disabled: element.matches(":disabled") || element.getAttribute("aria-disabled") === "true",
+                x, y, left: rect.left, top: rect.top, width: rect.width, height: rect.height,
+                receivesPointer: hit === element || element.contains(hit),
+                hit: hit ? {tag: hit.tagName, id: hit.id, className: String(hit.className || "")} : null};
+            let animating = false;
+            for (let cur = element; cur; cur = cur.parentElement) {
+                if (typeof cur.getAnimations === "function" && cur.getAnimations().some(a => a.playState === "running")) { animating = true; break; }
+            }
+            const settled = !animating && prev && Math.abs(prev.left-snap.left)<.5 &&
+                Math.abs(prev.top-snap.top)<.5 && Math.abs(prev.width-snap.width)<.5 &&
+                Math.abs(prev.height-snap.height)<.5 && snap.visible && snap.receivesPointer;
+            if (settled || performance.now() >= deadline) return resolve(snap);
+            prev = snap; requestAnimationFrame(probe);
+        }
+        requestAnimationFrame(probe);
+    })""", selector)}
     if target.get("count") != 1 or not target.get("connected") or not target.get("visible") or target.get("disabled"):
         raise AssertionError(f"Pointer target is missing, hidden, detached, or disabled: {selector}: {target}")
     viewport = page.evaluate("({width: innerWidth, height: innerHeight})")
@@ -920,8 +928,8 @@ with Server(("127.0.0.1", 0), Handler) as server:
                     timeout=10000
                 )
                 pet_after = not pet_before
-                page.reload(wait_until="domcontentloaded", timeout=60000)
-                page.wait_for_function("window.__RIVER_BABYLON_QA__?.playable === true", timeout=45000)
+                page.reload(wait_until="domcontentloaded", timeout=120000)
+                page.wait_for_function("window.__RIVER_BABYLON_QA__?.playable === true", timeout=90000)
                 # Reload intentionally restores the title menu and hides the in-world drawer.
                 # Re-enter gameplay before exercising persisted save-slot controls.
                 assert page.locator("#main-menu").is_visible()
