@@ -117,12 +117,20 @@ export async function createPhysicsRuntime(scene, {
     // Vite must emit the package WASM as a hashed same-origin asset. Merely
     // marking .wasm as assetsInclude does not copy a package asset unless it is imported.
     // Keep the Node test/runtime path on Emscripten's package-native resolver.
-    const wasmUrl = typeof window === 'undefined'
-      ? null
-      : (await import('@babylonjs/havok/lib/esm/HavokPhysics.wasm?url')).default;
-    const havok = await HavokPhysics(wasmUrl ? {
-      locateFile: (file) => file.endsWith('.wasm') ? wasmUrl : file,
-    } : {});
+    let havokConfig = {};
+    if (typeof window === 'undefined') {
+      const [{ createRequire }, { readFile }] = await Promise.all([
+        import(/* @vite-ignore */ 'node:module'),
+        import(/* @vite-ignore */ 'node:fs/promises'),
+      ]);
+      const require = createRequire(import.meta.url);
+      const wasmPath = require.resolve('@babylonjs/havok/lib/esm/HavokPhysics.wasm');
+      havokConfig = { wasmBinary: await readFile(wasmPath) };
+    } else {
+      const wasmUrl = (await import('@babylonjs/havok/lib/esm/HavokPhysics.wasm?url')).default;
+      havokConfig = { locateFile: (file) => file.endsWith('.wasm') ? wasmUrl : file };
+    }
+    const havok = await HavokPhysics(havokConfig);
     if (signal?.aborted || scene.isDisposed) return disabledRuntime('initialization-cancelled');
     // true = use delta time from the scene (Babylon recommended for games)
     plugin = new HavokPlugin(true, havok);
@@ -354,13 +362,14 @@ export async function createPhysicsRuntime(scene, {
           ![displacement?.x,displacement?.y,displacement?.z].every(finite)) return null;
       const before=controller.getPosition().clone();
       controller.moveWithCollisions(vector(displacement));
-      let after=controller.getPosition();
+      const afterInitial=controller.getPosition().clone();
+      let after=afterInitial;
       const requested=Math.hypot(displacement.x,displacement.z);
       const moved=Math.hypot(after.x-before.x,after.z-before.z);
       // A short vertical-clearance retry lets the capsule step onto low curbs/thresholds.
       // Tall walls/buildings remain blocking; this is an arcade game step height, not a code-compliance value.
       if(requested>.05 && moved<requested*.75 && Math.abs(displacement.y)<.06){
-        controller.setPosition(before);
+        controller.setPosition(afterInitial);
         controller.moveWithCollisions(new Vector3(0,stepHeight,0));
         const raised=controller.getPosition();
         if(raised.y>=before.y+stepHeight*.72){
