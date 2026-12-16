@@ -82,7 +82,7 @@ export function installPlayable({scene,engine,camera,qa,onDiscover=null,onIntera
   try{transition=getInteriorManager()?.interact?.(game.snapshot().position)||null;}
   catch(error){qa.interiorError=String(error?.message||error);}
   if(transition?.handled){
-   const setPortalPosition=transition.action==='enter'?game.setInteriorPosition:game.setPosition;
+   const setPortalPosition=(transition.action==='enter'||transition.action==='exit')?game.setInteriorPosition:game.setPosition;
    if(transition.position&&!setPortalPosition(transition.position.x,transition.position.z)){
     qa.interiorError='interior portal destination was blocked by the game collision map';
    }else{
