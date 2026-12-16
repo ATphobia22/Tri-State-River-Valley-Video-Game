@@ -50,7 +50,7 @@ def click_pointer(page, selector):
             prev = snap; requestAnimationFrame(probe);
         }
         requestAnimationFrame(probe);
-    })""", selector)}
+    })""", selector)
     if target.get("count") != 1 or not target.get("connected") or not target.get("visible") or target.get("disabled"):
         raise AssertionError(f"Pointer target is missing, hidden, detached, or disabled: {selector}: {target}")
     viewport = page.evaluate("({width: innerWidth, height: innerHeight})")
