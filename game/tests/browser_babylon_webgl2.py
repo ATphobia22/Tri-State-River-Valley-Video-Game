@@ -274,8 +274,8 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 try:
                     page.wait_for_function("""() => {
                       const p=window.__RIVER_BABYLON_QA__?.geography?.facadeMaterials;
-                      return p?.state==='configured' && p.textureCount===9 &&
-                             p.materialCount===5 && p.readyTextureCount===9;
+                      return p?.state==='configured' && p.textureCount===11 &&
+                             p.materialCount===5 && p.readyTextureCount===11;
                     }""", timeout=30000, polling=100)
                 except Exception:
                     print(json.dumps({"facade_pbr_failure": name, "errors": errors,
@@ -290,7 +290,7 @@ with Server(("127.0.0.1", 0), Handler) as server:
                 assert facade_pbr.get("state") == "configured", facade_pbr
                 assert facade_pbr.get("publisher") == "ambientCG" and facade_pbr.get("license") == "CC0-1.0", facade_pbr
                 assert facade_pbr.get("materialCount") == 5 and facade_pbr.get("textureSetCount") == 3, facade_pbr
-                assert facade_pbr.get("textureCount") == facade_pbr.get("readyTextureCount") == 9, facade_pbr
+                assert facade_pbr.get("textureCount") == facade_pbr.get("readyTextureCount") == 11, facade_pbr
                 assert facade_pbr.get("uvProjection") == "world-aligned-surface", facade_pbr
                 assert facade_pbr.get("materialSets") == ["Bricks097", "Concrete049", "Wood099"], facade_pbr
                 roads = geo.get("roadSurfaces") or {}
