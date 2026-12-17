@@ -97,7 +97,7 @@ def verify(page, device, output, target_url=URL):
         page.locator("#babylon-world").click(position={"x": 700, "y": 500})
         page.keyboard.down("a")
         try:
-            page.wait_for_timeout(1100)
+            page.wait_for_function(f"window.__RIVER_BABYLON_QA__.playerPosition.x < {start - 0.1}", timeout=15000)
         finally:
             page.keyboard.up("a")
     end = page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x")
