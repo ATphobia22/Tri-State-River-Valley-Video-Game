@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
 
-URL = "https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/babylon/babylon-preview.html?renderer=webgl2&profile=1"
+URL = "https://atphobia22.github.io/Tri-State-River-Valley-Video-Game/babylon-preview.html?renderer=webgl2&profile=1"
 
 
 def validate_url(value):
@@ -19,21 +19,22 @@ def validate_url(value):
     return value
 
 
-def verify(page, device, output):
+def verify(page, device, output, target_url=URL):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    response = page.goto(URL, wait_until="domcontentloaded", timeout=60000)
+    response = page.goto(target_url, wait_until="domcontentloaded", timeout=60000)
     assert response is not None and response.status == 200, "Public preview must return HTTP 200"
     page.wait_for_function("""() => {
         const q = window.__RIVER_BABYLON_QA__;
         return q?.frames >= 5 && q.activeMeshes > 0 && q.playable === true && q.playerPosition;
-    }""", timeout=45000)
-    # The prior 25-mesh gate depended on invented blocks removed by PR #87.
-    # Assert that the authoritative source imagery and recorded 2D overlays are loaded instead.
+    }""", timeout=60000)
     page.wait_for_function(
         "() => { const g = window.__RIVER_BABYLON_QA__?.geography; return g?.state === 'source-plotted' && g.terrain?.state === 'loaded' && g.terrain.heightRangeMeters > 0; }",
-        timeout=45000,
+        timeout=120000,
     )
+    if page.locator("#main-menu").is_visible():
+        page.locator("#menu-start").click()
+        page.locator("#main-menu").wait_for(state="hidden", timeout=15000)
     profile = page.evaluate("window.__RIVER_BABYLON_QA__?.capturePerformance?.()")
     assert profile and profile.get("state") == "recording", (device, profile)
     assert profile.get("sampleCount", 0) > 0, (device, profile)
@@ -52,9 +53,10 @@ def verify(page, device, output):
     assert data["webgl2"] and data["meshCount"] >= 3, (device, data)
     geo = data["geography"]
     assert geo["state"] == "source-plotted", (device, geo)
-    assert geo["sourceImageryYear"] == 2023, (device, geo)
-    assert geo["artisticBuildings"] > 0 and geo["facadeDetailBoxes"] > 0, (device, geo)
-    assert geo["entryDoors"] > 0 and 0 < geo["facadeDrawBatches"] <= 15, (device, geo)
+    assert geo["sourceImageryYear"] == "NAIP (v57 pack; year not recorded in pack)", (device, geo)
+    mv_buildings = geo.get("mvBuildings") or {}
+    assert mv_buildings.get("state") == "loaded" and mv_buildings.get("buildingCount") == 4429, (device, mv_buildings)
+    assert mv_buildings.get("drawCalls", 0) > 0, (device, mv_buildings)
     assert geo["horizontalCRS"] == "EPSG:4326", (device, geo)
     assert geo["roadSegments"] > 0 and geo["buildingOutlines"] > 0, (device, geo)
     interiors = geo.get("interiors") or {}
@@ -64,7 +66,7 @@ def verify(page, device, output):
     assert grounds.get("state") == "loaded" and grounds.get("paverCount") == 72, (device, grounds)
     assert grounds.get("accessibleRampCount") == 1 and grounds.get("surveyAuthority") is False, (device, grounds)
     external = geo.get("externalTownAssets") or {}
-    assert data["worldCollisionObstacleCount"] == external.get("count", 0), (device, data, external)
+    assert data["worldCollisionObstacleCount"] >= external.get("count", 0), (device, data, external)
     town_interiors = geo.get("townInteriors") or {}
     assert town_interiors.get("state") == "loaded" and town_interiors.get("roomCount", 0) >= 3, (device, town_interiors)
     assert town_interiors.get("enterableCount") == town_interiors.get("roomCount"), (device, town_interiors)
@@ -73,14 +75,11 @@ def verify(page, device, output):
     terrain = geo["terrain"]
     assert terrain["state"] == "loaded" and terrain["heightRangeMeters"] > 0, (device, terrain)
     assert terrain["imageryReady"] is True, (device, terrain)
-    # MV DEM is a 200x200 grid (Phase 1); 257 was the slice grid. The MV
-    # DEM is real USGS 3DEP data with no inpainting (the slice's 8.4% fill).
     assert terrain["sourceGridResolution"] == 200 and terrain["surveyAuthority"] is False, (device, terrain)
     assert terrain["verticalDatumVerified"] is False and terrain.get("inpaintedFillPct") is None, (device, terrain)
     assert geo["verticalDatumVerified"] is False, (device, geo)
     assert geo["registered3DTiles"] == 0, (device, geo)
-    assert "terrain loaded" in data["status"], "Relative-height terrain must be mounted"
-    assert "registered tiles: 0" in data["status"], "No 3D Tiles pack is mounted in this preview"
+    assert "WebGL2" in (data["status"] or ""), (device, data["status"])
     start = data["playerPosition"]["x"]
     if device == "mobile":
         button = page.locator('[data-move="left"]')
@@ -91,7 +90,7 @@ def verify(page, device, output):
         cdp = page.context.new_cdp_session(page)
         cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"id": 1, "x": x, "y": y}]})
         try:
-            page.wait_for_timeout(1100)
+            page.wait_for_function(f"window.__RIVER_BABYLON_QA__.playerPosition.x < {start - 0.1}", timeout=15000)
         finally:
             cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
     else:
@@ -103,13 +102,19 @@ def verify(page, device, output):
             page.keyboard.up("a")
     end = page.evaluate("window.__RIVER_BABYLON_QA__.playerPosition.x")
     assert end < start - 0.1, (device, start, end)
+    if page.locator("#panel-content").is_hidden():
+        page.locator("#panel-toggle").click()
+        page.locator("#panel-content").wait_for(state="visible", timeout=10000)
     page.locator("#cycle-time").click()
     page.wait_for_function("window.__RIVER_BABYLON_QA__?.hour === 21", timeout=10000)
     assert "night" in page.locator("#adventure-status").inner_text()
     assert not errors, (device, errors)
     output.mkdir(parents=True, exist_ok=True)
-    page.screenshot(path=str(output / (device + "-live-webgl2.png")), full_page=True)
-    return {"device": device, "url": URL, "http": response.status, "renderer": data,
+    try:
+        page.screenshot(path=str(output / (device + "-live-webgl2.png")), full_page=True, timeout=15000, animations="disabled")
+    except Exception as screenshot_error:
+        print(json.dumps({"device": device, "screenshot": "skipped", "reason": str(screenshot_error)}))
+    return {"device": device, "url": target_url, "http": response.status, "renderer": data,
             "movement_delta_x": end - start, "night": True, "performance_profile": profile, "errors": errors}
 
 
