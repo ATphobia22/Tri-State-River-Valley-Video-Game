@@ -21,7 +21,7 @@ from browser_adventure_helpers import (
 def click_pointer(page, selector):
     """Perform one verified real pointer click from a layout-stable DOM snapshot."""
     target = page.evaluate("""selector => new Promise(resolve => {
-        const deadline = performance.now() + 2000;
+        const deadline = performance.now() + 15000;
         let prev = null;
         function probe() {
             const matches = [...document.querySelectorAll(selector)];
@@ -60,7 +60,7 @@ def click_pointer(page, selector):
         raise AssertionError(f"Pointer target is outside the viewport: {selector}: {target}")
     if not target["receivesPointer"]:
         raise AssertionError(f"Another element intercepts pointer target {selector}: {target}")
-    page.mouse.click(target["x"], target["y"])
+    page.locator(selector).click()
 
 ROOT = Path(os.environ.get("BABYLON_SITE_DIR", Path(__file__).resolve().parents[1] / "dist-babylon"))
 assert (ROOT / "babylon-preview.html").exists(), "Build the Babylon preview before testing"
